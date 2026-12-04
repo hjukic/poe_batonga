@@ -1,5 +1,17 @@
 # Where we stopped — 2026-11-13
 
+> **v0.1.129 (2026-12-04): the panel after a design council.** Three reviewers, one build,
+> three rechecks, all ready (`docs/review-2026-12-04-panel-design-council.md`). The rows to do
+> now are one amber block in the list and on the schematic; locked, only the lock and the first
+> line of a clickable row take the mouse; problems show as coral lines under the header;
+> restart and quit are in Settings. Your level is a chip: amber = level more, green = right,
+> blue = over-levelled, with the reason on hover. A boss quiet for 30 s reads "Areagne done?"
+> with its reward. 28 basic guide lines removed, 9 shortened. **Test:** the chip's colours and
+> hover while locked (does the note go when the pointer leaves?); clicks next to rows reach the
+> game; a double click on a row; rows walked past (Cemetery ring) after a later tick; "done?"
+> on a boss; Windows fonts and the window's edge. **Yours to decide:** the character line (F14),
+> the reward colours (F15), the two trigger lines left out (crop circle, Great White One).
+
 > **v0.1.128 (2026-12-04): reward icons.** Each reward on a row has an icon and colour by
 > kind (skill gem teal, support gem blue, spirit gem violet, currency and lasting boons gold,
 > flasks red, quest items blue-violet, …; `src/rewards.ts`). The disagreements with Celteron
