@@ -113,11 +113,11 @@ button.line:disabled { cursor: default; }
 button.line:enabled:hover { background: rgb(239 235 255 / .06); }
 .step.done { color: #9a95a6; opacity: .65; }
 .step.done .text { color: inherit; text-decoration: line-through; text-decoration-thickness: 1px; }
-.step.done .boss, .step.done .npc, .step.done .side { color: inherit; }
+.step.done:not(.likely) .boss, .step.done .npc, .step.done .side { color: inherit; }
 .step.done:not(.likely) .reward { color: inherit; }
 /* "Probably done" (a boss quiet for 30 s): not struck out, its tick in the accent colour (not the
-   grey of a confirmed one), "done?" in place of the reward's name, the reward's icon kept in its
-   kind's colour, until a click confirms it. */
+   grey of a confirmed one), "Areagne done?" in place of the row's text (the name in the boss's
+   colour, "done?" in the accent colour), the reward as on an open row, until a click confirms. */
 .step.done.likely { color: #b9b3c8; opacity: .85; }
 .step.done.likely .text { text-decoration: none; }
 .step.likely .mark, .step.likely .unsure { color: var(--accent); }

@@ -101,9 +101,12 @@ Its states and their page checks: `scripts/panel-states.mjs`, run by `scripts/re
   the amber one and not lit on the schematic; its text, its reward in its kind's colour and its
   guide lines stay as on any open row, its lines count for the level target, and a click still
   ticks it. A wrong "passed" costs only the amber.
-- **Probably done** (a boss quiet for 30 s, source "likely"): a tick in the accent colour,
-  not struck out, "done?" in place of the reward's name with its kind's icon kept (the row
-  keeps its lines); a click confirms it.
+- **Probably done** (a boss quiet for 30 s, source "likely"): the row's text becomes the boss's
+  name and "done?" ("Areagne done?": the row's parts styled as a boss, in the boss colour, then
+  "done?" in the accent colour; a row without such a part keeps its text with " done?" after
+  it). The reward stays as on an open row, its icon and name in its kind's colour, so the row
+  still says what it gives and keeps its lines. A tick in the accent colour, not struck out; a
+  click confirms it.
 - **The schematic after a return** (`enteredElsewhere`): each entrance of
   `data/guides/act1-drawings.json` names the area it comes from (`from`; null where the
   character starts). When the tracker's `cameFrom` is known and differs, the entrance and the

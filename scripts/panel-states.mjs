@@ -65,6 +65,8 @@ export function panelStates(views) {
   };
   const step = (v, id) => v.steps.find((s) => s.id === id);
   const likely = (v, id) => { Object.assign(step(v, id), { state: 'done', source: 'likely' }); return v; };
+  /** A row's reward, as the route words it. */
+  const rewardOf = (v, id) => step(v, id)?.parts.find((p) => p.style === 'reward')?.text ?? null;
   const allDone = (v) => { v.steps.forEach((s) => Object.assign(s, { state: 'done', source: s.source ?? 'log' })); return v; };
   const open = (v, id) => { Object.assign(step(v, id), { state: step(v, id).tracked === false ? 'manual' : 'open', source: null }); return v; };
   const here = (v, id) => { step(v, id).tickedHere = true; return v; };
@@ -93,15 +95,22 @@ export function panelStates(views) {
       view: view('04-G1_4'), status: 'locked', settings: defaults, backdrop: 'bright' },
     { name: '03-zone-optional', note: 'The same with "Optional content" on',
       view: view('04-G1_4'), status: 'locked', settings: { ...defaults, 'optional-content': true }, backdrop: 'dark' },
-    { name: '04-boss-probably-done', note: 'Areagne quiet for 30 s (by hand: source "likely"). Check: a row keeps its height when it goes "probably done" (Areagne, Lachlann)',
+    { name: '04-boss-probably-done', note: 'Areagne quiet for 30 s (by hand: source "likely"). Check: "Areagne done?" with the reward\'s name kept, one line high (Areagne, Lachlann)',
       view: view('04-G1_4', (v) => likely(v, 'kill-areagne')), status: 'locked', settings: defaults, backdrop: 'dark',
       check: `${fail}
-        if (!document.querySelector('#route .step[data-id="kill-areagne"] .unsure')) fail('no "done?" on Areagne');
-        const height = (v, id) => { previewTracker(v); return document.querySelector('#route .step[data-id="' + id + '"] .line').getBoundingClientRect().height; };
-        for (const [open, quiet, id] of [[${js(view('04-G1_4'))}, ${js(view('04-G1_4', (v) => likely(v, 'kill-areagne')))}, 'kill-areagne'],
-          [${js(view('16-G1_7-said1'))}, ${js(view('16-G1_7-said1', (v) => likely(v, 'kill-lachlann')))}, 'kill-lachlann']]) {
-          const [a, b] = [height(open, id), height(quiet, id)];
-          if (a !== b) fail(id + ': ' + a + ' px open, ' + b + ' px probably done');
+        const look = (v, id) => {
+          previewTracker(v);
+          const line = rowOf(id).querySelector('.line');
+          const text = line.querySelector('.text');
+          return { text: text.textContent, side: line.querySelector('.side').textContent, height: line.getBoundingClientRect().height,
+            lineHeight: parseFloat(getComputedStyle(text).lineHeight), boss: [...text.querySelectorAll('.boss')].map((b) => b.textContent).join('') };
+        };
+        for (const [open, quiet, id, reward] of [[${js(view('04-G1_4'))}, ${js(view('04-G1_4', (v) => likely(v, 'kill-areagne')))}, 'kill-areagne', ${js(rewardOf(views['04-G1_4'], 'kill-areagne'))}],
+          [${js(view('16-G1_7-said1'))}, ${js(view('16-G1_7-said1', (v) => likely(v, 'kill-lachlann')))}, 'kill-lachlann', ${js(rewardOf(views['16-G1_7-said1'], 'kill-lachlann'))}]]) {
+          const [a, b] = [look(open, id), look(quiet, id)];
+          if (b.text !== a.boss + ' done?') fail(id + ': the row says "' + b.text + '", not "' + a.boss + ' done?"');
+          if (!reward || !b.side.includes(reward) || b.side !== a.side) fail(id + ': the reward reads "' + b.side + '" probably done, "' + a.side + '" open');
+          if (b.height > b.lineHeight + 1) fail(id + ': ' + b.height + ' px high, one line is ' + b.lineHeight);
         }` },
     { name: '05-long-name', note: 'Cemetery of the Eternals: a long zone name, seven rows',
       view: view('12-G1_7'), status: 'locked', settings: defaults, backdrop: 'dark' },

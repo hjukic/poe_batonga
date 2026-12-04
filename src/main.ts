@@ -320,13 +320,12 @@ function stepRow(step: StepView) {
     text.append(span);
   }
   if (likely) {
-    // "Probably done": "done?" in place of the reward's name, its kind's icon kept, so the row
-    // keeps its lines (the rows below do not move when a boss goes quiet).
-    const icons = Array.from(side.querySelectorAll('.reward')).map((piece) => {
-      piece.replaceChildren(...Array.from(piece.querySelectorAll('svg')));
-      return piece;
-    });
-    side.replaceChildren(...icons, tag('done?', 'unsure'));
+    // "Probably done": the boss's name and "done?" ("Areagne done?") in place of the row's text,
+    // the reward as on an open row; shorter than the text, so the row keeps its lines. A row
+    // without a boss keeps its text, "done?" after it.
+    const boss = Array.from(text.querySelectorAll('.boss'));
+    if (boss.length) text.replaceChildren(...boss);
+    text.append(' ', tag('done?', 'unsure'));
   } else if (step.optional) {
     // Optional rows say so, after their reward.
     if (side.childElementCount) side.append(' · ');
