@@ -389,7 +389,10 @@ function renderDrawing(now: Set<string>) {
   }
   const listed = new Set(view.steps.filter((step) => optionalContent.checked || !step.optional).map((step) => step.id));
   const current = new Set(listedSteps.map((step) => step.id));
-  const state = { shown: (id: string) => listed.has(id), current: (id: string) => current.has(id), lit: (id: string) => now.has(id) };
+  const state = {
+    shown: (id: string) => listed.has(id), current: (id: string) => current.has(id), lit: (id: string) => now.has(id),
+    cameFrom: view.cameFrom ?? null,
+  };
   box.hidden = !drawable(drawing, state);
   hideEmpty();
   // Our own data (data/guides): no outside text reaches this markup.

@@ -1,6 +1,6 @@
 {
  "act": 1,
- "about": "The schematic of each Act 1 zone: its usual shape drawn from where you come in (at the triangle), one way per place, the places and the clues. A mark, way or clue names the checklist rows it stands for (\"step\" or \"steps\": step ids of the zone's route file); the panel lights those of the rows to do now, dims the rest and leaves out places whose rows are not listed. \"arrow\": false is a stretch shared by several ways. Drawn by src/guide-svg.ts; the hints that go with it are in act1.json.",
+ "about": "The schematic of each Act 1 zone: its usual shape drawn from where you come in (at the triangle), one way per place, the places and the clues. A mark, way or clue names the checklist rows it stands for (\"step\" or \"steps\": step ids of the zone's route file); the panel lights those of the rows to do now, dims the rest and leaves out places whose rows are not listed. \"arrow\": false is a stretch shared by several ways. The entrance (kind \"in\") names the area it comes from (\"from\": a zone id; null where the character starts): entered from another area (a waypoint, a portal, back from a detour), it and the ways from it are left out. Drawn by src/guide-svg.ts; the hints that go with it are in act1.json.",
  "zones": {
   "G1_1": {
    "shape": [
@@ -99,6 +99,7 @@
       60
      ],
      "kind": "in",
+     "from": null,
      "label": "You start",
      "below": true
     },
@@ -285,6 +286,7 @@
       60
      ],
      "kind": "in",
+     "from": "G1_town",
      "label": "From town",
      "below": true
     },
@@ -399,6 +401,7 @@
       60
      ],
      "kind": "in",
+     "from": "G1_2",
      "label": "From Clearfell",
      "below": true
     },
@@ -578,6 +581,7 @@
       60
      ],
      "kind": "in",
+     "from": "G1_2",
      "label": "From Clearfell",
      "below": true,
      "steps": [
@@ -755,6 +759,7 @@
       60
      ],
      "kind": "in",
+     "from": "G1_4",
      "label": "From the Grelwood",
      "below": true
     },
@@ -833,6 +838,7 @@
       60
      ],
      "kind": "in",
+     "from": "G1_4",
      "label": "From the Grelwood",
      "below": true,
      "step": "grim-tangle-waypoint"
@@ -1001,6 +1007,7 @@
       58
      ],
      "kind": "in",
+     "from": "G1_6",
      "label": "From the Grim Tangle",
      "anchor": "start"
     },
@@ -1141,6 +1148,7 @@
       56
      ],
      "kind": "in",
+     "from": "G1_7",
      "label": "From the Cemetery",
      "below": true,
      "anchor": "start"
@@ -1229,6 +1237,7 @@
       58
      ],
      "kind": "in",
+     "from": "G1_7",
      "label": "From the Cemetery",
      "anchor": "start"
     },
@@ -1386,6 +1395,7 @@
       59
      ],
      "kind": "in",
+     "from": "G1_7",
      "label": "From the Cemetery",
      "below": true,
      "steps": [
@@ -1596,6 +1606,7 @@
       60
      ],
      "kind": "in",
+     "from": "G1_11",
      "label": "From Hunting Grounds",
      "below": true
     },
@@ -1730,6 +1741,7 @@
       60
      ],
      "kind": "in",
+     "from": "G1_11",
      "label": "From Hunting Grounds",
      "below": true
     },
@@ -1839,6 +1851,7 @@
       59
      ],
      "kind": "in",
+     "from": "G1_13_1",
      "label": "From the Farmlands",
      "below": true,
      "anchor": "end",
@@ -1956,6 +1969,7 @@
       9
      ],
      "kind": "in",
+     "from": "G1_13_2",
      "label": "From the Village",
      "anchor": "start"
     },
@@ -2139,6 +2153,7 @@
       56
      ],
      "kind": "in",
+     "from": "G1_14",
      "label": "Floor 1",
      "below": true,
      "anchor": "start"

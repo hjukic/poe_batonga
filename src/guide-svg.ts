@@ -8,9 +8,12 @@
 export type Kind = 'in' | 'exit' | 'boss' | 'wp' | 'reward' | 'quest' | 'place' | 'maybe';
 /** The checklist rows an element stands for (step ids of its zone). */
 export interface Tagged { step?: string; steps?: string[] }
-/** A label goes above its mark (`below`: under it), or at `labelAt` (beside it, say). */
+/** A label goes above its mark (`below`: under it), or at `labelAt` (beside it, say). The
+ *  entrance (`in`) names the area it comes from (`from`: a zone id; null where the character
+ *  starts). */
 export interface Mark extends Tagged {
   at: [number, number]; kind: Kind; label: string; below?: boolean; anchor?: 'start' | 'middle' | 'end'; labelAt?: [number, number];
+  from?: string | null;
 }
 /** `arrow: false`: a stretch shared by several ways, without an arrowhead at its end. */
 export interface Line extends Tagged { points: [number, number][]; label?: string; at?: [number, number]; arrow?: boolean }
@@ -26,8 +29,12 @@ export interface Drawing {
   marks: Mark[];
 }
 /** What the panel shows now: rows listed in the zone (any visit, not hidden), rows listed in this
- *  visit (missing: as `shown`), and the rows to do now. */
-export interface DrawState { shown: (step: string) => boolean; current?: (step: string) => boolean; lit: (step: string) => boolean }
+ *  visit (missing: as `shown`), the rows to do now, and the area the player came from (null or
+ *  missing: unknown). */
+export interface DrawState {
+  shown: (step: string) => boolean; current?: (step: string) => boolean; lit: (step: string) => boolean;
+  cameFrom?: string | null;
+}
 export type Strength = 'lit' | 'dim' | 'hidden';
 
 const W = 100;
@@ -69,6 +76,17 @@ export function wayStrength(item: Tagged, state?: DrawState): Strength {
   const current = state.current ?? state.shown;
   return tagsOf(item).some((step) => current(step)) ? strengthOf(item, state) : 'hidden';
 }
+/**
+ * Entered from another area than the drawing's entrance (a waypoint, a portal, back from a
+ * detour: the Grim Tangle's waypoint grab, the Mausoleum, the Tomb): the entrance is not where
+ * the player is, so it and the ways from it are left out and only the places are drawn. An
+ * unknown `cameFrom` (null or missing) draws the entrance as before.
+ */
+export function enteredElsewhere(drawing: Drawing, state?: DrawState): boolean {
+  const came = state?.cameFrom;
+  if (came === null || came === undefined) return false;
+  return drawing.marks.some((mark) => mark.kind === 'in' && mark.from !== undefined && mark.from !== came);
+}
 const markStrength = (mark: Mark, state?: DrawState): Strength =>
   mark.kind === 'in' ? (wayStrength(mark, state) === 'hidden' ? 'hidden' : 'lit') : strengthOf(mark, state);
 
@@ -76,8 +94,9 @@ const markStrength = (mark: Mark, state?: DrawState): Strength =>
  *  says nothing about the task (a talk at the start, the Grim Tangle's waypoint grab). */
 export function drawable(drawing: Drawing, state?: DrawState): boolean {
   if (!state) return true;
+  const ways = enteredElsewhere(drawing, state) ? [] : [...(drawing.route ?? []), ...(drawing.alt ?? [])];
   return drawing.marks.some((mark) => mark.kind !== 'in' && tagsOf(mark).length && strengthOf(mark, state) === 'lit')
-    || [...(drawing.route ?? []), ...(drawing.alt ?? [])].some((line) => wayStrength(line, state) === 'lit');
+    || ways.some((line) => wayStrength(line, state) === 'lit');
 }
 
 const pts = (points: [number, number][]) => points.map(([x, y]) => `${x},${y}`).join(' ');
@@ -145,6 +164,7 @@ function wavy(points: [number, number][]): string {
 
 export function guideSvg(drawing: Drawing, state?: DrawState): string {
   const parts: string[] = [];
+  const elsewhere = enteredElsewhere(drawing, state);
   parts.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" class="guide-svg">`);
   parts.push('<defs>'
     + '<marker id="g-arrow" viewBox="0 0 6 6" refX="4" refY="3" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0 L6 3 L0 6 Z" fill="#ffd27a" fill-opacity="0.9"/></marker>'
@@ -173,7 +193,7 @@ export function guideSvg(drawing: Drawing, state?: DrawState): string {
     }
     parts.push(dimmed(strength, markup));
   }
-  for (const line of drawing.alt ?? []) {
+  for (const line of elsewhere ? [] : drawing.alt ?? []) {
     const strength = wayStrength(line, state);
     if (strength === 'hidden') continue;
     const end = line.arrow === false ? '' : ' marker-end="url(#g-arrow-alt)"';
@@ -181,7 +201,7 @@ export function guideSvg(drawing: Drawing, state?: DrawState): string {
   }
   // The ways: to the rows to do now a soft amber glow under a thin bright line; the others the
   // same thin line, faint, under them.
-  const routes = (drawing.route ?? []).map((line) => ({ line, strength: wayStrength(line, state) }));
+  const routes = (elsewhere ? [] : drawing.route ?? []).map((line) => ({ line, strength: wayStrength(line, state) }));
   for (const wanted of ['dim', 'lit'] as const) {
     for (const { line, strength } of routes) {
       if (strength !== wanted) continue;
@@ -192,7 +212,8 @@ export function guideSvg(drawing: Drawing, state?: DrawState): string {
         : dimmed(strength, thin));
     }
   }
-  const marks = drawing.marks.map((mark) => ({ mark, strength: markStrength(mark, state) })).filter(({ strength }) => strength !== 'hidden');
+  const marks = drawing.marks.filter((mark) => !(elsewhere && mark.kind === 'in'))
+    .map((mark) => ({ mark, strength: markStrength(mark, state) })).filter(({ strength }) => strength !== 'hidden');
   // Dim places under the lit ones; each label with its place's strength.
   marks.sort((a, b) => Number(a.strength === 'lit') - Number(b.strength === 'lit'));
   for (const { mark, strength } of marks) parts.push(dimmed(strength, marker(mark)));

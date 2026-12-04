@@ -11,7 +11,7 @@ const load = async (path) => {
   const { outputText } = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } });
   return import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
 };
-const { guideSvg, strengthOf, drawable, tagsOf, BOSS_COLOR } = await load('../src/guide-svg.ts');
+const { guideSvg, strengthOf, drawable, tagsOf, enteredElsewhere, BOSS_COLOR } = await load('../src/guide-svg.ts');
 const drawings = JSON.parse(await readFile(new URL('../data/guides/act1-drawings.json', import.meta.url), 'utf8')).zones;
 const css = await readFile(new URL('../src/style.css', import.meta.url), 'utf8');
 
@@ -169,4 +169,35 @@ test('no schematic when nothing in it is lit for the rows on show', () => {
   assert.equal(drawable(drawings.G1_6, visitState('G1_6', ['kill-ervig', 'enter-cemetery'], ['kill-ervig'])), true);
   assert.equal(drawable(drawings.G1_4, visitState('G1_4', ['runic-seals', 'grelwood-portal-town'])), true);
   assert.equal(drawable(drawings.G1_2), true, 'without a state the whole pattern is drawn');
+});
+
+test('every entrance names the area it comes from: a zone id of data/routes, or null where the character starts', () => {
+  for (const [zone, drawing] of Object.entries(drawings)) {
+    for (const mark of drawing.marks.filter((m) => m.kind === 'in')) {
+      assert.ok('from' in mark, `${zone}: the entrance "${mark.label}" has no "from"`);
+      assert.ok(mark.from === null || routes[mark.from], `${zone}: "from" ${mark.from} is no zone of data/routes`);
+    }
+  }
+  assert.equal(drawings.G1_1.marks.find((m) => m.kind === 'in').from, null, 'the Riverbank: where the character starts');
+});
+
+test('back from a detour: no entrance and no way from it, only the places', () => {
+  const rows = ['grelwood-talk-una', 'grelwood-waypoint', 'kill-areagne', 'grelwood-grim-tangle-wp', 'enter-red-vale'];
+  const visit = (cameFrom, lit = ['enter-red-vale']) => ({ ...visitState('G1_4', rows, lit), cameFrom });
+  const back = guideSvg(drawings.G1_4, visit('G1_6'));
+  assert.ok(!back.includes('From Clearfell'), 'back from the Grim Tangle: no "From Clearfell"');
+  assert.equal(ways(back), 0, 'no way from the entrance');
+  assert.equal((back.match(/stroke-dasharray/g) ?? []).length, 0, 'no other way either');
+  assert.ok(litLabel(back, 'The Red Vale'), 'the place to go is drawn, lit');
+  assert.ok(enteredElsewhere(drawings.G1_4, visit('G1_6')) && drawable(drawings.G1_4, visit('G1_6')));
+  const entry = guideSvg(drawings.G1_4, visit('G1_2', ['grelwood-talk-una', 'grelwood-waypoint', 'kill-areagne', 'grelwood-grim-tangle-wp']));
+  assert.ok(entry.includes('From Clearfell') && glows(entry) > 0, 'come in from Clearfell: the entrance and its lit ways');
+  for (const unknown of [null, undefined]) {
+    const svg = guideSvg(drawings.G1_4, visit(unknown, ['grelwood-talk-una', 'grelwood-waypoint', 'kill-areagne', 'grelwood-grim-tangle-wp']));
+    assert.ok(svg.includes('From Clearfell') && glows(svg) === glows(entry), `cameFrom ${unknown}: as before`);
+  }
+  const cemetery = guideSvg(drawings.G1_7, { ...visitState('G1_7', CONTRACT3.G1_7, ['enter-tomb']), cameFrom: 'G1_8' });
+  assert.ok(!cemetery.includes('From the Grim Tangle') && ways(cemetery) === 0, 'back from the Mausoleum: no entrance, no ways');
+  const riverbank = guideSvg(drawings.G1_1, { ...visitState('G1_1', CONTRACT3.G1_1, ['kill-bloated-miller']), cameFrom: 'G1_town' });
+  assert.ok(!riverbank.includes('You start'), 'back at the Riverbank by waypoint: not where the character starts');
 });

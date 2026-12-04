@@ -93,6 +93,11 @@ Tests: `tracker.rs`, the Act 1 replays (S1–S8) and `no_log_event_ticks_two_ste
   click-only row.
 - **Probably done** (a boss quiet for 30 s, source "likely"): a tick in the accent colour,
   not struck out, the reward kept and "done?" after it; a click confirms it.
+- **The schematic after a return** (`enteredElsewhere`): each entrance of
+  `data/guides/act1-drawings.json` names the area it comes from (`from`; null where the
+  character starts). When the tracker's `cameFrom` is known and differs, the entrance and the
+  ways are left out and only the places are drawn (back from the Grim Tangle's waypoint grab,
+  the Mausoleum, the Tomb; a waypoint or portal in). Unknown `cameFrom`: drawn as before.
 - **What takes a click** (`inputAreas`, sent as `set_input_rects`). Locked: the lock and the
   first line (marker, text, reward) of each row that is open, "probably done", or ticked by hand
   (`takesClickLocked`). Guide lines, rows the app ticked (a stray click would untick them for
