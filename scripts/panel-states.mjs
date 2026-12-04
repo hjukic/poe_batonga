@@ -82,6 +82,8 @@ export function panelStates(views) {
   const allDone = (v) => { v.steps.forEach((s) => Object.assign(s, { state: 'done', source: s.source ?? 'log' })); return v; };
   const open = (v, id) => { Object.assign(step(v, id), { state: step(v, id).tracked === false ? 'manual' : 'open', source: null }); return v; };
   const here = (v, id) => { step(v, id).tickedHere = true; return v; };
+  /** The view as before any tick made in this stay (a replay's view may carry `tickedHere`). */
+  const notHere = (v) => { for (const row of v.steps) row.tickedHere = false; return v; };
   /** The rows' guide line counts in a view, read on the page before the state's own view is shown again. */
   const linesAt = (name, ids, change) => `linesIn(${js(view(name, change))}, ${js(ids)})`;
 
@@ -268,11 +270,11 @@ export function panelStates(views) {
         const expected = ${linesAt('04-G1_4', ['grelwood-waypoint', 'kill-areagne'])};
         previewTracker(${js(view('06-G1_4', (v) => open(v, 'kill-areagne')))});
         nowWithLines(['grelwood-waypoint', 'kill-areagne'], expected);` },
-    { name: 'n14-passed-ring', note: 'The Cemetery with the Memorial Gate opened in this stay (by hand: tickedHere; the replay\'s view has no such field): the ring, still to do, is passed. Check: a grey ring (the marker of a later row), its guide lines and its reward\'s colour as when not passed',
+    { name: 'n14-passed-ring', note: 'The Cemetery with the Memorial Gate opened in this stay (tickedHere): the ring, still to do, is passed. Check: a grey ring (the marker of a later row), its guide lines and its reward\'s colour as when not passed',
       view: view('16-G1_7-said1', (v) => here(v, 'memorial-gate')), status: 'locked', settings: defaults, backdrop: 'dark',
       check: `${fail}
         const look = (id) => { const row = rowOf(id); return { lines: lines(id), reward: getComputedStyle(row.querySelector('.reward')).color, mark: row.querySelector('.mark').innerHTML }; };
-        previewTracker(${js(view('16-G1_7-said1'))});
+        previewTracker(${js(view('16-G1_7-said1', notHere))});
         const before = look('ancient-ruins');
         if (rowOf('ancient-ruins').classList.contains('passed')) fail('passed without a tick made here');
         previewTracker(${js(view('16-G1_7-said1', (v) => here(v, 'memorial-gate')))});

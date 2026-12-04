@@ -1163,9 +1163,9 @@ async function start() {
       // How a row click is answered, as the app's `toggle_step` can: after `delay` ms, failing
       // with `fail` when set. `previewToggle({})`: at once, ticked.
       previewToggle: (answer: { delay?: number; fail?: string | null }) => { previewToggleAnswer = answer; },
-      // Outlines the areas that take the mouse in the state on show (`inputAreas`).
       // Shows the levels' note as on hover, for a design check.
       previewLevelNote: (on = true) => { levelNoteForced = on; showLevelNote(); },
+      // Outlines the areas that take the mouse in the state on show (`inputAreas`).
       previewInputAreas: (on = true) => {
         outlineAreas = on;
         document.querySelector('#input-areas')?.remove();
