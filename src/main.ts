@@ -253,12 +253,31 @@ let listedSteps: StepView[] = [];
 let passedIds = new Set<string>();
 
 /** A click on a row within this many ms of the last is the second half of a double click, or
- *  lands on the row that moved up under the pointer: ignored. */
-const rowClick = clickGuard(600);
-/** Ticks or unticks a row (`toggle_step`). The browser preview, without the app, flips it
- *  in the view on show, so a design check can click. */
-/** Browser preview: how its `toggle_step` answers (`previewToggle`): after `delay` ms, with
- *  `fail` as the error when set. */
+ *  lands on the row that moved up under the pointer: ignored (`rowClick`). For as long, and
+ *  while the app has not answered, the rectangle the clicked line had stays an input area that
+ *  does nothing (`clickShields`), so that second click never reaches the game. */
+const ROW_CLICK_GUARD_MS = 600;
+const rowClick = clickGuard(ROW_CLICK_GUARD_MS);
+/** The rectangles of rows just clicked, kept as input areas that do nothing (`inputAreas`). */
+const clickShields = new Set<DOMRect>();
+/** Shields the line's rectangle for the guard's time; the returned function says the app has
+ *  answered. Released when both are over, and the input areas sent again. */
+function shieldClick(line: HTMLElement): () => void {
+  const rect = line.getBoundingClientRect();
+  clickShields.add(rect);
+  let waiting = 2;
+  const release = () => {
+    waiting -= 1;
+    if (waiting > 0) return;
+    clickShields.delete(rect);
+    syncInput();
+  };
+  setTimeout(release, ROW_CLICK_GUARD_MS);
+  return release;
+}
+/** Ticks or unticks a row (`toggle_step`). The browser preview, without the app, flips it in
+ *  the view on show, so a design check can click; it answers as `previewToggle` says: after
+ *  `delay` ms, with `fail` as the error when set. */
 let previewToggleAnswer: { delay?: number; fail?: string | null } = {};
 function toggleStep(id: string): Promise<TrackerView> {
   if (isTauri() || !lastTracker) return invoke<TrackerView>('toggle_step', { id });
@@ -291,14 +310,15 @@ function stepRow(step: StepView) {
     line.dataset.lockedClick = String(takesClickLocked(step));
     line.addEventListener('click', () => {
       if (!rowClick()) return;
-      // Disabled until the app answers, and no input area meanwhile: a click meant for the
-      // game passes through (renderTracker or syncStepControls sends the areas again).
+      // Disabled until the app answers; its rectangle shielded meanwhile and for the guard's
+      // time, so the second click of a double click lands on the panel, not in the game.
+      const answered = shieldClick(line);
       line.disabled = true;
       syncInput();
       void toggleStep(step.id).then(renderTracker).catch((error) => {
         showMessage('#action-error', String(error));
         syncStepControls();
-      });
+      }).finally(answered);
     });
   }
   // The first line: marker, text (wraps under itself), reward and "optional" on the right.
@@ -888,35 +908,45 @@ let lastRects = '';
  * lines pass clicks to the game. Unlocked: the top bar, the open menu, and the first line of
  * every row and summary line.
  */
-function inputAreas(interactive: boolean): HTMLElement[] {
+type Area = { x: number; y: number; width: number; height: number; shield?: boolean };
+const area = (box: DOMRect, shield = false): Area => ({ x: box.left, y: box.top, width: box.width, height: box.height, ...(shield ? { shield } : {}) });
+/**
+ * The areas that take the mouse; elsewhere clicks pass to the game (`set_input_rects`).
+ * Locked: the lock, and the first line of each row a click may change (`takesClickLocked`:
+ * open, "probably done", ticked by hand); never a guide line or a row the app ticked. Unlocked:
+ * the top bar, the open Settings and every row's first line. A disabled line is none, but the
+ * rectangle a row had when clicked stays an area that does nothing for the click guard's time
+ * and until the app answers (`clickShields`).
+ */
+function inputAreas(interactive: boolean): Area[] {
   const lines = Array.from(document.querySelectorAll<HTMLButtonElement>('#route .step button.line'))
     .filter((line) => !line.disabled && (interactive || line.dataset.lockedClick === 'true'));
-  return [...(interactive ? [header, ...(settings.hidden ? [] : [settings])] : [lockButton]), ...lines];
+  const elements = [...(interactive ? [header, ...(settings.hidden ? [] : [settings])] : [lockButton]), ...lines];
+  return [...elements.map((element) => area(element.getBoundingClientRect())), ...Array.from(clickShields, (box) => area(box, true))];
 }
 /** Browser preview: the input areas outlined (`previewInputAreas(true)`), for a design check. */
 let outlineAreas = false;
 function syncInput() {
   if (!status) return;
-  const rects = inputAreas(status.interactive).map((element) => {
-    const box = element.getBoundingClientRect();
-    return { x: box.left, y: box.top, width: box.width, height: box.height };
-  });
-  if (outlineAreas) drawAreas(rects);
+  const areas = inputAreas(status.interactive);
+  if (outlineAreas) drawAreas(areas);
   if (!isTauri()) return;
+  const rects = areas.map(({ x, y, width, height }) => ({ x, y, width, height }));
   const json = JSON.stringify(rects);
   if (json === lastRects) return;
   lastRects = json;
   void invoke('set_input_rects', { rects }).catch(console.error);
 }
-function drawAreas(rects: { x: number; y: number; width: number; height: number }[]) {
+function drawAreas(rects: Area[]) {
   let layer = document.querySelector<HTMLElement>('#input-areas');
   if (!layer) {
     layer = document.createElement('div');
     layer.id = 'input-areas';
     document.body.append(layer);
   }
-  layer.replaceChildren(...rects.map(({ x, y, width, height }) => {
+  layer.replaceChildren(...rects.map(({ x, y, width, height, shield }) => {
     const box = document.createElement('div');
+    if (shield) box.dataset.shield = 'true';
     Object.assign(box.style, { left: `${x + scrollX}px`, top: `${y + scrollY}px`, width: `${width}px`, height: `${height}px` });
     return box;
   }));

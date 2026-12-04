@@ -117,8 +117,13 @@ Its states and their page checks: `scripts/panel-states.mjs`, run by `scripts/re
   (`takesClickLocked`). Guide lines, rows the app ticked (a stray click would untick them for
   good: `dismissed`), disabled rows and the fold's summary lines pass clicks to the game.
   Unlocked: the top bar, the open Settings and the first line of every row and summary line.
-  A row click within 600 ms of the last is ignored (`clickGuard`): a double click ticks one
-  row. In the browser preview `previewInputAreas(true)` outlines the areas.
+  A row click within 600 ms of the last is ignored (`clickGuard`, `ROW_CLICK_GUARD_MS`): a
+  double click ticks one row. For the same 600 ms, and while the app has not answered if
+  longer, the rectangle the clicked line had stays an input area that does nothing
+  (`clickShields`): the line is disabled, a guide line or a row the app ticked that moved under
+  the pointer takes no click, so the second click of a double click never reaches the game.
+  Then it is released and the areas are sent again. In the browser preview
+  `previewInputAreas(true)` outlines the areas (a shield dashed).
 - **Problems** are lines under the header, one look, shown only while true, locked too: the
   log not connected ("Game log not found" / "Game log unreadable", `logProblem`; the full
   message stays in Settings), a failed action (`toggle_step`, `select_character`,

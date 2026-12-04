@@ -162,6 +162,7 @@ button.line:enabled:hover { background: rgb(239 235 255 / .06); }
 /* Browser preview: the areas that take the mouse, outlined (previewInputAreas). */
 #input-areas { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
 #input-areas > div { position: absolute; outline: 1px solid #ff4fd8; background: rgb(255 79 216 / .14); }
+#input-areas > div[data-shield] { outline-style: dashed; }
 
 /* Version, bottom right of the panel: shows that an update has been applied. */
 .version { padding: 0 12px 6px; text-align: right; font-size: 10.5px; line-height: 1; color: var(--muted); opacity: .7; }

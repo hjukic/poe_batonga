@@ -46,6 +46,11 @@ const fail = `const fail = (message) => { throw new Error('page check: ' + messa
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const hits = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
   const areas = () => [...document.querySelectorAll('#input-areas > div')].map((d) => d.getBoundingClientRect());
+  /** A shield (a clicked line held as an input area) covers the box. */
+  const shielded = (box) => [...document.querySelectorAll('#input-areas [data-shield]')].some((d) => {
+    const r = d.getBoundingClientRect();
+    return Math.abs(r.left - box.left) < 1 && Math.abs(r.top - box.top) < 1 && Math.abs(r.width - box.width) < 1 && Math.abs(r.height - box.height) < 1;
+  });
   const rowOf = (id) => document.querySelector('#route .step[data-id="' + id + '"]');
   const lines = (id) => rowOf(id).querySelectorAll('.hint').length;
   /** The rows' guide line counts in another view (the page shows it). */
@@ -272,21 +277,43 @@ export function panelStates(views) {
     { name: 'n11-shortcut-recording', note: 'Settings open, the show/hide shortcut being recorded',
       view: view('04-G1_4'), status: 'unlocked', settings: defaults, backdrop: 'dark',
       after: `document.querySelector('#settings-toggle').click(); document.querySelector('#shortcut').click()` },
-    { name: 'n12-click-pending', note: 'The Grelwood, locked, a click on "Take the waypoint" while the app has not answered yet (the preview\'s toggle_step answers after 1.5 s). Check: the clicked line is no input area while the call is pending, and one again after',
+    { name: 'n12-click-pending', note: 'The Grelwood, locked, a click on "Take the waypoint" while the app has not answered yet (the preview\'s toggle_step answers after 1.5 s): the clicked line\'s rectangle shielded (dashed). Check: the rectangle is an input area while the call is pending and for the click guard\'s time, a second click there ticks nothing, and it is released afterwards; the same with an answer quicker than the guard',
       view: view('04-G1_4'), status: 'locked', settings: defaults, backdrop: 'dark',
       after: `${fail}
         previewInputAreas(true);
         previewToggle({ delay: 1500 });
-        const line = document.querySelector('#route .step[data-id="grelwood-waypoint"] .line');
+        const line = rowOf('grelwood-waypoint').querySelector('.line');
+        window.clickedAt = performance.now();
         line.click();
-        const box = line.getBoundingClientRect();
+        window.clickedBox = line.getBoundingClientRect().toJSON();
         if (!line.disabled) fail('the clicked line is not disabled');
-        if (areas().some((a) => hits(a, box))) fail('the clicked line is an input area while the call is pending')`,
+        if (!shielded(window.clickedBox)) fail('the clicked line is no input area while the call is pending');
+        const [x, y] = [window.clickedBox.left + 40, window.clickedBox.top + 10];
+        document.elementFromPoint(x, y)?.closest('button')?.click();
+        if (rowOf('grelwood-waypoint').classList.contains('done')) fail('the second click ticked something');`,
       check: `${fail}
-        await wait(1600);
-        const line = document.querySelector('#route .step[data-id="grelwood-waypoint"] .line');
-        if (!document.querySelector('#route .step[data-id="grelwood-waypoint"]').classList.contains('done')) fail('not ticked after the answer');
-        if (!areas().some((a) => hits(a, line.getBoundingClientRect()))) fail('the ticked-by-hand line takes no click after the answer');
+        const until = async (from, ms) => wait(Math.max(0, from + ms - performance.now()));
+        await until(window.clickedAt, 1000);
+        if (!shielded(window.clickedBox)) fail('released after the guard while the call is still pending');
+        await until(window.clickedAt, 1650);
+        if (!rowOf('grelwood-waypoint').classList.contains('done')) fail('not ticked after the answer');
+        if (document.querySelectorAll('#route .step.done').length !== 1) fail('more than one row ticked');
+        if (document.querySelector('#input-areas [data-shield]')) fail('not released after the answer');
+        // The answer quicker than the guard: the shield stays for the guard's time.
+        previewTracker(${js(view('04-G1_4'))});
+        previewToggle({ delay: 50 });
+        const line = rowOf('grelwood-waypoint').querySelector('.line');
+        const at = performance.now();
+        line.click();
+        const box = line.getBoundingClientRect().toJSON();
+        await until(at, 250);
+        if (!rowOf('grelwood-waypoint').classList.contains('done')) fail('a quick answer: not ticked');
+        if (!shielded(box)) fail('a quick answer: released within the guard time');
+        document.elementFromPoint(box.left + 40, box.top + 10)?.closest('button')?.click();
+        await wait(100);
+        if (!rowOf('grelwood-waypoint').classList.contains('done')) fail('a second click within the guard unticked the row');
+        await until(at, 700);
+        if (document.querySelector('#input-areas [data-shield]')) fail('a quick answer: not released after the guard');
         previewToggle({});` },
     { name: 'n13-restart-failed', note: 'The Grelwood, a failed restart (the restart-status event). Check: the line stays with a view of the same zone and goes at the next zone entry',
       view: view('04-G1_4'), status: 'locked', settings: defaults, backdrop: 'dark',
