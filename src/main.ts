@@ -12,6 +12,9 @@ import { recognizeScreen, learnKnownCharacters, matchKey, type OcrFrame, type Kn
 
 interface Status {
   visible: boolean;
+  /** The app can tell whether the game is on screen (Linux, the layer surface): only then is
+   *  "Hide when game is off screen" a choice. Missing (an older app): false. */
+  watchesGame?: boolean;
   /** false = locked: click-through except the lock and the rows a click may change (`inputAreas`). */
   interactive: boolean;
   toggleShortcut: string;
@@ -157,27 +160,32 @@ document.querySelector<HTMLElement>('#app')!.innerHTML = `
     </div>
     <div class="version" title="App version: goes up with every update">v${__APP_VERSION__}</div>
   </section>
+  <!-- Settings, by use: what the list shows; look and keys; when it hides; the character;
+       the rare actions. No tooltip explains how the app works. -->
   <div id="settings" class="dropdown" aria-label="Settings" hidden>
+    <label class="row"><span>Optional content</span><input id="optional-content" type="checkbox" /></label>
+    <label class="row"><span>Zone guide</span><input id="zone-guide-enabled" type="checkbox" /></label>
+    <label class="row"><span>Layout guide</span><input id="layout-guide-enabled" type="checkbox" /></label>
+    <label class="row radar-only"><span>Compass (parked)</span><input id="compass-enabled" type="checkbox" /></label>
+    <label class="row radar-only"><span>Map preview</span><input id="map-preview" type="checkbox" /></label>
+    <hr />
+    <label class="row"><span>Opacity</span><input id="opacity" type="range" min="10" max="90" value="25" /><output id="opacity-value" for="opacity">25%</output></label>
+    <div class="row"><span>Show / hide</span><button id="shortcut" class="keycap" type="button" title="Click, then press a new shortcut"></button></div>
+    <p id="shortcut-error" class="warning" hidden></p>
+    <hr />
+    <!-- Only where the app can tell whether the game is on screen (Status.watchesGame). -->
+    <label class="row" id="auto-hide-row" hidden><span>Hide when game is off screen</span><input id="auto-hide" type="checkbox" checked /></label>
+    <label class="row"><span>Hide during boss fights</span><input id="fight-hide" type="checkbox" checked /></label>
+    <hr />
     <form id="character-form" class="character-form">
       <label for="character-name">Character</label>
       <input id="character-name" list="characters" maxlength="80" autocomplete="off" placeholder="Character name" />
       <datalist id="characters"></datalist>
-      <label id="legacy-option" class="legacy-option" hidden><input id="import-legacy" type="checkbox" />Use previous saved progress</label>
       <button id="use-character" type="submit">Use character</button>
-      <p id="character-hint" class="character-hint">Enter a zone to choose your character.</p>
+      <label id="legacy-option" class="legacy-option" hidden><input id="import-legacy" type="checkbox" />Use previous saved progress</label>
+      <p id="character-hint" class="character-hint" hidden></p>
     </form>
-    <label class="row" title="Keep the active or recognized character name visible above the checklist, including when quests are completed."><span>Always show character name</span><input id="show-character-name" type="checkbox" checked /></label>
-    <hr />
-    <label class="row"><span>Opacity</span><input id="opacity" type="range" min="10" max="90" value="25" /><output id="opacity-value" for="opacity">25%</output></label>
-    <div class="row"><span>Show / hide</span><button id="shortcut" class="keycap" type="button" title="Click, then press a new shortcut"></button></div>
-    <label class="row" title="Off (speedrun): only the steps needed to progress are listed. On: side steps marked optional are listed too."><span>Optional content</span><input id="optional-content" type="checkbox" /></label>
-    <label class="row radar-only" title="Parked until the layout is recognised reliably (roadmap phase 3). On: the experimental arrow around the character."><span>Compass (parked)</span><input id="compass-enabled" type="checkbox" /></label>
-    <label class="row" title="The overlay hides while the game is closed or on a workspace that is not shown"><span>Hide when game is off screen</span><input id="auto-hide" type="checkbox" checked /></label>
-    <label class="row" title="The overlay hides when a zone boss starts talking and comes back when the kill is logged, you die or leave, or the boss has been quiet for 30 seconds"><span>Hide during boss fights</span><input id="fight-hide" type="checkbox" checked /></label>
-    <label class="row" title="How to cross the zone: a short line under each step"><span>Zone guide</span><input id="zone-guide-enabled" type="checkbox" /></label>
-    <label class="row" title="A schematic of the zone's usual shape from where you come in (Act 1)"><span>Layout guide</span><input id="layout-guide-enabled" type="checkbox" /></label>
-    <label class="row radar-only" title="The map recorded so far, for checking the tracking"><span>Map preview</span><input id="map-preview" type="checkbox" /></label>
-    <p id="shortcut-error" class="warning" hidden></p>
+    <label class="row"><span>Always show character name</span><input id="show-character-name" type="checkbox" checked /></label>
     <hr />
     <button id="reset-progress" class="item" type="button">Reset progress</button>
     <button id="restart" class="item" type="button">Update and restart</button>
@@ -216,6 +224,7 @@ function render(next: Status) {
   // The gear comes and goes with the lock: the name has more or less room.
   measureName();
   if (!recording) shortcutButton.textContent = shortcutLabel(next.toggleShortcut);
+  $('#auto-hide-row').hidden = !next.watchesGame;
   showMessage('#shortcut-error', next.shortcutError);
   // A failed action shows until the next status or view arrives without one.
   showMessage('#action-error', next.lastError);
@@ -1019,8 +1028,10 @@ function renderCharacter(view: TrackerView) {
   characterInput.disabled = !view.inZone;
   $<HTMLButtonElement>('#use-character').disabled = !view.inZone;
   $('#legacy-option').hidden = !view.legacyAvailable;
-  $('#character-hint').textContent = view.identityNote || (view.character ? `Tracking: ${view.character}`
-    : 'Character creation and selection are read automatically. Manual choice is available after zone entry.');
+  // How the character is found, under the field; not "Tracking: Hero" when it only repeats the field.
+  const hint = view.identityNote === `Tracking: ${view.character}` ? ''
+    : view.identityNote || (view.character ? '' : 'Character creation and selection are read automatically. Manual choice is available after zone entry.');
+  showMessage('#character-hint', hint || null);
   $<HTMLButtonElement>('#reset-progress').disabled = !view.character;
 }
 $('#character-form').addEventListener('submit', (event) => {
@@ -1078,6 +1089,8 @@ async function start() {
     Object.assign(window, {
       previewTracker: renderTracker,
       previewStatus: render,
+      // The restart's progress or failure, as the app's `restart-status` event sends it.
+      previewRestart: renderRestart,
       // A row click fails with this message, as the app's `toggle_step` can (null: it works).
       previewToggleFails: (message: string | null) => { previewToggleError = message; },
       // Outlines the areas that take the mouse in the state on show (`inputAreas`).

@@ -119,6 +119,10 @@ Tests: `tracker.rs`, the Act 1 replays (S1–S8) and `no_log_event_ticks_two_ste
 - **A zone without a checklist** (`zone` null, Acts 5-6 on league day): the app's name with
   the log's area level and the character's ("area 52 · you 50", `areaLevel`), and "No
   checklist for this zone yet."
+- **Settings**, by use: Optional content, Zone guide, Layout guide; Opacity, Show / hide;
+  Hide when game is off screen (only where `Status.watchesGame`), Hide during boss fights; the
+  character (the field, "Use character", the previous-progress option, "Always show character
+  name"); Reset progress, Update and restart, Quit. No tooltip explains how the app works.
 - **The header.** Locked: the zone's name, its levels and the lock. Unlocked: the gear appears
   left of the lock (the lock never moves). "Update and restart" and "Quit" are the last items
   of Settings; the restart's progress shows in the panel while it runs. The name is measured
