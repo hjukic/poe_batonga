@@ -752,6 +752,9 @@ impl Route {
 pub struct TrackerView {
     /// The zone's level is the log's zone line's when known, else the route file's.
     zone: Option<Zone>,
+    /// The level of the area the player is in, from the log's zone-entry line, whether or not
+    /// the area has a route (`zone` is None without one). None outside a zone.
+    area_level: Option<u32>,
     /// The character's level, from its last level-up line; None until one was seen.
     level: Option<u32>,
     current_area: Option<String>,
@@ -1143,6 +1146,7 @@ impl Inner {
             .collect();
         TrackerView {
             zone: route.map(|r| Zone { level: self.progress.area_level.unwrap_or(r.zone.level), ..r.zone.clone() }),
+            area_level: self.in_zone.then_some(self.progress.area_level).flatten(),
             level: self.characters.active.as_ref().and(self.progress.level),
             current_area: self.in_zone.then(|| self.progress.current_area.clone()).flatten(),
             in_zone: self.in_zone,
@@ -2679,6 +2683,21 @@ mod tests {
         inner.progress.current_area = Some("UnknownArea".into());
         assert!(inner.view().zone.is_none());
         assert!(inner.view().steps.is_empty());
+    }
+
+    /// F7: the page gets the area's level in every zone, one without a route too (Acts 5-6 on
+    /// league day), and never the level of the zone before.
+    #[test]
+    fn the_area_level_is_sent_for_an_area_without_a_route() {
+        let mut inner = playing();
+        play(&mut inner, &[line("DEBUG", r#"Generating level 1 area "G1_1" with seed 1"#)]);
+        assert_eq!(inner.view().area_level, Some(1));
+        play(&mut inner, &[line("DEBUG", r#"Generating level 55 area "NoRoute_1" with seed 2"#)]);
+        let view = inner.view();
+        assert!(view.zone.is_none(), "no route: no zone");
+        assert_eq!(view.area_level, Some(55), "the new area's level, not the Riverbank's");
+        inner.in_zone = false;
+        assert_eq!(inner.view().area_level, None, "outside a zone");
     }
 
     #[test]

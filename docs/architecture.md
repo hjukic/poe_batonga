@@ -139,6 +139,11 @@ screen ──> minimap / bigmap ──> recorder ──> navigator ──> layou
                                    └──> layouts/<area>/<seed>.json, .nav.json, .obs.jsonl
 ```
 
+## What the page gets beside the checklist
+
+- `TrackerView.areaLevel`: the level of the area the player is in, from the log's zone-entry
+  line, in every zone, one without a route too (`zone` is null there). Null outside a zone.
+
 ## What it writes
 
 In the app's data folder (on Linux `~/.local/share/com.poebatonga.overlaytest/`):
