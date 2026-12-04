@@ -5,7 +5,7 @@ import ts from 'typescript';
 
 const source = await readFile(new URL('../src/checklist.ts', import.meta.url), 'utf8');
 const { outputText } = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } });
-const { panelMode, headerLevels, headingStep, litSteps } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
+const { panelMode, headerLevels, headingStep, nowSteps, passedSteps } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
 const task = (state, optional = false) => ({ kind: 'objective', state, optional });
 const view = (steps) => ({ inZone: true, character: 'First', zone: { id: 'G1_1' }, steps });
 
@@ -64,14 +64,59 @@ test('the parked compass still wins when it points at an open row', () => {
   assert.equal(headingStep(rows, 'Z'), 'a');
 });
 
-test('the schematic lights the arrow row and the open rows the arrow passed over', () => {
-  const rows = [row('una', 'done', { tracked: false }), row('waypoint', 'open', { tracked: false }), row('areagne', 'open', { tracked: true }), row('red-vale', 'open', { tracked: true })];
-  assert.deepEqual(litSteps(rows, 'areagne'), ['waypoint', 'areagne']);
-  assert.deepEqual(litSteps(rows, 'red-vale'), ['waypoint', 'areagne', 'red-vale']);
-  assert.deepEqual(litSteps(rows, null), []);
-  assert.deepEqual(litSteps(rows, 'missing'), []);
+test('"now" runs from the first open row not passed through the arrow\'s row', () => {
+  const rows = [row('una', 'done', { tracked: false, source: 'manual' }), row('waypoint', 'open', { tracked: false }), row('areagne', 'open', { tracked: true }), row('red-vale', 'open', { tracked: true })];
+  assert.deepEqual(nowSteps(rows, 'areagne'), ['waypoint', 'areagne']);
+  assert.deepEqual(nowSteps(rows, 'red-vale'), ['waypoint', 'areagne', 'red-vale']);
+  assert.deepEqual(nowSteps(rows, null), []);
+  assert.deepEqual(nowSteps(rows, 'missing'), []);
+  assert.deepEqual(passedSteps(rows), [], 'a click is not the app: nothing passed');
 });
 
+// The rows of a route file's visit as the tracker lists them, every row open.
+const routeRows = async (file, visit = 0) => {
+  const route = JSON.parse(await readFile(new URL(`../data/routes/${file}.json`, import.meta.url), 'utf8'));
+  let v = 0;
+  const leaves = (s) => s.trigger?.type === 'zoneEntered' && s.trigger.area !== route.zone.id && !s.optional && !s.returns;
+  return route.steps.map((s) => { const own = v; if (leaves(s)) v += 1; return { s, own }; })
+    .filter(({ own }) => own === visit)
+    .map(({ s }) => ({
+      id: s.id, kind: s.kind, optional: !!s.optional, state: s.kind === 'objective' ? 'open' : 'note', source: null,
+      tracked: s.kind === 'objective' && (!!s.trigger || (s.parts.some((p) => p.style === 'boss') && !s.silent)),
+    }));
+};
+const tick = (rows, id, source) => rows.map((r) => (r.id === id ? { ...r, state: 'done', source } : r));
+const listed = (rows, optional = false) => rows.filter((r) => optional || !r.optional);
+
+test('the Grelwood at entry: the first now row is row 1, the arrow on the Grim Tangle WP', async () => {
+  const rows = listed(await routeRows('grelwood'));
+  const heading = headingStep(rows);
+  assert.equal(heading, 'grelwood-grim-tangle-wp');
+  const now = nowSteps(rows, heading);
+  assert.equal(now[0], rows.find((r) => r.kind === 'objective').id, 'row 1 is now');
+  assert.deepEqual(now, ['grelwood-talk-una', 'grelwood-waypoint', 'kill-areagne', 'grelwood-grim-tangle-wp']);
+  assert.deepEqual(passedSteps(rows), []);
+});
+test('the Grelwood after "Grim Tangle WP" was logged: Una, the waypoint and Areagne passed, not lit', async () => {
+  const rows = tick(listed(await routeRows('grelwood')), 'grelwood-grim-tangle-wp', 'log');
+  assert.deepEqual(passedSteps(rows), ['grelwood-talk-una', 'grelwood-waypoint', 'kill-areagne']);
+  const heading = headingStep(rows);
+  assert.equal(heading, 'enter-red-vale');
+  assert.deepEqual(nowSteps(rows, heading), ['enter-red-vale'], 'passed rows are not lit');
+  for (const source of ['screen', 'implied', 'likely']) {
+    assert.deepEqual(passedSteps(tick(listed(await routeRows('grelwood')), 'grelwood-grim-tangle-wp', source)).length, 3, `${source} is the app`);
+  }
+  assert.deepEqual(passedSteps(tick(listed(await routeRows('grelwood')), 'grelwood-grim-tangle-wp', 'manual')), [], 'a click is not');
+});
+test('the Cemetery with the Tomb logged before the Mausoleum: the Mausoleum keeps the arrow, not passed', async () => {
+  let rows = listed(await routeRows('cemetery'));
+  rows = tick(tick(rows, 'talk-lachlann', 'implied'), 'enter-tomb', 'log');
+  const heading = headingStep(rows);
+  assert.equal(heading, 'enter-mausoleum');
+  assert.ok(!passedSteps(rows).includes('enter-mausoleum'), 'a row the app can tick is never passed');
+  assert.ok(passedSteps(rows).includes('ancient-ruins'), 'the click-only row before the Tomb is');
+  assert.deepEqual(nowSteps(rows, heading), ['enter-mausoleum']);
+});
 test('the browser preview shows a real tracker view: the Grelwood\'s rows as the route has them, with level and tracked', async () => {
   const main = await readFile(new URL('../src/main.ts', import.meta.url), 'utf8');
   const preview = main.slice(main.indexOf('const browserPreview: TrackerView = {'));

@@ -73,9 +73,12 @@ body[data-in-zone="false"] .layout-pick, body[data-in-zone="false"] .minimap { d
 .step .mark svg { display: block; width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; /* A tight dark halo before the soft shadow, as the text has: the markers hold over bright ground. */ filter: drop-shadow(0 0 .6px #000) drop-shadow(0 0 .6px #000) drop-shadow(0 1px 2px #000); }
 .step .text { min-width: 0; overflow-wrap: anywhere; }
 .step .side { font-size: 12px; white-space: nowrap; text-align: right; color: var(--muted); }
-/* The step to do now (where the compass points): a bright arrow. */
-.step.heading .mark { color: #ffd27a; }
+/* The rows to do now (nowSteps): amber markers; the arrow's row a bolder arrow. */
+.step.now .mark { color: #ffd27a; }
 .step.heading .mark svg { stroke-width: 2.2; }
+/* A row the player walked past (passedSteps): greyed, not struck out, without its guide lines. */
+.step.passed { color: #9a95a6; }
+.step.passed .boss, .step.passed .npc, .step.passed .reward, .step.passed .side { color: inherit; }
 .step.optional .text { color: #b9b3c8; }
 /* Folded steps: "3 done", "+5 more". */
 .step.summary { font-size: 12px; line-height: 16px; color: var(--muted); }

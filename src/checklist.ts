@@ -28,8 +28,15 @@ interface HeadingCandidate {
   id: string; kind: string; state: string; optional: boolean;
   /** false: the app cannot tick it by itself (a click or an implied tick only). Missing: tracked. */
   tracked?: boolean;
+  /** What ticked a done row: "manual" is a click, anything else the app ("log", "screen",
+   *  "implied", "likely", "map"). */
+  source?: string | null;
   target?: string | null;
 }
+const isOpen = (step: HeadingCandidate) => step.kind === 'objective' && step.state !== 'done';
+/** Ticked by the app itself, not by a click. */
+const appTicked = (step: HeadingCandidate) => step.kind === 'objective' && step.state === 'done' && !!step.source && step.source !== 'manual';
+
 /**
  * The row with the bright arrow, among the rows listed now (this visit's, after the optional
  * filter), in walking order: the one the compass points to (parked), else the first open
@@ -37,7 +44,7 @@ interface HeadingCandidate {
  * open row. A "probably done" boss is done and passed over. Null when nothing is open.
  */
 export function headingStep(listed: HeadingCandidate[], compassTarget: string | null = null): string | null {
-  const open = listed.filter((step) => step.kind === 'objective' && step.state !== 'done');
+  const open = listed.filter(isOpen);
   const pick = (compassTarget !== null ? open.find((step) => step.target === compassTarget) : undefined)
     ?? open.find((step) => !step.optional && step.tracked !== false)
     ?? open.find((step) => !step.optional)
@@ -46,17 +53,30 @@ export function headingStep(listed: HeadingCandidate[], compassTarget: string | 
 }
 
 /**
- * The rows to do now, for the schematic: the row with the bright arrow and the open rows listed
- * before it (rows the arrow passed over because only a click ticks them; they come first on the
- * way). Empty when nothing has the arrow.
+ * The rows the player walked past: an open row the app cannot tick (`tracked` false) listed
+ * before a row the app ticked. The log showed the player went on; the row is left behind,
+ * greyed but still clickable. A row the app can tick is never passed: it may still come (the
+ * Cemetery's Mausoleum after the Tomb).
  */
-export function litSteps(listed: HeadingCandidate[], heading: string | null): string[] {
+export function passedSteps(listed: HeadingCandidate[]): string[] {
+  let last = listed.length - 1;
+  while (last >= 0 && !appTicked(listed[last])) last -= 1;
+  return listed.slice(0, Math.max(last, 0)).filter((step) => isOpen(step) && step.tracked === false).map((step) => step.id);
+}
+
+/**
+ * The rows to do now, one block for the list and the schematic: the open rows not passed, from
+ * the first one through the row with the bright arrow (rows the arrow passed over because only
+ * a click ticks them come first on the way). Empty when nothing has the arrow.
+ */
+export function nowSteps(listed: HeadingCandidate[], heading: string | null): string[] {
   if (heading === null) return [];
-  const lit: string[] = [];
+  const passed = new Set(passedSteps(listed));
+  const now: string[] = [];
   for (const step of listed) {
-    if (step.kind !== 'objective') continue;
-    if (step.id === heading) return [...lit, step.id];
-    if (step.state !== 'done') lit.push(step.id);
+    if (!isOpen(step) || passed.has(step.id)) continue;
+    now.push(step.id);
+    if (step.id === heading) return now;
   }
   return [];
 }

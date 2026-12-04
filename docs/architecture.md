@@ -79,6 +79,19 @@ Tests: `tracker.rs`, the Act 1 replays (S1–S8) and `no_log_event_ticks_two_ste
   the optional map preview.
 - `compass.ts`: the compass window around the character (parked: off unless switched on).
 
+### The panel (`main.ts`, `checklist.ts`)
+
+- **Now.** One block, the same in the list and on the schematic (`nowSteps`): the open rows
+  not passed, from the first through the row with the bright arrow (`headingStep`: the first
+  open row the app ticks by itself). Now rows have amber markers: an arrow where the app ticks
+  the row or it has the arrow, a ring where only a click does. Later rows keep grey markers.
+- **Passed** (`passedSteps`): an open row the app cannot tick, listed before a row the app
+  ticked (log, screen, implied, likely). The player went on: a grey ring, muted text not struck
+  out, no guide lines, not lit; a click still ticks it. A row the app can tick is never passed
+  (the Cemetery's Mausoleum after the Tomb keeps the arrow). Rows carried from an earlier visit
+  (rules 5 and 6 above) come first in the list, so any app tick in the visit passes a carried
+  click-only row.
+
 ## Data flow
 
 ```

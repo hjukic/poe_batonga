@@ -7,7 +7,7 @@ import { invoke, isTauri } from '@tauri-apps/api/core';
 import { emit, listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import './style.css';
-import { headerLevels, headingStep, litSteps, panelMode } from './checklist';
+import { headerLevels, headingStep, nowSteps, panelMode, passedSteps } from './checklist';
 import { recognizeScreen, learnKnownCharacters, matchKey, type OcrFrame, type KnownCharacter } from './character-screen.mjs';
 
 interface Status {
@@ -107,7 +107,8 @@ const UNLOCKED = icon('<rect x="5" y="11" width="14" height="10" rx="2"/><path d
 const GEAR = icon('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>');
 const RESTART = icon('<path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/>');
 /** Step markers: an arrow in front of an open step the app ticks by itself, a hollow ring in
- *  front of one it cannot (a click ticks it), a tick when done. */
+ *  front of one it cannot (a click ticks it), a tick when done. Amber for the rows to do now
+ *  (`nowSteps`), grey for later and passed rows. */
 const mark = (path: string) => `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="${path}"/></svg>`;
 const STEP_ARROW = mark('M1.5 6h8M6.2 2.6 9.6 6 6.2 9.4');
 const STEP_HOLLOW = mark('M9.4 6a3.4 3.4 0 1 1-6.8 0a3.4 3.4 0 1 1 6.8 0z');
@@ -220,12 +221,15 @@ let lastTracker: TrackerView | null = null;
 /** The rows listed now, in order (this visit's, after the optional filter): the bright arrow
  *  is chosen among them. */
 let listedSteps: StepView[] = [];
+/** Rows the player walked past (`passedSteps`): greyed, without their guide lines. */
+let passedIds = new Set<string>();
 
 function stepRow(step: StepView) {
   const row = document.createElement(step.kind === 'objective' ? 'button' : 'div');
   // "Probably done" (a boss quiet for 30 s): ticked, not struck out, until a click confirms it.
   const likely = step.state === 'done' && step.source === 'likely';
-  row.className = `step ${step.kind} ${step.state}${likely ? ' likely' : ''}${step.optional ? ' optional' : ''}`;
+  const passed = passedIds.has(step.id);
+  row.className = `step ${step.kind} ${step.state}${likely ? ' likely' : ''}${step.optional ? ' optional' : ''}${passed ? ' passed' : ''}`;
   row.dataset.id = step.id;
   if (step.tracked === false) row.dataset.tracked = 'false';
   if (step.target) row.dataset.target = step.target;
@@ -268,8 +272,8 @@ function stepRow(step: StepView) {
   row.append(marker, text);
   if (side.textContent) row.append(side);
   // The zone guide's lines for this row (the way, the boss, a level target, a tip), under it
-  // while it is open.
-  if (step.state !== 'done' && guide && hintContext) {
+  // while it is open and not passed.
+  if (step.state !== 'done' && !passed && guide && hintContext) {
     for (const hint of shownHints(guide.hints[step.id], hintContext)) row.append(hintLine(hint, 'span'));
   }
   return row;
@@ -329,11 +333,11 @@ function renderGuide(view: TrackerView) {
 /** The markup the schematic was last drawn with: an unchanged drawing is not drawn again. */
 let drawnGuide = '';
 /**
- * The schematic follows the rows: the places and ways of the rows to do now (`litSteps`) lit,
+ * The schematic follows the rows: the places and ways of the rows to do now (`nowSteps`) lit,
  * the rest dimmed, places of rows not listed in the zone (optional content off) left out. None
  * under a finished zone, or when nothing in it is lit (`drawable`).
  */
-function renderDrawing(heading: string | null) {
+function renderDrawing(now: Set<string>) {
   const view = lastTracker;
   const box = $('#guide-drawing');
   const drawing = layout;
@@ -343,8 +347,7 @@ function renderDrawing(heading: string | null) {
   }
   const listed = new Set(view.steps.filter((step) => optionalContent.checked || !step.optional).map((step) => step.id));
   const current = new Set(listedSteps.map((step) => step.id));
-  const lit = new Set(litSteps(listedSteps, heading));
-  const state = { shown: (id: string) => listed.has(id), current: (id: string) => current.has(id), lit: (id: string) => lit.has(id) };
+  const state = { shown: (id: string) => listed.has(id), current: (id: string) => current.has(id), lit: (id: string) => now.has(id) };
   box.hidden = !drawable(drawing, state);
   // Our own data (data/guides): no outside text reaches this markup.
   const markup = box.hidden ? '' : guideSvg(drawing, state);
@@ -371,8 +374,9 @@ function renderTracker(view: TrackerView) {
   const mode = panelMode(view, optionalContent.checked);
   // Only this visit's steps (owner, 2026-11-13: the count of other visits' steps is noise).
   const steps = wanted.filter((step) => step.visit === view.visit);
+  passedIds = new Set(mode === 'checklist' ? passedSteps(steps) : []);
   const target = mode === 'checklist' && guide && hintContext
-    ? unmetLevelTarget(steps.filter((step) => step.state !== 'done').map((step) => guide?.hints[step.id]), guide.general, hintContext)
+    ? unmetLevelTarget(steps.filter((step) => step.state !== 'done' && !passedIds.has(step.id)).map((step) => guide?.hints[step.id]), guide.general, hintContext)
     : null;
   renderHeader(view, target);
   // A finished zone: its rows fold into one line, its guide goes.
@@ -452,19 +456,25 @@ function renderHeader(view: TrackerView, target: number | null) {
 /** Where the compass points, as a step's target label; null when it has no target. */
 let guideTarget: string | null = null;
 /**
- * The bright arrow marks the step to do now (`headingStep`): the first open required row the
- * app ticks by itself, so a row only a click can tick does not hold it once done. Open rows
- * the app cannot tick keep a hollow ring, unless the arrow falls back to one of them.
+ * "Now" is one block, the same in the list and on the schematic (`nowSteps`): the open rows not
+ * passed, from the first through the row with the bright arrow (`headingStep`: the first open
+ * row the app ticks by itself, so a row only a click can tick does not hold it). Now rows are
+ * amber: an arrow where the app ticks the row (or it has the arrow), a ring where only a click
+ * does. Later rows keep the grey marker; passed rows a grey ring.
  */
 function markHeading() {
   const heading = headingStep(listedSteps, guideTarget);
+  const now = new Set(nowSteps(listedSteps, heading));
   for (const row of Array.from(document.querySelectorAll<HTMLElement>('#route .step.objective'))) {
-    const isHeading = row.dataset.id === heading;
+    const id = row.dataset.id ?? '';
+    const isHeading = id === heading;
     row.classList.toggle('heading', isHeading);
+    row.classList.toggle('now', now.has(id));
     if (row.classList.contains('done')) continue;
-    row.querySelector('.mark')!.innerHTML = isHeading || row.dataset.tracked !== 'false' ? STEP_ARROW : STEP_HOLLOW;
+    const arrow = !row.classList.contains('passed') && (isHeading || row.dataset.tracked !== 'false');
+    row.querySelector('.mark')!.innerHTML = arrow ? STEP_ARROW : STEP_HOLLOW;
   }
-  renderDrawing(heading);
+  renderDrawing(now);
 }
 function setGuideTarget(target: string | null) {
   if (target === guideTarget) return;
