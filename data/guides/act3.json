@@ -192,16 +192,7 @@
       ]
      }
     ]
-   },
-   "general": [
-    {
-     "text": "Last monsters? Look at the minimap.",
-     "kind": "tip",
-     "src": [
-      "angormus"
-     ]
-    }
-   ]
+   }
   },
   "G3_6_1": {
    "hints": {
@@ -284,22 +275,14 @@
   },
   "G3_11": {
    "hints": {
-    "kill-queen-of-filth": [
-     {
-      "text": "Stay close: far away she rolls at you again.",
-      "kind": "boss",
-      "src": [
-       "angormus",
-       "celteron"
-      ]
-     },
-     {
-      "text": "At the far end.",
-      "src": [
-       "celteron"
-      ]
-     }
-    ]
+    "kill-queen-of-filth": {
+     "text": "Stay close: far away she rolls at you again.",
+     "kind": "boss",
+     "src": [
+      "angormus",
+      "celteron"
+     ]
+    }
    }
   },
   "G3_12": {

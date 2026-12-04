@@ -34,9 +34,19 @@ read in a second, mid-run: a few words, the one thing that matters.
   advice (the fastest guide plays a grenade Mercenary; its gem moves stay out).
 - Fewer, better lines: a boss gets a line only where one move saves a death; most get
   none.
+- No basic or vague lines (owner, 2026-12-04: "we dont need that realy basic explanations like
+  aragne spawns step into her hut, or that her hut, halfway in, that doesnt help in anyway"). The
+  test: would someone who has played the campaign lose time without this line? It goes when it
+  says what the game shows or does by itself (a boss that appears when you get there, a general
+  game mechanic, "dodge the big hit"), or places something only vaguely ("halfway in", "near the
+  entrance", "at the far end") with no landmark, rule or heading to act on. It stays when it
+  changes what the player does: a landmark or a rule that holds in every layout, a skip, a
+  missable thing, a choice, a move that saves a death, a level target. What went: "Removed
+  2026-12-04" below.
 
 `scripts/guides.test.mjs` checks the mechanical part of these rules, that every key and
-condition names a step of the zone's route file, the level targets, and the town errands.
+condition names a step of the zone's route file, the level targets, and the town errands. Of the rule on vague lines it checks only that no line
+says "halfway in".
 
 ## Kinds and conditions
 
@@ -70,7 +80,7 @@ Freythorn, 13 before Ogham Manor, 14 before Geonor; 10 is the town's weapon base
 
 | Key | Source | Date / version |
 |---|---|---|
-| gtd | GuyThatDies, *I Spent One Month Making This Campaign Guide* (YouTube `UdIsZHbhXOY`): the fastest route, zone by zone; level targets, the Miller's corner, the Red Vale's weapon racks, the ring left, per-trip errands. Read through the council's benchmark summary. | 2026-04-23, 0.5 |
+| gtd | GuyThatDies, *I Spent One Month Making This Campaign Guide* (YouTube `UdIsZHbhXOY`): the fastest route, zone by zone; level targets, the Miller's corner (removed), the Red Vale's weapon racks, the ring left, per-trip errands. Read through the council's benchmark summary. | 2026-04-23, 0.5 |
 | angormus | Angormus (speedrunner), *A TOP SPEEDRUNNER Explains Path of Exile 2 \| Complete Campaign Guide* (YouTube `tm2qTidRc2E`, 3:44 h, Acts 1–4, played as a Warrior). Act 1 read in full from its auto-captions (2026-12-04), then Acts 2–4 the same day; see "From Angormus" and "Acts 2–4 from Angormus" below. | 2026-12-01, 0.5.5 |
 | celteron | Celteron, *PoE2 Campaign Route* (celteron.github.io/poe2-campaign-route; text source on GitHub, MIT). Acts 1–4, each step with its reward and hints, for league starts and later runs. Read in full 2026-12-04; see "From Celteron" below. | route 0.1.0, 0.5 |
 | maxroll-ls | ZiggyD, *The Comprehensive League Start Leveling Guide* (Maxroll): gear and flask checkpoints by level (medium flasks from Areagne's cauldron, greater at 10 from Una, a cold-resistance ring for the Count). | 0.5.5, updated 2026-09-08 |
@@ -148,17 +158,17 @@ into the Cemetery.
 The owner asked to bring the speedrunner's Act 1 into the guide ("he is a profi speedrunner").
 Taken in v0.1.124:
 
-- New lines: Areagne appears as you leave her hut; checkpoints refill flasks (Red Vale, until
-  the Rust King); the Cemetery's waypoint is not taken automatically (until the Mausoleum);
+- New lines: Areagne appears as you leave her hut (removed); checkpoints refill flasks (Red Vale, until
+  the Rust King) (removed); the Cemetery's waypoint is not taken automatically (until the Mausoleum);
   Draven in the opposite corner (merged with the codex's wheel tile); the Haunted Treasure at
-  the Tomb's junction, both sides; the crop circle's rares appear when you cross its middle;
+  the Tomb's junction, both sides; the crop circle's rares appear when you cross its middle (removed);
   the lever pulled while the Executioner's loot drops; the Manor's third floor past the table;
   Candlemass after Geonor, while his loot drops.
 - The row "Talk to Una" at the Tree of Souls is gone: he portals out after the seals and
   talks to her in town (`town-una-roots`); the seals row says so.
 - Confirmed (source added): the Red Vale upstream, the weapon racks, Areagne's cauldron,
-  Una's song skipped, Lachlann near the entrance, the Memorial Gate respawn, checkpoint
-  travel, the Hunting Grounds' edges, blood trails and signposts, the Executioner's wall, the
+  Una's song skipped, Lachlann near the entrance (removed), the Memorial Gate respawn, checkpoint
+  travel (removed), the Hunting Grounds' edges, blood trails and signposts, the Executioner's wall, the
   Manor's floors, level 14 for Geonor.
 
 Not taken: his Warrior's weapon steps (a Forge Maul at item level 11, a new instance of the
@@ -181,11 +191,11 @@ in v0.1.125 (`data/guides/act2.json`, `act3.json`, `act4.json`; the same text ru
   green fires, Kabala along a wall where the snakes are, the Buried Shrines' far wall, the
   Spires' outside wall, Zalmarath over the middle bridge, Deshar's lanterns and the vultures'
   rotten ground, the Unremembered near the start, Tor Gul at the far end. Bosses: Rudja's
-  flamethrower, Jamanra's lightning slam, one of Iktab and Ekbab first, the vultures pulled
-  one at a time, Tor Gul's breath. Tips: the raider camp chest (a level 2 support gem), the
-  Mastodon Badlands before Keth (Kabala's gem is better), talks skipped with Esc, the Mawdun
+  flamethrower (removed), Jamanra's lightning slam (removed), one of Iktab and Ekbab first (removed), the vultures pulled
+  one at a time, Tor Gul's breath (removed). Tips: the raider camp chest (a level 2 support gem), the
+  Mastodon Badlands before Keth (Kabala's gem is better), talks skipped with Esc (removed), the Mawdun
   lift skipped by a checkpoint respawn, impaled corpses drop weapons, the Trial's blue chests,
-  the resistance you lack from the water goddess, the relic's charges, log out from the
+  the resistance you lack from the water goddess (removed), the relic's charges, log out from the
   Dreadnought to land in town. Level 27 before the Dreadnought.
 - **Act 3.** Ways: Rootdredge through the middle, the Orok basket at the very edge, the
   Ziggurat along the edge, Silverfist in the middle, the Jungle Ruins' waypoint straight
@@ -195,14 +205,14 @@ in v0.1.125 (`data/guides/act2.json`, `act3.json`, `act4.json`; the same text ru
   Silverfist reset by a checkpoint, Xyclucian off his pillar, Mektul's molten gold, the
   Queen of Filth up close, Ketzuli's channel. Tips: log out while Oswald walks over, the
   thawing charm from the spear, the waypoint to the Drowned City, the troubled camps point
-  the way, the Trial of Chaos' last monsters on the minimap, soul cores lost to a respawn,
+  the way, the Trial of Chaos' last monsters on the minimap (removed), soul cores lost to a respawn,
   portal out from Alva's lore at Kopec, the four idols sold together, the Black Chambers'
   checkpoint back. Levels 32 before the Trial of Chaos, 39 before Aggorat.
 - **Act 4.** Ways: Kedge Bay's coastline, Journey's End's edge, the necromancers' chapel
   key and the outside wall to the chapel, Solitary Confinement's outside wall, Shrike
   Island's spiral and its cave checkpoint for the map piece, the Isle of Kin's wall and its
-  first part for the map piece, the Volcanic Warrens' lava flow, the shark called at the
-  water's edge, the coral to the Singing Caverns, Diamora's singing, the Eye of Hinekora's
+  first part for the map piece (removed), the Volcanic Warrens' lava flow, the shark called at the
+  water's edge (removed), the coral to the Singing Caverns, Diamora's singing, the Eye of Hinekora's
   inside wall then the outer wall for the Silent Hall, the Halls of the Dead's outside wall
   for the trials, Arastas' bells, Ngakanu's outside wall, Heart of the Tribe's mid-zone
   checkpoint as the wrong way. Bosses: the Prisoner's ballista, the Scourge's slam, Torvian's
@@ -242,7 +252,7 @@ in all four guide files):
   chest's skill gem, Ketzuli's skill gem, a gem with Xyclucian's Ultimatum and Zicoatl's core,
   the offering's ring and rune, the clam's resistance amulet, the totems' stats or resistances.
 - **New lines (50)**, e.g. a second starter weapon by respawning at the Wounded Man, the
-  Miller's slam, the Rust King's obelisks humming, the ring transmuted at once, the Crowbell
+  Miller's slam (removed), the Rust King's obelisks humming, the ring transmuted at once, the Crowbell
   stunned into his bell, Geonor's swings, identify everything with Ctrl+click on the Hooded
   One, Asala summoned by a respawn at the Halani gate, hyenas only for the relic, Kabala's tile
   with ears, the first titan face, Zalmarath's armpit, the Spires in line with the start, the
@@ -280,6 +290,55 @@ The rewards show his icons, one per kind before the name, in the kind's colour
 currency, a lasting boon, a town upgrade, rare gear, a quest item). The kind is read from the
 reward's own words; `scripts/rewards.test.mjs` fails on a reward with no icon.
 
+## Removed 2026-12-04
+
+The rule is in "How hints are written". Kept here so a line can be brought back: zone, step
+(`general`: the zone's own lines), the line.
+
+**Removed (26)**
+
+| Zone | Step | Line |
+|---|---|---|
+| G1_1 | kill-bloated-miller | Far corner fight: then walk past into town. |
+| G1_1 | kill-bloated-miller | Drink a flask for his big slam. |
+| G1_3 | kill-devourer | At the far end. |
+| G1_4 | kill-areagne | Her hut, halfway in. |
+| G1_4 | kill-areagne | Step into the hut: she appears as you leave. |
+| G1_4 | runic-seals | At the Tree of Souls. |
+| G1_5 | general | Checkpoints refill flasks: respawn at one. |
+| G1_5 | obelisks-of-rust | Loop round the zone. |
+| G1_5 | kill-rust-king | Spawns at the last obelisk. |
+| G1_6 | kill-ervig | Off to one side near the end. |
+| G1_7 | general | Click a checkpoint to travel to another. |
+| G1_7 | talk-lachlann | Near the entrance. |
+| G1_13_1 | crop-circle | Cross its middle to make them appear. |
+| G1_13_1 | enter-ogham-village | One blockade per layout: go around it. |
+| G1_14 | enter-ogham-manor | One way from the start is a dead end. |
+| G2_town | general | Talks: press Esc, or click and roll away. |
+| G2_10_2 | kill-rudja | Stay out of her flamethrower. |
+| G2_3 | kill-jamanra-halani | Roll out of his big lightning slam. |
+| G2_5_2 | kill-iktab-ekbab | Kill one of the pair first. |
+| G2_4_3 | choose-offering | Take the resistance you lack. |
+| G2_9_2 | kill-tor-gul | Never stand in his flame breath. |
+| G2_12 | kill-jamanra-abomination | Raise a shield or roll through his big hit. |
+| G3_10 | general | Last monsters? Look at the minimap. |
+| G3_11 | kill-queen-of-filth | At the far end. |
+| G4_1_1 | flayed-sailor | In the first part of the zone. |
+| G4_3_1 | kill-great-white-one | Walk up to the water's edge to call it. |
+
+**Shortened (8)**, sources and conditions unchanged
+
+| Zone | Step | Was | Is |
+|---|---|---|---|
+| G1_2 | enter-mud-burrow | By the waypoint, to one side of the start. | By the waypoint. |
+| G1_2 | abandoned-stash | Campsite, the other side of the start. | Campsite: the side away from the waypoint. |
+| G1_4 | grelwood-grim-tangle-wp | Follow the mushrooms, halfway in. | Follow the mushrooms. |
+| G1_4 | enter-red-vale | River upstream, far end. | River upstream. |
+| G1_6 | enter-cemetery | Follow the caskets, far end. | Follow the caskets. |
+| G1_6 | kill-ervig | His room has a checkpoint, by the exit. | By the exit; his room has a checkpoint. |
+| G1_7 | enter-mausoleum | Halfway in, on a side wall. | On a side wall. |
+| G1_7 | enter-tomb | Halfway in, on the other side wall. | On the opposite side wall. |
+
 ## Not confirmed for 0.5.5 (check in 1.0)
 
 - Boss lines from poevault (Asinia's bone cage, Geonor's frost sigils, the King in the Mists'
@@ -287,7 +346,7 @@ reward's own words; `scripts/rewards.test.mjs` fails on a reward with no icon.
 - Where-lines from maxroll-secrets (0.3.0): the workshop chest, the gallows by a checkpoint,
   Candlemass's psalm, Forgotten Riches' pillar switch.
 - The Miller's far corner: gtd (0.5), read only through the benchmark's summary, not the
-  video (Angormus fights him "in this nice little nook").
+  video (Angormus fights him "in this nice little nook"). Line removed.
 - Angormus's lines come from auto-captions with gaps; the Haunted Treasure's junction and
   the Manor's table are the least clear.
 - Left without a way line: the Grim Tangle waypoint grab (no source says where it is).

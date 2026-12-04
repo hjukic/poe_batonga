@@ -176,12 +176,6 @@
   },
   "G4_1_1": {
    "hints": {
-    "flayed-sailor": {
-     "text": "In the first part of the zone.",
-     "src": [
-      "angormus"
-     ]
-    },
     "kill-blind-beast": {
      "text": "Small cages: boss side; big cage: exit.",
      "src": [
@@ -226,20 +220,12 @@
   },
   "G4_3_1": {
    "hints": {
-    "kill-great-white-one": [
-     {
-      "text": "Walk up to the water's edge to call it.",
-      "src": [
-       "angormus"
-      ]
-     },
-     {
-      "text": "In the north of the island.",
-      "src": [
-       "celteron"
-      ]
-     }
-    ],
+    "kill-great-white-one": {
+     "text": "In the north of the island.",
+     "src": [
+      "celteron"
+     ]
+    },
     "kill-clawcrunch": {
      "text": "One chance: dying or respawning loses him.",
      "kind": "tip",

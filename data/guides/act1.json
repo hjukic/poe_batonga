@@ -18,29 +18,13 @@
  "zones": {
   "G1_1": {
    "hints": {
-    "kill-bloated-miller": [
-     {
-      "text": "Follow the river upstream.",
-      "src": [
-       "maxroll",
-       "data"
-      ]
-     },
-     {
-      "text": "Far corner fight: then walk past into town.",
-      "src": [
-       "gtd"
-      ],
-      "kind": "tip"
-     },
-     {
-      "text": "Drink a flask for his big slam.",
-      "kind": "boss",
-      "src": [
-       "celteron"
-      ]
-     }
-    ],
+    "kill-bloated-miller": {
+     "text": "Follow the river upstream.",
+     "src": [
+      "maxroll",
+      "data"
+     ]
+    },
     "talk-wounded-man": {
      "text": "Respawn by him: a second starter weapon.",
      "kind": "tip",
@@ -60,13 +44,13 @@
      ]
     },
     "enter-mud-burrow": {
-     "text": "By the waypoint, to one side of the start.",
+     "text": "By the waypoint.",
      "src": [
       "codex"
      ]
     },
     "abandoned-stash": {
-     "text": "Campsite, the other side of the start.",
+     "text": "Campsite: the side away from the waypoint.",
      "src": [
       "codex"
      ]
@@ -76,16 +60,6 @@
      "src": [
       "data",
       "codex"
-     ]
-    }
-   }
-  },
-  "G1_3": {
-   "hints": {
-    "kill-devourer": {
-     "text": "At the far end.",
-     "src": [
-      "data"
      ]
     }
    }
@@ -100,30 +74,15 @@
      ]
     },
     "grelwood-grim-tangle-wp": {
-     "text": "Follow the mushrooms, halfway in.",
+     "text": "Follow the mushrooms.",
      "src": [
       "poe2way",
       "codex",
       "data"
      ]
     },
-    "kill-areagne": [
-     {
-      "text": "Her hut, halfway in.",
-      "src": [
-       "data"
-      ]
-     },
-     {
-      "text": "Step into the hut: she appears as you leave.",
-      "src": [
-       "angormus"
-      ],
-      "kind": "tip"
-     }
-    ],
     "enter-red-vale": {
-     "text": "River upstream, far end.",
+     "text": "River upstream.",
      "src": [
       "poe2way",
       "codex",
@@ -131,21 +90,13 @@
       "angormus"
      ]
     },
-    "runic-seals": [
-     {
-      "text": "At the Tree of Souls.",
-      "src": [
-       "maxroll"
-      ]
-     },
-     {
-      "text": "Then portal out: talk to Una in town.",
-      "src": [
-       "angormus"
-      ],
-      "kind": "tip"
-     }
-    ]
+    "runic-seals": {
+     "text": "Then portal out: talk to Una in town.",
+     "src": [
+      "angormus"
+     ],
+     "kind": "tip"
+    }
    },
    "general": [
     {
@@ -173,13 +124,6 @@
    "hints": {
     "obelisks-of-rust": [
      {
-      "text": "Loop round the zone.",
-      "src": [
-       "codex",
-       "maxroll"
-      ]
-     },
-     {
       "text": "Open weapon racks on the way: better weapons.",
       "src": [
        "gtd",
@@ -193,24 +137,8 @@
        "celteron"
       ]
      }
-    ],
-    "kill-rust-king": {
-     "text": "Spawns at the last obelisk.",
-     "src": [
-      "maxroll"
-     ]
-    }
-   },
-   "general": [
-    {
-     "text": "Checkpoints refill flasks: respawn at one.",
-     "kind": "tip",
-     "until": "kill-rust-king",
-     "src": [
-      "angormus"
-     ]
-    }
-   ]
+    ]
+   }
   },
   "G1_6": {
    "hints": {
@@ -224,7 +152,7 @@
       "below": 5
      },
      {
-      "text": "Follow the caskets, far end.",
+      "text": "Follow the caskets.",
       "src": [
        "data",
        "codex"
@@ -241,32 +169,16 @@
       ]
      }
     ],
-    "kill-ervig": [
-     {
-      "text": "Off to one side near the end.",
-      "src": [
-       "data",
-       "celteron"
-      ]
-     },
-     {
-      "text": "His room has a checkpoint, by the exit.",
-      "src": [
-       "celteron"
-      ]
-     }
-    ]
+    "kill-ervig": {
+     "text": "By the exit; his room has a checkpoint.",
+     "src": [
+      "celteron"
+     ]
+    }
    }
   },
   "G1_7": {
    "hints": {
-    "talk-lachlann": {
-     "text": "Near the entrance.",
-     "src": [
-      "data",
-      "angormus"
-     ]
-    },
     "ancient-ruins": [
      {
       "text": "Far wall, by a checkpoint.",
@@ -294,7 +206,7 @@
       "below": 7
      },
      {
-      "text": "Halfway in, on a side wall.",
+      "text": "On a side wall.",
       "src": [
        "data",
        "codex"
@@ -302,7 +214,7 @@
      }
     ],
     "enter-tomb": {
-     "text": "Halfway in, on the other side wall.",
+     "text": "On the opposite side wall.",
      "src": [
       "data",
       "codex"
@@ -343,15 +255,6 @@
      "src": [
       "angormus",
       "celteron"
-     ]
-    },
-    {
-     "text": "Click a checkpoint to travel to another.",
-     "kind": "tip",
-     "src": [
-      "gtd",
-      "maxroll-ls",
-      "angormus"
      ]
     },
     {
@@ -534,27 +437,13 @@
       "celteron"
      ]
     },
-    "crop-circle": {
-     "text": "Cross its middle to make them appear.",
+    "enter-ogham-village": {
+     "text": "Straight on, far wall.",
      "src": [
-      "angormus"
+      "codex",
+      "data"
      ]
-    },
-    "enter-ogham-village": [
-     {
-      "text": "Straight on, far wall.",
-      "src": [
-       "codex",
-       "data"
-      ]
-     },
-     {
-      "text": "One blockade per layout: go around it.",
-      "src": [
-       "celteron"
-      ]
-     }
-    ]
+    }
    }
   },
   "G1_13_2": {
@@ -620,12 +509,6 @@
       "src": [
        "codex",
        "data"
-      ]
-     },
-     {
-      "text": "One way from the start is a dead end.",
-      "src": [
-       "celteron"
       ]
      }
     ],

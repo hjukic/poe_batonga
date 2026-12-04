@@ -48,14 +48,6 @@
    },
    "general": [
     {
-     "text": "Talks: press Esc, or click and roll away.",
-     "kind": "tip",
-     "until": "travel-mawdun-quarry",
-     "src": [
-      "angormus"
-     ]
-    },
-    {
      "text": "Ctrl+click the Hooded One: identify all.",
      "kind": "tip",
      "src": [
@@ -83,22 +75,13 @@
   },
   "G2_10_2": {
    "hints": {
-    "kill-rudja": [
-     {
-      "text": "Stay out of her flamethrower.",
-      "kind": "boss",
-      "src": [
-       "angormus"
-      ]
-     },
-     {
-      "text": "Bring fire resistance.",
-      "kind": "tip",
-      "src": [
-       "celteron"
-      ]
-     }
-    ]
+    "kill-rudja": {
+     "text": "Bring fire resistance.",
+     "kind": "tip",
+     "src": [
+      "celteron"
+     ]
+    }
    },
    "general": [
     {
@@ -125,14 +108,6 @@
   },
   "G2_3": {
    "hints": {
-    "kill-jamanra-halani": {
-     "text": "Roll out of his big lightning slam.",
-     "kind": "boss",
-     "src": [
-      "angormus",
-      "celteron"
-     ]
-    },
     "summon-asala-gates": {
      "text": "Respawn at the gate's checkpoint: Asala comes.",
      "kind": "tip",
@@ -181,22 +156,13 @@
   },
   "G2_5_2": {
    "hints": {
-    "kill-iktab-ekbab": [
-     {
-      "text": "Green fires light up as you pass: right path.",
-      "src": [
-       "angormus",
-       "celteron"
-      ]
-     },
-     {
-      "text": "Kill one of the pair first.",
-      "kind": "boss",
-      "src": [
-       "angormus"
-      ]
-     }
-    ],
+    "kill-iktab-ekbab": {
+     "text": "Green fires light up as you pass: right path.",
+     "src": [
+      "angormus",
+      "celteron"
+     ]
+    },
     "sun-clan-relic": {
      "text": "Only hyenas drop it; don't respawn meanwhile.",
      "kind": "tip",
@@ -249,14 +215,6 @@
   },
   "G2_4_3": {
    "hints": {
-    "choose-offering": {
-     "text": "Take the resistance you lack.",
-     "kind": "tip",
-     "src": [
-      "angormus",
-      "celteron"
-     ]
-    },
     "ignite-water-goddess": [
      {
       "text": "Press Esc twice to skip her talk.",
@@ -357,22 +315,12 @@
   },
   "G2_9_2": {
    "hints": {
-    "kill-tor-gul": [
-     {
-      "text": "At the far end: hug the wall.",
-      "src": [
-       "angormus"
-      ]
-     },
-     {
-      "text": "Never stand in his flame breath.",
-      "kind": "boss",
-      "src": [
-       "angormus",
-       "celteron"
-      ]
-     }
-    ]
+    "kill-tor-gul": {
+     "text": "At the far end: hug the wall.",
+     "src": [
+      "angormus"
+     ]
+    }
    }
   },
   "G2_12": {
@@ -382,13 +330,6 @@
      "kind": "tip",
      "src": [
       "angormus",
-      "celteron"
-     ]
-    },
-    "kill-jamanra-abomination": {
-     "text": "Raise a shield or roll through his big hit.",
-     "kind": "boss",
-     "src": [
       "celteron"
      ]
     }

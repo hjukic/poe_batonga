@@ -43,6 +43,8 @@ export function textProblems(file) {
     if (/[\r\n]/.test(h.text)) out.push(`${at}: more than one line`);
     if (h.text.length > MAX) out.push(`${at}: ${h.text.length} characters, over ${MAX}`);
     if (h.text.includes('%')) out.push(`${at}: a percentage`);
+    // The owner, 2026-12-04: a vague place is no help. The cheap part of that rule.
+    if (/halfway in/i.test(h.text)) out.push(`${at}: "halfway in" gives nothing to act on`);
     if (COUNT.test(h.text)) out.push(`${at}: an "N of M" count`);
     const errand = zone === TOWN && where === 'general';
     if (/\d/.test(h.text) && kind !== 'level' && !errand) out.push(`${at}: a number outside a level line or an errand`);
@@ -126,6 +128,7 @@ test('a planted violation of each text rule is caught', () => {
     ['G1_2', 'kill-beira', line('x'.repeat(MAX + 1)), `over ${MAX}`],
     ['G1_2', 'kill-beira', line('Far side in most layouts (67%).'), 'a percentage'],
     ['G1_5', 'obelisks-of-rust', line('Two of three are close.'), 'an "N of M" count'],
+    ['G1_7', 'enter-tomb', line('Halfway in, on a side wall.'), 'gives nothing to act on'],
     ['G1_2', 'enter-mud-burrow', line('To one side of the start.'), null],
     ['G1_5', 'obelisks-of-rust', line('Found 2 of 3 already.'), 'an "N of M" count'],
     ['G1_5', 'obelisks-of-rust', line('Found 2/3 already.'), 'an "N of M" count'],
