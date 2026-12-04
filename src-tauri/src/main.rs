@@ -31,7 +31,8 @@ const SETTINGS_FILE: &str = "settings.json";
 #[serde(rename_all = "camelCase")]
 struct Status {
     visible: bool,
-    /// false = locked: click-through except the header buttons, and not draggable.
+    /// false = locked: click-through except the areas the page sends (`InputRects`), and not
+    /// draggable.
     interactive: bool,
     toggle_shortcut: String,
     shortcut_error: Option<String>,
@@ -61,8 +62,7 @@ impl Rect {
 }
 
 /// The only areas that take mouse input; everything else is click-through, locked or not.
-/// The page sends them: the header buttons when locked, the whole top bar when unlocked,
-/// plus the settings menu while it is open.
+/// The areas the page sends, and changes with the lock (`syncInput` in `src/main.ts` says which).
 struct InputRects(Mutex<Vec<Rect>>);
 
 /// Set while the top bar is being dragged on Hyprland (see `start_overlay_drag`).
