@@ -143,6 +143,10 @@ screen ──> minimap / bigmap ──> recorder ──> navigator ──> layou
 
 - `TrackerView.areaLevel`: the level of the area the player is in, from the log's zone-entry
   line, in every zone, one without a route too (`zone` is null there). Null outside a zone.
+- `TrackerView.cameFrom`: the area the player was in just before this one, from this
+  session's zone entries (`Trail`); the schematic draws that entrance. Null when unknown: the
+  first zone after the app starts or after a login. Kept with the session, not in
+  `progress.json`; a new instance of the same area keeps where it was entered from.
 
 ## What it writes
 

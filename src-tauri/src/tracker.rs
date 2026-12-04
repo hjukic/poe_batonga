@@ -755,6 +755,8 @@ pub struct TrackerView {
     /// The level of the area the player is in, from the log's zone-entry line, whether or not
     /// the area has a route (`zone` is None without one). None outside a zone.
     area_level: Option<u32>,
+    /// The area the player was in just before this one (`Trail`). None when unknown.
+    came_from: Option<String>,
     /// The character's level, from its last level-up line; None until one was seen.
     level: Option<u32>,
     current_area: Option<String>,
@@ -788,6 +790,37 @@ pub struct Inner {
     pub in_zone: bool,
     /// When `progress.json` was last written (`save`).
     pub saved_at: std::cell::Cell<Option<std::time::Instant>>,
+    /// Where the player came from: this session's zone entries.
+    pub trail: Trail,
+}
+
+/// The areas entered this session, for where the player came from (`TrackerView::came_from`).
+/// Kept with the session, not in `progress.json`: like `in_zone`, it starts unknown when the
+/// app starts and again at each login, and it is not a character's (a character switch does
+/// not move it). An entry into the same area again (a new instance) keeps where it was entered
+/// from.
+#[derive(Debug, Default, Clone, PartialEq)]
+pub struct Trail {
+    last: Option<String>,
+    came_from: Option<String>,
+}
+
+impl Trail {
+    /// Follows one log line: a login or game start forgets the trail, a zone entry extends it.
+    fn read(&mut self, line: &str) {
+        if session_boundary(line) {
+            *self = Trail::default();
+        }
+        if let Some((_, LogEvent::ZoneEntered { area, .. })) = parse_line(line) {
+            self.enter(area);
+        }
+    }
+
+    fn enter(&mut self, area: String) {
+        if self.last.as_deref() != Some(area.as_str()) {
+            self.came_from = self.last.replace(area);
+        }
+    }
 }
 
 /// With nothing else new, the log offset is written at most this often: the log grows
@@ -1147,6 +1180,7 @@ impl Inner {
         TrackerView {
             zone: route.map(|r| Zone { level: self.progress.area_level.unwrap_or(r.zone.level), ..r.zone.clone() }),
             area_level: self.in_zone.then_some(self.progress.area_level).flatten(),
+            came_from: self.in_zone.then(|| self.trail.came_from.clone()).flatten(),
             level: self.characters.active.as_ref().and(self.progress.level),
             current_area: self.in_zone.then(|| self.progress.current_area.clone()).flatten(),
             in_zone: self.in_zone,
@@ -1235,7 +1269,7 @@ pub fn init(app: &AppHandle) -> Tracker {
         recent: Default::default(),
         fight: None,
         in_zone: false,
-        saved_at: Default::default(),
+        saved_at: Default::default(), trail: Default::default(),
     }))
 }
 
@@ -1414,7 +1448,10 @@ fn restore_live_context(app: &AppHandle, file: &mut File, pos: u64) -> std::io::
     }
     if new_session { inner.identity.invalidate(); }
     if let Some(event @ LogEvent::ZoneEntered { ref area, .. }) = zone.as_ref() {
-        let Inner { routes, progress, .. } = &mut *inner;
+        let Inner { routes, progress, trail, .. } = &mut *inner;
+        // The zone the player is in now, for where the next one is entered from (a no-op
+        // when the lines just read already entered it).
+        trail.enter(area.clone());
         // Restoring an already-read entry is not another visit. In particular,
         // do not satisfy a later town-return trigger merely by restarting the app.
         if progress.current_area.as_deref() != Some(area.as_str()) {
@@ -1477,6 +1514,7 @@ fn process(app: &AppHandle, path: &str, bytes: &[u8], read_through: u64, live: b
         if live && is_death(line) {
             inner.fight = None;
         }
+        inner.trail.read(line);
         // Who is playing, from the log (the main source on every platform), and its level.
         changed |= note_character(&mut inner, line);
         if session_boundary(line) {
@@ -1935,7 +1973,7 @@ mod tests {
             identity: Default::default(),
             log: LogStatus { connected: true, path: None, message: String::new() },
             save_path: None, skip_optional: false, recent: Default::default(), fight: None,
-            in_zone: false, saved_at: Default::default(),
+            in_zone: false, saved_at: Default::default(), trail: Default::default(),
         };
         // The hero did the detour last login.
         inner.characters.select(&mut inner.progress, "Hero", false).unwrap();
@@ -2483,7 +2521,7 @@ mod tests {
             recent: Default::default(),
             fight: None,
             in_zone: true,
-            saved_at: Default::default(),
+            saved_at: Default::default(), trail: Default::default(),
         };
         let miller = ["The Bloated Miller".to_string()];
         assert!(!inner.tick_dead_bosses(&miller), "no zone yet");
@@ -2593,7 +2631,7 @@ mod tests {
             recent: Default::default(),
             fight: None,
             in_zone: true,
-            saved_at: Default::default(),
+            saved_at: Default::default(), trail: Default::default(),
         };
         let fight = |ago: Duration| Some(Fight { step: "kill-bloated-miller".into(), last_line: std::time::Instant::now() - ago, earlier: Vec::new() });
         assert!(!inner.settle_fight(), "no fight");
@@ -2672,7 +2710,7 @@ mod tests {
             identity: Default::default(),
             log: LogStatus { connected: true, path: None, message: String::new() },
             save_path: None, skip_optional: false, recent: Default::default(), fight: None,
-            in_zone: false, saved_at: Default::default(),
+            in_zone: false, saved_at: Default::default(), trail: Default::default(),
         };
         inner.progress.current_area = Some("G1_1".into());
         inner.progress.shown_zone = Some("G1_1".into());
@@ -2698,6 +2736,31 @@ mod tests {
         assert_eq!(view.area_level, Some(55), "the new area's level, not the Riverbank's");
         inner.in_zone = false;
         assert_eq!(inner.view().area_level, None, "outside a zone");
+    }
+
+    /// F10: where the player came from, from this session's zone entries: the schematic draws
+    /// the entrance the player used, also after a detour that returns.
+    #[test]
+    fn came_from_is_the_area_entered_just_before() {
+        let came_from = |inner: &Inner| inner.view().came_from;
+        let mut inner = playing();
+        play(&mut inner, &[enter("G1_2")]);
+        assert_eq!(came_from(&inner), None, "the first zone after the app starts");
+        play(&mut inner, &[enter("G1_4")]);
+        assert_eq!(came_from(&inner).as_deref(), Some("G1_2"), "Clearfell, then the Grelwood");
+        play(&mut inner, &[enter("G1_6"), enter("G1_4")]);
+        assert_eq!(came_from(&inner).as_deref(), Some("G1_6"), "back from the Grim Tangle");
+        play(&mut inner, &[enter("G1_4")]);
+        assert_eq!(came_from(&inner).as_deref(), Some("G1_6"), "a new instance of the same area");
+        // A login: the first zone after it is entered from the menus.
+        play(&mut inner, &[line("INFO", "Async connecting to mil.login.pathofexile2.com:21270"), enter("G1_4")]);
+        assert_eq!(came_from(&inner), None, "after a login");
+        play(&mut inner, &[line("INFO", "[STARTUP] Game Start"), enter("G1_5")]);
+        assert_eq!(came_from(&inner), None, "after a game start");
+        play(&mut inner, &[enter("G1_4")]);
+        assert_eq!(came_from(&inner).as_deref(), Some("G1_5"));
+        inner.in_zone = false;
+        assert_eq!(came_from(&inner), None, "outside a zone");
     }
 
     #[test]
@@ -2735,7 +2798,7 @@ mod tests {
             identity: Default::default(),
             log: LogStatus { connected: true, path: None, message: String::new() },
             save_path: None, skip_optional: false, recent: Default::default(), fight: None,
-            in_zone: true, saved_at: Default::default(),
+            in_zone: true, saved_at: Default::default(), trail: Default::default(),
         };
         inner.characters.select(&mut inner.progress, "Hero", false).unwrap();
         inner
@@ -2752,6 +2815,7 @@ mod tests {
     /// Log lines as `process` applies them.
     fn play(inner: &mut Inner, lines: &[String]) {
         for l in lines {
+            inner.trail.read(l);
             if let Some((ts, event)) = parse_line(l) {
                 apply(&inner.routes, &mut inner.progress, &ts, &event);
             }
