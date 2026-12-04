@@ -40,6 +40,9 @@ interface StepView {
   /** Listed from an earlier visit because it is still to do (rules 5 and 6 of "Visits");
    *  missing: false. Never passed (`passedSteps`). */
   carried?: boolean;
+  /** The app ticked it (not a click) since the player last entered this zone, not by the
+   *  entry itself; missing: false. Only such a tick passes the rows before it (`passedSteps`). */
+  tickedHere?: boolean;
 }
 interface TrackerView {
   /** The zone's checklist: null in a zone without a route. */
@@ -245,7 +248,8 @@ let lastTracker: TrackerView | null = null;
 /** The rows listed now, in order (this visit's, after the optional filter): the bright arrow
  *  is chosen among them. */
 let listedSteps: StepView[] = [];
-/** Rows the player walked past (`passedSteps`): greyed, without their guide lines. */
+/** Rows the player walked past (`passedSteps`): out of the now block (a grey ring), otherwise
+ *  as any open row. */
 let passedIds = new Set<string>();
 
 /** A click on a row within this many ms of the last is the second half of a double click, or
@@ -332,8 +336,8 @@ function stepRow(step: StepView) {
   if (side.textContent) line.append(side);
   row.append(line);
   // The zone guide's lines for this row (the way, the boss, a level target, a tip), under it
-  // while it is open and not passed.
-  if (step.state !== 'done' && !passed && guide && hintContext) {
+  // while it is open (passed too: a wrong "passed" costs only the amber).
+  if (step.state !== 'done' && guide && hintContext) {
     for (const hint of shownHints(guide.hints[step.id], hintContext)) row.append(hintLine(hint, 'span'));
   }
   return row;
@@ -453,7 +457,7 @@ function renderTracker(view: TrackerView) {
   const steps = wanted.filter((step) => step.visit === view.visit);
   passedIds = new Set(mode === 'checklist' ? passedSteps(steps) : []);
   const target = mode === 'checklist' && guide && hintContext
-    ? unmetLevelTarget(steps.filter((step) => step.state !== 'done' && !passedIds.has(step.id)).map((step) => guide?.hints[step.id]), guide.general, hintContext)
+    ? unmetLevelTarget(steps.filter((step) => step.state !== 'done').map((step) => guide?.hints[step.id]), guide.general, hintContext)
     : null;
   renderHeader(view, target);
   // The zone's lines and schematic go with the rows: none for a finished zone (its rows fold

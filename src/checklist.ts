@@ -35,11 +35,14 @@ interface HeadingCandidate {
   source?: string | null;
   /** Listed from an earlier visit because it is still to do (rules 5 and 6 of "Visits"). */
   carried?: boolean;
+  /** The app ticked it (not a click) since the player last entered this zone, not by the
+   *  entry itself. Missing: false. */
+  tickedHere?: boolean;
   target?: string | null;
 }
 const isOpen = (step: HeadingCandidate) => step.kind === 'objective' && step.state !== 'done';
-/** Ticked by the app itself, not by a click. */
-const appTicked = (step: HeadingCandidate) => step.kind === 'objective' && step.state === 'done' && !!step.source && step.source !== 'manual';
+/** Ticked by the app in this stay in the zone: proof the player got that far. */
+const tickedHere = (step: HeadingCandidate) => step.kind === 'objective' && step.state === 'done' && step.tickedHere === true;
 
 /**
  * The row with the bright arrow, among the rows listed now (this visit's, after the optional
@@ -61,15 +64,17 @@ export function headingStep(listed: HeadingCandidate[], compassTarget: string | 
 
 /**
  * The rows the player walked past: an open row the app cannot tick (`tracked` false) listed
- * before a row the app ticked. The log showed the player went on; the row is left behind,
- * greyed but still clickable. A row the app can tick is never passed: it may still come (the
+ * before a row the app ticked since the player last entered the zone (`tickedHere`). A tick
+ * from before, or the entry itself, proves nothing about where the player has been: after a
+ * detour that returns (the Grelwood's Grim Tangle waypoint, the Cemetery's Mausoleum) or an
+ * app start in the zone nothing is passed until the next tick made here. A passed row only
+ * leaves the now block. A row the app can tick is never passed: it may still come (the
  * Cemetery's Mausoleum after the Tomb). Nor is a row carried from an earlier visit: it is
- * listed first, but where it lies on this visit's way is not known, so a later tick proves
- * nothing about it; it stays to do until ticked.
+ * listed first, but where it lies on this visit's way is not known.
  */
 export function passedSteps(listed: HeadingCandidate[]): string[] {
   let last = listed.length - 1;
-  while (last >= 0 && !appTicked(listed[last])) last -= 1;
+  while (last >= 0 && !tickedHere(listed[last])) last -= 1;
   return listed.slice(0, Math.max(last, 0)).filter((step) => isOpen(step) && step.tracked === false && !step.carried).map((step) => step.id);
 }
 

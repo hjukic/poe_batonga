@@ -45,7 +45,17 @@ const fail = `const fail = (message) => { throw new Error('page check: ' + messa
   const shown = (selector) => { const e = document.querySelector(selector); return !!e && !e.hidden && getComputedStyle(e).display !== 'none'; };
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const hits = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
-  const areas = () => [...document.querySelectorAll('#input-areas > div')].map((d) => d.getBoundingClientRect());`;
+  const areas = () => [...document.querySelectorAll('#input-areas > div')].map((d) => d.getBoundingClientRect());
+  const rowOf = (id) => document.querySelector('#route .step[data-id="' + id + '"]');
+  const lines = (id) => rowOf(id).querySelectorAll('.hint').length;
+  /** The rows' guide line counts in another view (the page shows it). */
+  const linesIn = (view, ids) => { previewTracker(view); return Object.fromEntries(ids.map((id) => [id, lines(id)])); };
+  /** Fails unless each row is to do now (amber), not passed, with the guide lines it has in expected. */
+  const nowWithLines = (ids, expected) => { for (const id of ids) {
+    const row = rowOf(id);
+    if (row.classList.contains('passed') || !row.classList.contains('now')) fail(id + ' is not in the now block');
+    if (lines(id) !== expected[id]) fail(id + ': ' + lines(id) + ' guide lines, ' + expected[id] + ' when open at entry');
+  } };`;
 
 /** The states: the council's 18 (round 1) and the ones added with its findings. */
 export function panelStates(views) {
@@ -56,6 +66,10 @@ export function panelStates(views) {
   const step = (v, id) => v.steps.find((s) => s.id === id);
   const likely = (v, id) => { Object.assign(step(v, id), { state: 'done', source: 'likely' }); return v; };
   const allDone = (v) => { v.steps.forEach((s) => Object.assign(s, { state: 'done', source: s.source ?? 'log' })); return v; };
+  const open = (v, id) => { Object.assign(step(v, id), { state: step(v, id).tracked === false ? 'manual' : 'open', source: null }); return v; };
+  const here = (v, id) => { step(v, id).tickedHere = true; return v; };
+  /** The rows' guide line counts in a view, read on the page before the state's own view is shown again. */
+  const linesAt = (name, ids, change) => `linesIn(${js(view(name, change))}, ${js(ids)})`;
 
   return [
     { name: '01-zone', note: 'The Grelwood, first visit; locked; the settings as a new install has them. Check: locked the header is the name, the levels and the lock; no zone name of data/routes wraps with two-digit levels; unlocked the lock stays where it was',
@@ -142,8 +156,12 @@ export function panelStates(views) {
       check: `${fail}
         if (document.querySelector('#route .step.heading')?.dataset.id !== 'kill-balbala') fail('the arrow is not on Kill Balbala');` },
 
-    { name: 'n01-input-areas-cemetery', note: 'The Cemetery after the Mausoleum and the Tomb, locked: the input areas outlined. Check: no guide line and no row the app ticked inside one',
+    { name: 'n01-input-areas-cemetery', note: 'The Cemetery back from the Mausoleum and the Tomb (both ticked there, nothing ticked here), locked: the input areas outlined. Check: no guide line and no row the app ticked inside one; the ring is not passed, amber, with the lines it has at entry',
       view: view('16-G1_7'), status: 'locked', settings: defaults, backdrop: 'dark',
+      check: `${fail}
+        const expected = ${linesAt('12-G1_7', ['ancient-ruins'])};
+        previewTracker(${js(view('16-G1_7'))});
+        nowWithLines(['ancient-ruins'], expected);`,
       after: `${fail}
         previewInputAreas(true);
         const boxes = areas();
@@ -207,12 +225,33 @@ export function panelStates(views) {
       check: `${fail}
         const summaries = [...document.querySelectorAll('#route .summary')].map((s) => s.textContent);
         if (summaries[0] !== '3 done' || !/^\\+\\d+ more$/.test(summaries[1] ?? '')) fail('fold lines: ' + summaries.join(' | '));` },
-    { name: 'n08-grelwood-passed', note: 'The Grelwood after "Grim Tangle WP" was logged, back from the Grim Tangle (the replay\'s view, by hand: cameFrom G1_6): the waypoint passed, no "From Clearfell". Check: the waypoint passed, not lit',
-      view: view('06-G1_4', (v) => { v.cameFrom = 'G1_6'; return v; }), status: 'locked', settings: defaults, backdrop: 'dark',
+    { name: 'n08-grelwood-back', note: 'The Grelwood back from the Grim Tangle, found first (the replay\'s view after "Grim Tangle WP" was logged; by hand: Areagne still open). Its tick was made in the Grim Tangle: nothing passed, no "From Clearfell". Check: the waypoint and Areagne amber with the lines they have at entry; no entrance drawn',
+      view: view('06-G1_4', (v) => open(v, 'kill-areagne')), status: 'locked', settings: defaults, backdrop: 'dark',
       check: `${fail}
-        const row = document.querySelector('#route .step[data-id="grelwood-waypoint"]');
-        if (!row.classList.contains('passed') || row.classList.contains('now') || row.querySelector('.hint')) fail('the waypoint is not passed');
-        if (document.querySelector('#guide-drawing').innerHTML.includes('From Clearfell')) fail('"From Clearfell" drawn on the return');` },
+        if (document.querySelector('#guide-drawing').innerHTML.includes('From Clearfell')) fail('"From Clearfell" drawn on the return');
+        const expected = ${linesAt('04-G1_4', ['grelwood-waypoint', 'kill-areagne'])};
+        previewTracker(${js(view('06-G1_4', (v) => open(v, 'kill-areagne')))});
+        nowWithLines(['grelwood-waypoint', 'kill-areagne'], expected);` },
+    { name: 'n14-passed-ring', note: 'The Cemetery with the Memorial Gate opened in this stay (by hand: tickedHere; the replay\'s view has no such field): the ring, still to do, is passed. Check: a grey ring (the marker of a later row), its guide lines and its reward\'s colour as when not passed',
+      view: view('16-G1_7-said1', (v) => here(v, 'memorial-gate')), status: 'locked', settings: defaults, backdrop: 'dark',
+      check: `${fail}
+        const look = (id) => { const row = rowOf(id); return { lines: lines(id), reward: getComputedStyle(row.querySelector('.reward')).color, mark: row.querySelector('.mark').innerHTML }; };
+        previewTracker(${js(view('16-G1_7-said1'))});
+        const before = look('ancient-ruins');
+        if (rowOf('ancient-ruins').classList.contains('passed')) fail('passed without a tick made here');
+        previewTracker(${js(view('16-G1_7-said1', (v) => here(v, 'memorial-gate')))});
+        const row = rowOf('ancient-ruins');
+        if (!row.classList.contains('passed') || row.classList.contains('now')) fail('the ring is not passed after the gate ticked here');
+        const later = rowOf('enter-hunting-grounds');
+        if (later.classList.contains('now')) fail('the row after the arrow is now');
+        const markColour = (r) => getComputedStyle(r.querySelector('.mark')).color;
+        if (markColour(row) !== markColour(later)) fail('the marker is ' + markColour(row) + ', on a later row ' + markColour(later));
+        if (markColour(row) === markColour(rowOf('kill-lachlann'))) fail('the marker is amber');
+        if (row.querySelector('.mark').innerHTML === later.querySelector('.mark').innerHTML) fail('an arrow, not a ring');
+        const after = look('ancient-ruins');
+        if (after.lines !== before.lines) fail(after.lines + ' guide lines passed, ' + before.lines + ' not');
+        if (after.reward !== before.reward) fail('the reward is ' + after.reward + ' passed, ' + before.reward + ' not');
+        if (after.reward === getComputedStyle(row.querySelector('.text')).color) fail('the reward has the colour of the text');` },
     { name: 'n09-restart-running', note: 'Unlocked, the restart running (the restart-status event): its progress in the panel, "Update and restart" greyed in Settings',
       view: view('04-G1_4'), status: 'unlocked', settings: defaults, backdrop: 'dark',
       after: `previewRestart('Building the new version…', null); document.querySelector('#settings-toggle').click()`,

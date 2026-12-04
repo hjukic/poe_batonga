@@ -102,32 +102,53 @@ test('the Grelwood at entry: the first now row is row 1, the arrow on the Grim T
   assert.deepEqual(now, ['grelwood-talk-una', 'grelwood-waypoint', 'kill-areagne', 'grelwood-grim-tangle-wp']);
   assert.deepEqual(passedSteps(rows), []);
 });
-test('the Grelwood after "Grim Tangle WP" was logged: Una, the waypoint and Areagne passed, not lit', async () => {
-  const rows = tick(listed(await routeRows('grelwood')), 'grelwood-grim-tangle-wp', 'log');
-  assert.deepEqual(passedSteps(rows), ['grelwood-talk-una', 'grelwood-waypoint', 'kill-areagne']);
+test('the Grelwood back from the Grim Tangle: its tick was made there, nothing is passed', async () => {
+  // Entering G1_6 ticked the waypoint row and implied Una; back in the Grelwood that tick is not tickedHere.
+  const rows = tick(tick(listed(await routeRows('grelwood')), 'grelwood-grim-tangle-wp', 'log'), 'grelwood-talk-una', 'implied');
+  assert.deepEqual(passedSteps(rows), []);
   const heading = headingStep(rows);
   assert.equal(heading, 'enter-red-vale');
-  assert.deepEqual(nowSteps(rows, heading), ['enter-red-vale'], 'passed rows are not lit');
-  for (const source of ['screen', 'implied', 'likely']) {
-    assert.deepEqual(passedSteps(tick(listed(await routeRows('grelwood')), 'grelwood-grim-tangle-wp', source)).length, 3, `${source} is the app`);
+  assert.deepEqual(nowSteps(rows, heading), ['grelwood-waypoint', 'kill-areagne', 'enter-red-vale'], 'the waypoint and Areagne stay to do now');
+});
+test('a tick made here passes the click-only rows before it, whatever ticked it', async () => {
+  const rows = listed(await routeRows('grelwood'));
+  for (const source of ['log', 'screen', 'implied', 'likely', 'map']) {
+    const here = tick(rows, 'grelwood-grim-tangle-wp', source).map((r) => (r.id === 'grelwood-grim-tangle-wp' ? { ...r, tickedHere: true } : r));
+    assert.deepEqual(passedSteps(here), ['grelwood-talk-una', 'grelwood-waypoint', 'kill-areagne'], source);
   }
-  assert.deepEqual(passedSteps(tick(listed(await routeRows('grelwood')), 'grelwood-grim-tangle-wp', 'manual')), [], 'a click is not');
+  const unticked = rows.map((r) => (r.id === 'grelwood-grim-tangle-wp' ? { ...r, tickedHere: true } : r));
+  assert.deepEqual(passedSteps(unticked), [], 'an open row is no proof, whatever its flag');
+});
+test('the Cemetery back from the Mausoleum: the ring is not passed and is now', async () => {
+  const rows = tick(tick(listed(await routeRows('cemetery')), 'talk-lachlann', 'implied'), 'enter-mausoleum', 'log');
+  assert.deepEqual(passedSteps(rows), []);
+  const heading = headingStep(rows);
+  assert.equal(heading, 'enter-tomb');
+  assert.deepEqual(nowSteps(rows, heading), ['ancient-ruins', 'enter-tomb']);
 });
 test('the Cemetery with the Tomb logged before the Mausoleum: the Mausoleum keeps the arrow, not passed', async () => {
   let rows = listed(await routeRows('cemetery'));
   rows = tick(tick(rows, 'talk-lachlann', 'implied'), 'enter-tomb', 'log');
   const heading = headingStep(rows);
   assert.equal(heading, 'enter-mausoleum');
-  assert.ok(!passedSteps(rows).includes('enter-mausoleum'), 'a row the app can tick is never passed');
-  assert.ok(passedSteps(rows).includes('ancient-ruins'), 'the click-only row before the Tomb is');
-  assert.deepEqual(nowSteps(rows, heading), ['enter-mausoleum']);
+  assert.deepEqual(passedSteps(rows), [], 'the Tomb\'s tick was made in the Tomb');
+  assert.deepEqual(nowSteps(rows, heading), ['ancient-ruins', 'enter-mausoleum']);
+});
+test('the Cemetery with the Memorial Gate ticked here: the ring is passed, not now', async () => {
+  let rows = listed(await routeRows('cemetery'));
+  rows = tick(tick(tick(tick(rows, 'talk-lachlann', 'implied'), 'enter-mausoleum', 'log'), 'enter-tomb', 'log'), 'memorial-gate', 'log');
+  rows = rows.map((r) => (r.id === 'memorial-gate' ? { ...r, tickedHere: true } : r));
+  assert.deepEqual(passedSteps(rows), ['ancient-ruins']);
+  const heading = headingStep(rows);
+  assert.equal(heading, 'kill-lachlann');
+  assert.deepEqual(nowSteps(rows, heading), ['kill-lachlann']);
 });
 test('a carried row is never passed: a later tick proves nothing about where it lies', () => {
   // Back in the Grelwood for the seals: Areagne (only a click ticks her) carried from the first visit.
   const rows = [
     row('kill-areagne', 'open', { tracked: false, carried: true }),
     row('runic-seals', 'open', { tracked: false }),
-    row('seal-logged', 'done', { tracked: true, source: 'log' }),
+    row('seal-logged', 'done', { tracked: true, source: 'log', tickedHere: true }),
     row('grelwood-portal-town', 'open', { tracked: true }),
   ];
   assert.deepEqual(passedSteps(rows), ['runic-seals'], 'the visit\'s own click-only row is passed, the carried one not');

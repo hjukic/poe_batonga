@@ -89,12 +89,18 @@ Its states and their page checks: `scripts/panel-states.mjs`, run by `scripts/re
   open row the app ticks by itself). Now rows have amber markers: an arrow where the app ticks
   the row or it has the arrow, a ring where only a click does. Later rows keep grey markers.
 - **Passed** (`passedSteps`): an open row the app cannot tick, listed before a row the app
-  ticked (log, screen, implied, likely). The player went on: a grey ring, muted text not struck
-  out, no guide lines, not lit; a click still ticks it. A row the app can tick is never passed
-  (the Cemetery's Mausoleum after the Tomb keeps the arrow). Nor is a row carried from an earlier
-  visit (`StepView.carried`, rules 5 and 6 above): it is listed first, but where it lies on this
-  visit's way is not known, so a later tick proves nothing; a carried click-only row stays in the
-  now block (an amber ring) until it is ticked.
+  ticked since the player last entered the zone (`StepView.tickedHere`: log, screen, implied,
+  likely or map, not a click and not the entry itself). Only such a tick shows the player went
+  on: after a detour that returns (the Grelwood's Grim Tangle waypoint, the Cemetery's Mausoleum
+  or Tomb) or an app start in the zone nothing is passed until the next tick made here (a kill
+  line, the Memorial Gate). A row the app can tick is never passed (the Cemetery's Mausoleum
+  after the Tomb keeps the arrow). Nor is a row carried from an earlier visit
+  (`StepView.carried`, rules 5 and 6 above): it is listed first, but where it lies on this
+  visit's way is not known, so a carried click-only row stays in the now block (an amber ring)
+  until it is ticked. The look: a passed row only leaves the now block, a grey ring in place of
+  the amber one and not lit on the schematic; its text, its reward in its kind's colour and its
+  guide lines stay as on any open row, its lines count for the level target, and a click still
+  ticks it. A wrong "passed" costs only the amber.
 - **Probably done** (a boss quiet for 30 s, source "likely"): a tick in the accent colour,
   not struck out, "done?" in place of the reward's name with its kind's icon kept (the row
   keeps its lines); a click confirms it.

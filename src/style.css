@@ -80,9 +80,8 @@ body[data-in-zone="false"] .layout-pick, body[data-in-zone="false"] .minimap { d
 /* The rows to do now (nowSteps): amber markers; the arrow's row a bolder arrow. */
 .step.now .mark { color: #ffd27a; }
 .step.heading .mark svg { stroke-width: 2.2; }
-/* A row the player walked past (passedSteps): greyed, not struck out, without its guide lines. */
-.step.passed { color: #9a95a6; }
-.step.passed .boss, .step.passed .npc, .step.passed .reward, .step.passed .side { color: inherit; }
+/* A row the player walked past (passedSteps) looks like any open row: only its marker, a grey
+   ring, says it left the now block. */
 .step.optional .text { color: #b9b3c8; }
 /* Folded steps: "3 done", "+5 more". */
 .step.summary { font-size: 12px; line-height: 16px; color: var(--muted); }
