@@ -7,7 +7,7 @@ import ts from 'typescript';
 
 const source = await readFile(new URL('../src/hints.ts', import.meta.url), 'utf8');
 const { outputText } = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } });
-const { hintShown, shownHints, kindOf, asList, unmetLevelTarget } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
+const { hintShown, shownHints, kindOf, asList, levelTargets } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
 
 const steps = [{ id: 'kill-draven', state: 'done' }, { id: 'kill-asinia', state: 'open' }, { id: 'memorial-gate', state: 'manual' }];
 const at = (level) => ({ level, steps });
@@ -55,13 +55,13 @@ test('a row may have one line or several; the hidden ones are left out, in order
   assert.deepEqual(shownHints(lines, at(7)).map((h) => h.text), ['way', 'boss']);
 });
 
-test('the header marks the level only while a level line on show is unmet', () => {
+test('the zone\'s level targets: the level lines on show apart from their level, met or not', () => {
   const rows = [hint({ kind: 'level', below: 7 }), [hint(), hint({ kind: 'level', below: 8, after: 'kill-draven' })]];
-  assert.equal(unmetLevelTarget(rows, [], at(6)), 8);
-  assert.equal(unmetLevelTarget(rows, [], at(7)), 8);
-  assert.equal(unmetLevelTarget(rows, [], at(8)), null);
-  assert.equal(unmetLevelTarget(rows, [], at(null)), null, 'an unknown level is not marked');
-  assert.equal(unmetLevelTarget([], [hint({ kind: 'level', below: 5 })], at(4)), 5, 'the zone\'s own lines count');
-  assert.equal(unmetLevelTarget([hint({ below: 9 })], [], at(4)), null, 'only level lines are targets');
-  assert.equal(unmetLevelTarget([hint({ kind: 'level', below: 9, after: 'kill-asinia' })], [], at(4)), null, 'a hidden line is no target');
+  assert.deepEqual(levelTargets(rows, [], at(6)), [7, 8]);
+  assert.deepEqual(levelTargets(rows, [], at(8)), [7, 8], 'a met target still counts (its line is hidden)');
+  assert.deepEqual(levelTargets(rows, [], at(null)), [7, 8]);
+  assert.deepEqual(levelTargets([], [hint({ kind: 'level', below: 5 })], at(4)), [5], 'the zone\'s own lines count');
+  assert.deepEqual(levelTargets([hint({ below: 9 })], [], at(4)), [], 'only level lines are targets');
+  assert.deepEqual(levelTargets([hint({ kind: 'level', below: 9, after: 'kill-asinia' })], [], at(4)), [], 'a line hidden by its step is no target');
+  assert.deepEqual(levelTargets([hint({ kind: 'level', below: 9, from: 5 })], [], at(4)), [], 'nor one hidden below its "from"');
 });

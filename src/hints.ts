@@ -46,16 +46,14 @@ export const shownHints = (entry: Hint | Hint[] | undefined, context: HintContex
   asList(entry).filter((hint) => hintShown(hint, context));
 
 /**
- * The level target the character is under, from the level lines on show: under the open rows
- * listed now and the zone's own lines. Null when the level is unknown or no target is unmet.
+ * The zone's level targets, met or not: the level lines under the open rows listed now and the
+ * zone's own lines that are on show apart from their level (a met target's line is hidden, but
+ * it still says the player is ready: `levelState`).
  */
-export function unmetLevelTarget(
+export function levelTargets(
   rowHints: (Hint | Hint[] | undefined)[], general: Hint[], context: HintContext,
-): number | null {
-  if (context.level === null) return null;
-  const level = context.level;
-  const targets = [...rowHints.flatMap(asList), ...general]
-    .filter((hint) => kindOf(hint) === 'level' && hint.below !== undefined && level < hint.below && hintShown(hint, context))
+): number[] {
+  return [...rowHints.flatMap(asList), ...general]
+    .filter((hint) => kindOf(hint) === 'level' && hint.below !== undefined && hintShown({ ...hint, below: undefined }, context))
     .map((hint) => hint.below as number);
-  return targets.length ? Math.max(...targets) : null;
 }

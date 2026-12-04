@@ -22,18 +22,21 @@ export type LevelState = 'under' | 'good' | 'over';
 const levels = (n: number) => `${n} level${n === 1 ? '' : 's'}`;
 
 /**
- * The character's level against where they are, the header's one signal: `under` below the
- * level target on show (`unmetLevelTarget`) or below the area's level by more than the full-XP
- * band; `over` above it by more than the band; `good` otherwise, in an area with a level. Null
- * when the level is unknown, or with no area level and no unmet target (a town). `note` says
- * why with the numbers, one line, shown on hover; null where there is nothing to say.
+ * The character's level against where they are, the header's one signal: `under` below a level
+ * target of the zone's lines (`levelTargets`, met or not) or below the area's level by more than
+ * the full-XP band; `over` above it by more than the band; `good` otherwise, in an area with a
+ * level. A target the character has reached wins over the band: the guide asked for that level
+ * here, so the band can make it `good` or `over`, never `under`. Null when the level is unknown,
+ * or with no area level and no unmet target (a town). `note` says why with the numbers, one
+ * line, shown on hover; null where there is nothing to say.
  */
-export function levelState(level: number | null, areaLevel: number | null, target: number | null): { state: LevelState | null; note: string | null } {
+export function levelState(level: number | null, areaLevel: number | null, targets: number[] = []): { state: LevelState | null; note: string | null } {
   if (level === null) return { state: null, note: 'Level shows after your first level-up' };
-  if (target !== null && level < target) return { state: 'under', note: `Reach level ${target} first` };
+  const unmet = targets.filter((target) => level < target);
+  if (unmet.length) return { state: 'under', note: `Reach level ${Math.max(...unmet)} first` };
   if (areaLevel === null) return { state: null, note: null };
   const gap = level - areaLevel;
-  if (-gap > xpBand(level)) return { state: 'under', note: `${levels(-gap)} under this area: less XP, harder monsters` };
+  if (-gap > xpBand(level) && !targets.length) return { state: 'under', note: `${levels(-gap)} under this area: less XP, harder monsters` };
   if (gap > xpBand(level)) return { state: 'over', note: `${levels(gap)} over this area: less XP here` };
   return { state: 'good', note: 'Right level for this area' };
 }
@@ -41,9 +44,9 @@ export function levelState(level: number | null, areaLevel: number | null, targe
 /** The header's levels: the zone's ("area 4"; none in a town, which has no monsters, or while
  *  unknown) and the character's ("you 6"; "you ?" for a known character whose level is not seen
  *  yet, `unknown`; none without a character) with its `levelState`. */
-export function headerLevels(zoneLevel: number | null, level: number | null, target: number | null, town = false, known = true) {
+export function headerLevels(zoneLevel: number | null, level: number | null, targets: number[] = [], town = false, known = true) {
   const area = town ? null : zoneLevel;
-  const { state, note } = known ? levelState(level, area, target) : { state: null, note: null };
+  const { state, note } = known ? levelState(level, area, targets) : { state: null, note: null };
   return {
     area: area === null ? null : `area ${area}`,
     you: level !== null ? `you ${level}` : known ? 'you ?' : null,

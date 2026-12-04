@@ -1,6 +1,6 @@
 import { guideFor, setPreviewGuide, type ZoneGuide } from './zone-guides';
 import { drawable, guideSvg, type Drawing } from './guide-svg';
-import { kindOf, shownHints, unmetLevelTarget, type Hint, type HintContext } from './hints';
+import { kindOf, levelTargets, shownHints, type Hint, type HintContext } from './hints';
 import { clickGuard, confirmedClick, twoStep } from './two-step';
 import { rewardNodes } from './rewards';
 import { invoke, isTauri } from '@tauri-apps/api/core';
@@ -497,10 +497,10 @@ function renderTracker(view: TrackerView) {
   const steps = wanted.filter((step) => step.visit === view.visit);
   passedIds = new Set(mode === 'checklist' ? passedSteps(steps) : []);
   // The level targets come from the zone's guide whether or not its lines are shown.
-  const target = mode === 'checklist' && guideData && hintContext
-    ? unmetLevelTarget(steps.filter((step) => step.state !== 'done').map((step) => guideData?.hints[step.id]), guideData.general, hintContext)
-    : null;
-  renderHeader(view, target);
+  const targets = mode === 'checklist' && guideData && hintContext
+    ? levelTargets(steps.filter((step) => step.state !== 'done').map((step) => guideData?.hints[step.id]), guideData.general, hintContext)
+    : [];
+  renderHeader(view, targets);
   // The zone's lines and schematic go with the rows: none for a finished zone (its rows fold
   // into one line), outside a zone, or before the character is known (the character line
   // says so; rows without a character's ticks would mislead).
@@ -556,7 +556,7 @@ function renderTracker(view: TrackerView) {
  * levels never. The character's level is a chip coloured by its state (`levelState`: under,
  * good, over), its reason in the note on hover.
  */
-function renderHeader(view: TrackerView, target: number | null) {
+function renderHeader(view: TrackerView, targets: number[]) {
   const zone = $('.zone');
   const named = view.inZone && view.zone !== null;
   zone.textContent = named ? view.zone!.name : APP_NAME;
@@ -568,7 +568,7 @@ function renderHeader(view: TrackerView, target: number | null) {
     const zoneLevel = view.zone?.level ?? view.areaLevel ?? null;
     // A town (G1_town …) has no monsters: its level next to the character's reads as a gap.
     const town = (view.zone?.id ?? view.currentArea ?? '').endsWith('_town');
-    const shown = headerLevels(zoneLevel, view.level ?? null, target, town, !!view.character);
+    const shown = headerLevels(zoneLevel, view.level ?? null, targets, town, !!view.character);
     const area = $('.lv-area');
     area.textContent = shown.area ?? '';
     area.hidden = shown.area === null;

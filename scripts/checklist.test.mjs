@@ -27,33 +27,41 @@ test('unknown character, unknown route and empty lists are not completed quests'
 });
 
 test('the header names both levels, the character\'s with its state and why', () => {
-  assert.deepEqual(headerLevels(4, 6, null), { area: 'area 4', you: 'you 6', unknown: false, state: 'good', note: 'Right level for this area' });
-  assert.deepEqual(headerLevels(7, 6, 7), { area: 'area 7', you: 'you 6', unknown: false, state: 'under', note: 'Reach level 7 first' });
-  assert.deepEqual(headerLevels(7, null, 7), { area: 'area 7', you: 'you ?', unknown: true, state: null, note: 'Level shows after your first level-up' }, 'a known character, level not seen yet: "you ?"');
-  assert.deepEqual(headerLevels(7, null, 7, false, false), { area: 'area 7', you: null, unknown: false, state: null, note: null }, 'no character: no "you", nothing to say');
+  assert.deepEqual(headerLevels(4, 6, []), { area: 'area 4', you: 'you 6', unknown: false, state: 'good', note: 'Right level for this area' });
+  assert.deepEqual(headerLevels(7, 6, [7]), { area: 'area 7', you: 'you 6', unknown: false, state: 'under', note: 'Reach level 7 first' });
+  assert.deepEqual(headerLevels(7, null, [7]), { area: 'area 7', you: 'you ?', unknown: true, state: null, note: 'Level shows after your first level-up' }, 'a known character, level not seen yet: "you ?"');
+  assert.deepEqual(headerLevels(7, null, [7], false, false), { area: 'area 7', you: null, unknown: false, state: null, note: null }, 'no character: no "you", nothing to say');
 });
 test('a zone without a checklist: the log\'s area level counts; an unknown one says nothing', () => {
-  assert.deepEqual(headerLevels(52, 50, null), { area: 'area 52', you: 'you 50', unknown: false, state: 'good', note: 'Right level for this area' });
-  assert.deepEqual(headerLevels(52, 44, null), { area: 'area 52', you: 'you 44', unknown: false, state: 'under', note: '8 levels under this area: less XP, harder monsters' });
-  assert.deepEqual(headerLevels(null, 50, null), { area: null, you: 'you 50', unknown: false, state: null, note: null });
+  assert.deepEqual(headerLevels(52, 50, []), { area: 'area 52', you: 'you 50', unknown: false, state: 'good', note: 'Right level for this area' });
+  assert.deepEqual(headerLevels(52, 44, []), { area: 'area 52', you: 'you 44', unknown: false, state: 'under', note: '8 levels under this area: less XP, harder monsters' });
+  assert.deepEqual(headerLevels(null, 50, []), { area: null, you: 'you 50', unknown: false, state: null, note: null });
 });
 test('in a town only the character\'s level shows: a state only under an unmet target', () => {
-  assert.deepEqual(headerLevels(15, 1, null, true), { area: null, you: 'you 1', unknown: false, state: null, note: null }, 'no area level: the town\'s 15 does not count');
-  assert.deepEqual(headerLevels(15, 6, 7, true), { area: null, you: 'you 6', unknown: false, state: 'under', note: 'Reach level 7 first' });
-  assert.deepEqual(headerLevels(15, null, null, true, false), { area: null, you: null, unknown: false, state: null, note: null });
+  assert.deepEqual(headerLevels(15, 1, [], true), { area: null, you: 'you 1', unknown: false, state: null, note: null }, 'no area level: the town\'s 15 does not count');
+  assert.deepEqual(headerLevels(15, 6, [7], true), { area: null, you: 'you 6', unknown: false, state: 'under', note: 'Reach level 7 first' });
+  assert.deepEqual(headerLevels(15, null, [], true, false), { area: null, you: null, unknown: false, state: null, note: null });
 });
 test('the level\'s state: each of the four', () => {
-  assert.deepEqual(levelState(6, 7, 7), { state: 'under', note: 'Reach level 7 first' }, 'under by the target on show');
-  assert.deepEqual(levelState(8, 7, 9), { state: 'under', note: 'Reach level 9 first' }, 'the target wins over the area');
-  assert.deepEqual(levelState(3, 8, null), { state: 'under', note: '5 levels under this area: less XP, harder monsters' }, 'under by the band');
-  assert.deepEqual(levelState(7, 7, null), { state: 'good', note: 'Right level for this area' });
-  assert.deepEqual(levelState(14, 9, null), { state: 'over', note: '5 levels over this area: less XP here' });
-  assert.deepEqual(levelState(null, 7, 7), { state: null, note: 'Level shows after your first level-up' }, 'unknown');
-  assert.deepEqual(levelState(10, null, null), { state: null, note: null }, 'no area level, no target');
+  assert.deepEqual(levelState(6, 7, [7]), { state: 'under', note: 'Reach level 7 first' }, 'under by the target on show');
+  assert.deepEqual(levelState(8, 7, [9]), { state: 'under', note: 'Reach level 9 first' }, 'the target wins over the area');
+  assert.deepEqual(levelState(3, 8, []), { state: 'under', note: '5 levels under this area: less XP, harder monsters' }, 'under by the band');
+  assert.deepEqual(levelState(7, 7, []), { state: 'good', note: 'Right level for this area' });
+  assert.deepEqual(levelState(14, 9, []), { state: 'over', note: '5 levels over this area: less XP here' });
+  assert.deepEqual(levelState(null, 7, [7]), { state: null, note: 'Level shows after your first level-up' }, 'unknown');
+  assert.deepEqual(levelState(10, null, []), { state: null, note: null }, 'no area level, no target');
+});
+test('a level target reached wins over the band: never under at the level the guide asked for', () => {
+  // The Temple of Chaos (area 38): "Level 32 first."; 6 under at 32, the band 5.
+  assert.deepEqual(levelState(31, 38, [32]), { state: 'under', note: 'Reach level 32 first' });
+  assert.deepEqual(levelState(32, 38, [32]), { state: 'good', note: 'Right level for this area' });
+  assert.deepEqual(levelState(32, 38, []), { state: 'under', note: '6 levels under this area: less XP, harder monsters' }, 'without a target: under by the band');
+  assert.deepEqual(levelState(45, 38, [32]), { state: 'over', note: '7 levels over this area: less XP here' }, 'a met target does not stop "over"');
+  assert.deepEqual(levelState(31, 38, [30, 32]), { state: 'under', note: 'Reach level 32 first' }, 'the highest unmet target');
 });
 test('the full-XP band is 3 + level/16: its edge at levels 15, 16 and 32', () => {
   assert.deepEqual([15, 16, 31, 32].map(xpBand), [3, 3 + 1, 4, 5]);
-  const at = (level, area) => levelState(level, area, null).state;
+  const at = (level, area) => levelState(level, area, []).state;
   assert.equal(at(15, 18), 'good', '15: 3 under is inside');
   assert.equal(at(15, 19), 'under', '15: 4 under is out');
   assert.equal(at(15, 12), 'good');

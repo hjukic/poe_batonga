@@ -148,10 +148,12 @@ Its states and their page checks: `scripts/panel-states.mjs`, run by `scripts/re
   name"); Reset progress, Update and restart, Quit. No tooltip explains how the app works.
 - **The levels** (`levelState`, `headerLevels`): the area's level, muted, then the character's
   in a chip coloured by its state, next to the lock: amber `under` (below a level target of
-  the zone's lines, `unmetLevelTarget`, read from the zone's guide whether or not "Zone guide"
+  the zone's lines, `levelTargets`, read from the zone's guide whether or not "Zone guide"
   shows its lines, or below the area's level by more than the game's full-XP band,
   `3 + floor(level / 16)` levels, `xpBand`), green `good` (within the band), blue `over`
-  (above it by more than the band). No state: the level unknown ("you ?", muted), or no area
+  (above it by more than the band). A level target the character has reached wins over the
+  band: the guide asked for that level here, so the band makes it `good` or `over`, never
+  `under` (the Temple of Chaos, area 38, "Level 32 first.": green at 32). No state: the level unknown ("you ?", muted), or no area
   level and no unmet target (a town shows no area level). Hovered, one line drawn by the page
   says why, with the numbers ("Reach level 7 first", "4 levels under this area: less XP,
   harder monsters", "Right level for this area", "5 levels over this area: less XP here",
