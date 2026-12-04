@@ -117,6 +117,13 @@ test('the Cemetery with the Tomb logged before the Mausoleum: the Mausoleum keep
   assert.ok(passedSteps(rows).includes('ancient-ruins'), 'the click-only row before the Tomb is');
   assert.deepEqual(nowSteps(rows, heading), ['enter-mausoleum']);
 });
+test('with Optional content on, optional rows count for the arrow (Traitor\'s Passage: Balbala)', async () => {
+  const all = await routeRows('traitors-passage');
+  assert.equal(headingStep(listed(all, true), null, true), 'kill-balbala');
+  assert.equal(headingStep(listed(all, false), null, false), 'enter-halani-gates', 'off: not listed, not led to');
+  assert.equal(headingStep([row('a', 'open', { optional: true }), row('b')], null, true), 'a');
+});
+
 test('the browser preview shows a real tracker view: the Grelwood\'s rows as the route has them, with level and tracked', async () => {
   const main = await readFile(new URL('../src/main.ts', import.meta.url), 'utf8');
   const preview = main.slice(main.indexOf('const browserPreview: TrackerView = {'));

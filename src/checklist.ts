@@ -41,13 +41,16 @@ const appTicked = (step: HeadingCandidate) => step.kind === 'objective' && step.
  * The row with the bright arrow, among the rows listed now (this visit's, after the optional
  * filter), in walking order: the one the compass points to (parked), else the first open
  * required row the app can tick by itself, else the first open required row, else the first
- * open row. A "probably done" boss is done and passed over. Null when nothing is open.
+ * open row. With "Optional content" on (`includeOptional`) an optional row counts as required:
+ * the player chose the side content. A "probably done" boss is done and passed over. Null when
+ * nothing is open.
  */
-export function headingStep(listed: HeadingCandidate[], compassTarget: string | null = null): string | null {
+export function headingStep(listed: HeadingCandidate[], compassTarget: string | null = null, includeOptional = false): string | null {
   const open = listed.filter(isOpen);
+  const wanted = (step: HeadingCandidate) => includeOptional || !step.optional;
   const pick = (compassTarget !== null ? open.find((step) => step.target === compassTarget) : undefined)
-    ?? open.find((step) => !step.optional && step.tracked !== false)
-    ?? open.find((step) => !step.optional)
+    ?? open.find((step) => wanted(step) && step.tracked !== false)
+    ?? open.find(wanted)
     ?? open[0];
   return pick?.id ?? null;
 }

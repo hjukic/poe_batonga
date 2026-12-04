@@ -409,7 +409,7 @@ function renderTracker(view: TrackerView) {
     const open = objectives.filter((step) => step.state !== 'done');
     const shown = new Set(open.slice(0, MAX_OPEN));
     // The row with the bright arrow is never folded away.
-    const heading = open.find((step) => step.id === headingStep(steps, guideTarget));
+    const heading = open.find((step) => step.id === headingStep(steps, guideTarget, optionalContent.checked));
     if (heading) shown.add(heading);
     const done = objectives.length - open.length;
     if (done) rows.push(summaryRow(`${done} done`, true));
@@ -463,7 +463,7 @@ let guideTarget: string | null = null;
  * does. Later rows keep the grey marker; passed rows a grey ring.
  */
 function markHeading() {
-  const heading = headingStep(listedSteps, guideTarget);
+  const heading = headingStep(listedSteps, guideTarget, optionalContent.checked);
   const now = new Set(nowSteps(listedSteps, heading));
   for (const row of Array.from(document.querySelectorAll<HTMLElement>('#route .step.objective'))) {
     const id = row.dataset.id ?? '';
@@ -687,8 +687,8 @@ function stored(key: string, fallback: boolean) {
 function keep(key: string, value: boolean) {
   try { localStorage.setItem(key, String(value)); } catch { /* Optional preference. */ }
 }
-// Optional content: off is the speedrun default (optional steps not listed, the arrow
-// passes over them); on lists them and lets the arrow lead to them.
+// Optional content: off is the speedrun default (optional steps not listed); on lists them and
+// they count as required for the bright arrow (`headingStep`).
 optionalContent.checked = stored('optional-content', false);
 const showCharacterName = $<HTMLInputElement>('#show-character-name');
 showCharacterName.checked = stored('show-character-name', true);
