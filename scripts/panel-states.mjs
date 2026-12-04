@@ -141,7 +141,7 @@ export function panelStates(views) {
           const [a, b] = [look(open, id), look(quiet, id)];
           if (b.text !== expected) fail(id + ': the row says "' + b.text + '", not "' + expected + '"');
           if ((reward !== null && !b.side.includes(reward)) || b.side !== a.side) fail(id + ': the reward reads "' + b.side + '" probably done, "' + a.side + '" open');
-          if (b.height > b.lineHeight + 1) fail(id + ': ' + b.height + ' px high, one line is ' + b.lineHeight);
+          if (b.height > b.lineHeight + 0.5) fail(id + ': ' + b.height + ' px high, one line is ' + b.lineHeight);
         }` },
     { name: '05-long-name', note: 'Cemetery of the Eternals: a long zone name, seven rows',
       view: view('12-G1_7'), status: 'locked', settings: defaults, backdrop: 'dark' },

@@ -36,7 +36,10 @@ export function levelState(level: number | null, areaLevel: number | null, targe
   if (unmet.length) return { state: 'under', note: `Reach level ${Math.max(...unmet)} first` };
   if (areaLevel === null) return { state: null, note: null };
   const gap = level - areaLevel;
-  if (-gap > xpBand(level) && !targets.length) return { state: 'under', note: `${levels(-gap)} under this area: less XP, harder monsters` };
+  if (-gap > xpBand(level)) {
+    // Under the band with the zone's target reached: green, and the note says why.
+    return targets.length ? { state: 'good', note: 'Level target met' } : { state: 'under', note: `${levels(-gap)} under this area: less XP, harder monsters` };
+  }
   if (gap > xpBand(level)) return { state: 'over', note: `${levels(gap)} over this area: less XP here` };
   return { state: 'good', note: 'Right level for this area' };
 }

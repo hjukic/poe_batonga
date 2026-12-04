@@ -54,7 +54,8 @@ test('the level\'s state: each of the four', () => {
 test('a level target reached wins over the band: never under at the level the guide asked for', () => {
   // The Temple of Chaos (area 38): "Level 32 first."; 6 under at 32, the band 5.
   assert.deepEqual(levelState(31, 38, [32]), { state: 'under', note: 'Reach level 32 first' });
-  assert.deepEqual(levelState(32, 38, [32]), { state: 'good', note: 'Right level for this area' });
+  assert.deepEqual(levelState(32, 38, [32]), { state: 'good', note: 'Level target met' }, 'under the band, the target met: the note says so');
+  assert.deepEqual(levelState(36, 38, [32]), { state: 'good', note: 'Right level for this area' }, 'inside the band the target is not the reason');
   assert.deepEqual(levelState(32, 38, []), { state: 'under', note: '6 levels under this area: less XP, harder monsters' }, 'without a target: under by the band');
   assert.deepEqual(levelState(45, 38, [32]), { state: 'over', note: '7 levels over this area: less XP here' }, 'a met target does not stop "over"');
   assert.deepEqual(levelState(31, 38, [30, 32]), { state: 'under', note: 'Reach level 32 first' }, 'the highest unmet target');

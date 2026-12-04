@@ -134,8 +134,11 @@ button.line:enabled:hover { background: rgb(239 235 255 / .06); }
 .step.done.likely .text { text-decoration: none; }
 .step.likely .mark, .step.likely .unsure { color: var(--accent); }
 /* "done?" and the action after the kill in the reward's size: "Lachlann done? Leave his ring"
-   stays on the one line "Kill Lachlann, leave his ring" had. */
-.step.likely .unsure, .step.likely .action { font-size: 12px; }
+   stays on the one line "Kill Lachlann, leave his ring" had; their own line height 1, so the
+   smaller text does not make the row's line 1 px higher. */
+.step.likely .unsure, .step.likely .action { font-size: 12px; line-height: 1; }
+/* The action is still to do: in an open row's text colour, not the done row's grey. */
+.step.likely .action { color: #eeedf3; }
 /* An optional row says so, after its reward. */
 .step .opt { color: var(--muted); }
 

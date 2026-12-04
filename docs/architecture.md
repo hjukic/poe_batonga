@@ -157,7 +157,8 @@ Its states and their page checks: `scripts/panel-states.mjs`, run by `scripts/re
   `under` (the Temple of Chaos, area 38, "Level 32 first.": green at 32). No state: the level unknown ("you ?", muted), or no area
   level and no unmet target (a town shows no area level). Hovered, one line drawn by the page
   says why, with the numbers ("Reach level 7 first", "4 levels under this area: less XP,
-  harder monsters", "Right level for this area", "5 levels over this area: less XP here",
+  harder monsters", "Right level for this area", "Level target met" (green by a reached target
+  though under the band), "5 levels over this area: less XP here",
   "Level shows after your first level-up"); it lies over the panel under the header, inside
   the panel's box, so nothing moves. Locked, the levels are an input area, for the hover, only
   while the note says something to act on: `under`, `over` or the level unknown (a click on
