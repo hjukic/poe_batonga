@@ -111,6 +111,9 @@ Tests: `tracker.rs`, the Act 1 replays (S1–S8) and `no_log_event_ticks_two_ste
   the character screen was read). How the character is found stays in Settings.
 - **A visit the route does not plan** (`visit` one past the last): one muted line "Nothing to
   do here." and the zone's own lines, if any.
+- **A zone without a checklist** (`zone` null, Acts 5-6 on league day): the app's name with
+  the log's area level and the character's ("area 52 · you 50", `areaLevel`), and "No
+  checklist for this zone yet."
 - **The header.** Locked: the zone's name, its levels and the lock. Unlocked: the gear appears
   left of the lock (the lock never moves). "Update and restart" and "Quit" are the last items
   of Settings; the restart's progress shows in the panel while it runs. The name is measured

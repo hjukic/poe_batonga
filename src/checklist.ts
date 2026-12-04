@@ -14,11 +14,12 @@ export function panelMode(view: ChecklistContext, includeOptional: boolean) {
   return objectives.length > 0 && objectives.every((s) => s.state === 'done') ? 'completed' : 'checklist';
 }
 
-/** The header's levels: the zone's ("area 4"; none in a town, which has no monsters) and the
- *  character's ("you 6", none while unknown), the latter marked while under the level target on show. */
-export function headerLevels(zoneLevel: number, level: number | null, target: number | null, town = false) {
+/** The header's levels: the zone's ("area 4"; none in a town, which has no monsters, or while
+ *  unknown) and the character's ("you 6", none while unknown), the latter marked while under the
+ *  level target on show. */
+export function headerLevels(zoneLevel: number | null, level: number | null, target: number | null, town = false) {
   return {
-    area: town ? null : `area ${zoneLevel}`,
+    area: town || zoneLevel === null ? null : `area ${zoneLevel}`,
     you: level === null ? null : `you ${level}`,
     under: level !== null && target !== null && level < target,
   };

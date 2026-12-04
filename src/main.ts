@@ -36,7 +36,14 @@ interface StepView {
   visit: number;
 }
 interface TrackerView {
+  /** The zone's checklist: null in a zone without a route. */
   zone: { id: string; name: string; level: number } | null;
+  /** The level of the area the player is in, from the log's zone-entry line, route or not.
+   *  Missing (an older app): unknown. */
+  areaLevel?: number | null;
+  /** The area entered from (`G1_2`); null or missing when unknown (the first zone after a start
+   *  or a login). */
+  cameFrom?: string | null;
   /** The character's level, from its last level-up line; null until one was seen. */
   level?: number | null;
   currentArea: string | null;
@@ -428,7 +435,7 @@ function renderTracker(view: TrackerView) {
   if (mode !== 'checklist') $('#zone-guide').hidden = true;
   // A visit the route does not plan (the tracker's `visit` one past the last): nothing listed.
   const unplanned = mode === 'checklist' && !steps.some((step) => step.kind === 'objective');
-  const message = mode === 'unknown-zone' ? 'No campaign checklist for this area.'
+  const message = mode === 'unknown-zone' ? 'No checklist for this zone yet.'
     : unplanned ? 'Nothing to do here.' : null;
   if (mode === 'completed' && !unfolded) {
     rows.push(summaryRow(COMPLETED_MESSAGE, true, () => { unfolded = true; }));
@@ -478,14 +485,17 @@ function renderTracker(view: TrackerView) {
  */
 function renderHeader(view: TrackerView, target: number | null) {
   const zone = $('.zone');
-  const inZone = view.inZone && view.zone !== null;
-  zone.textContent = inZone ? view.zone!.name : APP_NAME;
-  zone.title = inZone ? view.zone!.name : APP_NAME;
+  const named = view.inZone && view.zone !== null;
+  zone.textContent = named ? view.zone!.name : APP_NAME;
+  zone.title = named ? view.zone!.name : APP_NAME;
   const levels = $('#levels');
-  levels.hidden = !inZone;
-  if (inZone) {
+  levels.hidden = !view.inZone;
+  if (view.inZone) {
+    // A zone without a checklist (Acts 5-6 on league day) still has the log's area level.
+    const zoneLevel = view.zone?.level ?? view.areaLevel ?? null;
     // A town (G1_town …) has no monsters: its level next to the character's reads as a gap.
-    const shown = headerLevels(view.zone!.level, view.level ?? null, target, view.zone!.id.endsWith('_town'));
+    const town = (view.zone?.id ?? view.currentArea ?? '').endsWith('_town');
+    const shown = headerLevels(zoneLevel, view.level ?? null, target, town);
     const area = $('.lv-area');
     area.textContent = shown.area ?? '';
     area.hidden = shown.area === null;
