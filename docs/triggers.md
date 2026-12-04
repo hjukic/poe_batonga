@@ -13,7 +13,7 @@ dialogue-panel lines (quest talks) were removed in v0.1.74: those steps tick by 
 below) or a click. The log shows zone entries, level-ups, world speech (boss barks, shouts
 such as Mortimer's) and cutscene conversations.
 
-**Since v0.1.114 (Windows) a step may also carry `screen`: states of the game's quest
+**Since v0.1.114 (Windows) and v0.1.130 (Linux) a step may also carry `screen`: states of the game's quest
 tracker that prove it done** (`docs/quest-tracker.md`). That ticks quest bosses and quest
 talks the moment the tracker changes: the Bloated Miller at the kill, not at Mortimer's line
 at the gate; Renly's reward when his quest leaves the list. Bosses outside quests stay as
@@ -43,8 +43,8 @@ line, when it comes, makes it a logged kill. While "Optional content" is off, an
 neither hides the panel nor becomes "probably done"; its kill line still ticks it.
 
 Each row the panel gets says whether the app can tick it by itself on this platform
-(`tracked`): a log trigger, a boss kill (its fight starts when the boss speaks) and, on
-Windows, a quest-tracker rule. Other rows tick by a click or by inference only.
+(`tracked`): a log trigger, a boss kill (its fight starts when the boss speaks) and a
+quest-tracker rule (Windows, Linux). Other rows tick by a click or by inference only.
 
 One log event ticks at most one row of a list: when several match, the last whose `after`
 holds (the caravan's late Trial entry ticks "Waypoint to the Trial", not the skipped early

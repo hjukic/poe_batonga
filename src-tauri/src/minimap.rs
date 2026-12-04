@@ -29,6 +29,37 @@ pub fn capture_quest_tracker() -> Result<Image, String> {
     windows_capture::capture_right_column(&locate_minimap()?, TRACKER_TOP, TRACKER_HEIGHT, TRACKER_WIDTH)
 }
 
+/// The quest tracker's column under the minimap (`quest_screen::TRACKER_*`), read only while
+/// the game is the focused window: a screenshot shows whatever is on screen. This app's
+/// panel (`panel`: its rectangle in global logical pixels) is painted out where it lies over
+/// the column, so its own rows never read as the tracker's.
+#[cfg(target_os = "linux")]
+pub fn capture_quest_tracker(panel: Option<[f64; 4]>) -> Result<Image, String> {
+    let focused = crate::layer_shell::hyprland_request("j/activewindow")
+        .and_then(|reply| serde_json::from_str::<serde_json::Value>(&reply).ok())
+        .is_some_and(|window| is_game(&window));
+    if !focused {
+        return Err("Game is not the focused window".into());
+    }
+    let region = locate_minimap()?;
+    let mut image = grim(&region.tracker)?;
+    if let Some(rect) = panel {
+        paint_out(&mut image, region.in_tracker(rect));
+    }
+    Ok(image)
+}
+
+/// Paints `[x0, y0, x1, y1]` (pixels) of `image` black.
+#[cfg(not(target_os = "windows"))]
+fn paint_out(image: &mut Image, [x0, y0, x1, y1]: [usize; 4]) {
+    let (x1, y1) = (x1.min(image.width), y1.min(image.height));
+    for y in y0..y1 {
+        if x0 < x1 {
+            image.pixels[(y * image.width + x0) * 3..(y * image.width + x1) * 3].fill(0);
+        }
+    }
+}
+
 /// The whole game window, for reading the character screens.
 #[cfg(any(target_os = "windows", target_os = "linux"))]
 pub fn capture_identity_frame() -> Result<Image, String> {
@@ -216,6 +247,10 @@ pub struct CaptureRegion {
     window_origin: [f64; 2],
     window_size: [usize; 2],
     scale: f64,
+    /// The quest tracker's column (`quest_screen::TRACKER_*`): grim geometry and its
+    /// top-left corner in logical pixels.
+    tracker: String,
+    tracker_origin: [f64; 2],
     /// Where the minimap draws the player, inside the minimap capture, in its pixels.
     minimap_marker: [f64; 2],
     plan: bigmap::Plan,
@@ -228,6 +263,13 @@ impl CaptureRegion {
     /// around it, as a skip rectangle of the whole-window capture.
     fn skip_of(&self, [x, y, w, h]: [f64; 4]) -> [usize; 4] {
         let px = |v: f64, i: usize| (((v - self.window_origin[i]) * self.scale).max(0.0) as usize).min(self.window_size[i]);
+        let m = PANEL_MARGIN;
+        [px(x - m, 0), px(y - m, 1), px(x + w + m, 0), px(y + h + m, 1)]
+    }
+
+    /// The same rectangle, with its margin, in the tracker column's pixels (x0, y0, x1, y1).
+    fn in_tracker(&self, [x, y, w, h]: [f64; 4]) -> [usize; 4] {
+        let px = |v: f64, i: usize| ((v - self.tracker_origin[i]) * self.scale).max(0.0) as usize;
         let m = PANEL_MARGIN;
         [px(x - m, 0), px(y - m, 1), px(x + w + m, 0), px(y + h + m, 1)]
     }
@@ -297,6 +339,15 @@ fn regions(game: [f64; 4], monitor: [f64; 4], scale: f64) -> Result<CaptureRegio
     );
     let marker = [layout.marker[0] - (big.0 - gx) * scale, layout.marker[1] - (big.1 - gy) * scale];
     let window = area(left.ceil(), top.ceil(), right.floor(), bottom.floor());
+    let tracker = {
+        use crate::quest_screen::{TRACKER_HEIGHT, TRACKER_TOP, TRACKER_WIDTH};
+        area(
+            (gx + gw).round() - (gh * TRACKER_WIDTH).round(),
+            gy.round() + (gh * TRACKER_TOP).round(),
+            (gx + gw).round(),
+            gy.round() + (gh * (TRACKER_TOP + TRACKER_HEIGHT)).round(),
+        )
+    };
     let window_origin = [(window.0 - gx) * scale, (window.1 - gy) * scale];
     let window_size = [(window.2 * scale).round() as usize, (window.3 * scale).round() as usize];
     Ok(CaptureRegion {
@@ -306,6 +357,8 @@ fn regions(game: [f64; 4], monitor: [f64; 4], scale: f64) -> Result<CaptureRegio
         window_origin: [window.0, window.1],
         window_size,
         scale,
+        tracker: geometry(tracker),
+        tracker_origin: [tracker.0, tracker.1],
         minimap_marker: layout.minimap_marker,
         plan: bigmap::Plan { marker, radius: bigmap::radius(window_px), frame: layout.frame },
         scan: scan_layout(window_px, window_origin, window_size, &layout),
@@ -336,6 +389,12 @@ fn big_layout(window_px: [f64; 2], minimap_origin: [f64; 2], minimap_px: [usize;
     }
 }
 
+/// Whether a Hyprland window is the game's.
+#[cfg(target_os = "linux")]
+fn is_game(window: &serde_json::Value) -> bool {
+    window["class"].as_str() == Some("steam_app_2694490") || window["title"].as_str() == Some("Path of Exile 2")
+}
+
 /// Finds the game window and where to read its maps.
 #[cfg(target_os = "linux")]
 fn locate_minimap() -> Result<CaptureRegion, String> {
@@ -346,15 +405,7 @@ fn locate_minimap() -> Result<CaptureRegion, String> {
         serde_json::from_str(&reply).map_err(|_| format!("Unexpected reply from Hyprland: {}", reply.trim()))
     };
     let clients = hyprctl("clients")?;
-    let game = clients
-        .as_array()
-        .into_iter()
-        .flatten()
-        .find(|c| {
-            c["class"].as_str().is_some_and(|s| s == "steam_app_2694490")
-                || c["title"].as_str().is_some_and(|s| s == "Path of Exile 2")
-        })
-        .ok_or("Game window not found")?;
+    let game = clients.as_array().into_iter().flatten().find(|c| is_game(c)).ok_or("Game window not found")?;
     let monitors = hyprctl("monitors")?;
     let monitor = monitors
         .as_array()
@@ -1289,6 +1340,15 @@ mod tests {
         // The minimap ends at the window's right edge, not the monitor's (whose last
         // 10 px show a lavender window border).
         assert_eq!(r.minimap, "3530,1 300x259");
+        // The quest tracker's column: 0.75 heights wide from the window's right edge, from
+        // 0.22 to 0.85 of its height.
+        assert_eq!(r.tracker, "3020,239 810x680");
+        // This app's panel over the column, with its margin, in the column's pixels; painted
+        // out as far as the capture reaches.
+        assert_eq!(r.in_tracker([3000.0, 300.0, 320.0, 200.0]), [0, 106, 616, 538]);
+        let mut image = Image { width: 4, height: 3, pixels: vec![9; 36] };
+        paint_out(&mut image, [1, 1, 10, 10]);
+        assert_eq!(image.pixels, [[9; 12], [9, 9, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0], [9, 9, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0]].concat());
         // Wide big-map frames: 600x518 cells around the player (1200x1036 px plus margins).
         assert_eq!(r.bigmap, "2548,250 643x561");
         assert_eq!((r.plan.frame.cols, r.plan.frame.rows, r.plan.frame.capture_px), (600, 518, [600, 518]));

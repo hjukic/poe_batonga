@@ -17,6 +17,7 @@ data files compiled in from `data/`. It never reads game memory and never sends 
 | `restart.rs` | The restart button: pull, rebuild, run the new build |
 | `bundle.rs`, `build.rs` | The checklists (`data/routes/`) and layout graphs (`data/layouts/ggg/`) compiled in |
 | `tracker.rs` | Tails `Client.txt`; zone entries and NPC lines tick steps (`trigger`), earlier steps are implied, a click ticks or unticks; per-visit lists; saves `progress.json` |
+| `quest_screen.rs` | Reads the game's quest tracker off the screen, about once a second, and ticks the steps its states prove (`screen`); `quest_screen_windows.rs` (Windows' OCR) and `quest_screen_linux.rs` (`grim` and the character screens' models) give it the column's text. `docs/quest-tracker.md` |
 | `minimap.rs` | The capture loop (about 8 frames a second): the corner minimap, or the big map while it is open; `minimap_windows.rs` on Windows |
 | `bigmap.rs` | Reads the big map: wall lines by colour, icons by the game's sprites (`data/icons/`); `labels.rs` reads exit names with the game's font (`data/fonts/`) |
 | `layout.rs` | The recorder: stitches frames into one map per zone visit, keeps named exits, the arrival exit, boss kills (`dead_bosses`), and feeds the navigator |

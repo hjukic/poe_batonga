@@ -1,5 +1,17 @@
 # Where we stopped — 2026-11-13
 
+> **v0.1.130 (2026-12-04): the quest tracker is read on Linux too** (owner: "i want to have it
+> back for both windows and linux"). About once a second, while a step it can tick is open and
+> the game is the focused window, the column under the minimap is taken with `grim` and read
+> by the character screens' models (`quest_screen_linux.rs`; about a quarter of a second on
+> one low-priority thread, about 300 MB while held). Windows reads as before, through the
+> same loop. With a controller the tracker shows one quest at a time ("Cycle Quest 1/3"):
+> its states tick, but no quest counts as gone, so cycling never finishes a quest.
+> **Test (Linux, not yet run live):** kill a quest boss or talk to a quest NPC and watch the
+> row tick at once; cycle quests on the controller and check nothing ticks by itself; hide
+> the tracker and check nothing changes; any stutter. A log of the reads:
+> `BATONGA_QUEST_DIAGNOSTICS=<file>`.
+
 > **v0.1.129 (2026-12-04): the panel after a design council.** Three reviewers, one build,
 > three rechecks, all ready (`docs/review-2026-12-04-panel-design-council.md`). The rows to do
 > now are one amber block in the list and on the schematic; locked, only the lock and the first

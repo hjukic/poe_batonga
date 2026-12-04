@@ -494,8 +494,8 @@ fn imply_earlier(routes: &[Route], progress: &mut Progress, timestamp: &str, don
 /// Ticks the steps a confirmed quest-tracker state proves done (`quest_screen`), and the
 /// unseen steps before them as the log does. True when a step was ticked. A step unticked
 /// by hand stays unticked; a "likely" kill becomes proven ("screen"), a confirmed one stays.
-// The quest tracker is read on Windows only (`quest_screen.rs`).
-#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+// The quest tracker is read on Windows and Linux (`quest_screen.rs`).
+#[cfg_attr(not(any(target_os = "windows", target_os = "linux")), allow(dead_code))]
 pub fn apply_screen(routes: &[Route], progress: &mut Progress, quest: &str, orders: &BTreeSet<u32>, evidence: &str) -> bool {
     let done_before: BTreeSet<String> = progress.completed.keys().cloned().collect();
     let at = now_label();
@@ -608,8 +608,9 @@ fn is_boss(step: &Step) -> bool {
 
 /// Whether the app can tick a step by itself on this platform: a log trigger, a boss kill
 /// (its fight starts when the boss speaks and ends with the kill line or as "likely" after
-/// `FIGHT_QUIET`; not a boss marked `silent`: it never speaks, so no fight is seen), and on
-/// Windows a quest-tracker rule. Otherwise a click or an implied tick only.
+/// `FIGHT_QUIET`; not a boss marked `silent`: it never speaks, so no fight is seen), and
+/// where the quest tracker is read (`quest_screen::READS`) a quest-tracker rule. Otherwise a
+/// click or an implied tick only.
 pub fn tracked(step: &Step) -> bool {
     step.kind == "objective"
         && (step.trigger.is_some() || (is_boss(step) && !step.silent) || (crate::quest_screen::READS && !step.screen.is_empty()))
@@ -1117,7 +1118,7 @@ impl Inner {
 
     /// The character whose quest tracker is worth reading now: in a zone, bound, with a
     /// step open that the tracker can tick.
-    #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "windows", target_os = "linux")), allow(dead_code))]
     pub fn screen_watch(&self) -> Option<String> {
         let character = self.characters.active.clone()?;
         let open = self.routes.iter().flat_map(|r| &r.steps).any(|step| {
@@ -1130,7 +1131,7 @@ impl Inner {
     }
 
     /// See `apply_screen`.
-    #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "windows", target_os = "linux")), allow(dead_code))]
     pub fn apply_screen(&mut self, quest: &str, orders: &BTreeSet<u32>, evidence: &str) -> bool {
         apply_screen(&self.routes, &mut self.progress, quest, orders, evidence)
     }
@@ -3259,7 +3260,7 @@ mod tests {
         let clearfell = inner.routes.iter().find(|r| r.zone.id == "G1_2").unwrap();
         assert!(super::tracked(clearfell.steps.iter().find(|s| s.id == "kill-beira").unwrap()), "a boss: her fight starts when she speaks");
         assert!(!tracked("grelwood-waypoint"), "a hand row");
-        assert_eq!(tracked("grelwood-talk-una"), crate::quest_screen::READS, "a quest-tracker rule, read on Windows only");
+        assert_eq!(tracked("grelwood-talk-una"), crate::quest_screen::READS, "a quest-tracker rule, where the tracker is read");
         play(&mut inner, &[enter("G1_6")]);
         assert!(!inner.progress.completed.contains_key("kill-areagne"), "boss rows stay out");
         // R-F5: the Grim Tangle entered without the Grelwood's waypoint: it stays open (the
@@ -3369,7 +3370,7 @@ mod tests {
         assert_eq!(rows(&inner, false), ["deliver-unas-lute", "leitis-gem", "town-to-ogham-village"]);
     }
 
-    /// The Windows quest tracker keeps being read while a kill is only "likely": its proof
+    /// The quest tracker keeps being read while a kill is only "likely": its proof
     /// can still confirm it (council round 2).
     #[test]
     fn the_quest_tracker_is_still_read_for_a_likely_kill() {

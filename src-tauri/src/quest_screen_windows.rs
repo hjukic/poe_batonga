@@ -1,10 +1,9 @@
 //! Windows: the tracker column captured with GDI (`minimap::capture_quest_tracker`, the
 //! game in front and not covered) and read by Windows.Media.Ocr, about once a second,
 //! only while a step that the tracker can tick is open.
-use super::{read, Reading, Watcher};
+use super::Column;
 use crate::minimap::Image;
-use std::time::Duration;
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::AppHandle;
 use windows::{
     core::HSTRING,
     Globalization::Language,
@@ -13,8 +12,6 @@ use windows::{
     Storage::Streams::DataWriter,
     Win32::System::WinRT::{RoInitialize, RO_INIT_MULTITHREADED},
 };
-
-const EVERY: Duration = Duration::from_millis(1000);
 
 fn engine() -> windows::core::Result<OcrEngine> {
     unsafe {
@@ -69,91 +66,27 @@ fn ocr(engine: &OcrEngine, image: &Image) -> windows::core::Result<Vec<String>> 
     Ok(pieces.into_iter().map(|(_, text)| text).collect())
 }
 
-/// `BATONGA_QUEST_DIAGNOSTICS=<file>`: each new read (OCR lines, what they fit, what
-/// was confirmed) as a JSON line, for a live test.
-fn trace(lines: &[String], reading: &Reading, confirmed: &[super::Confirmed], last: &mut Vec<String>) {
-    let Some(path) = std::env::var_os("BATONGA_QUEST_DIAGNOSTICS") else { return };
-    if lines == last.as_slice() && confirmed.is_empty() {
-        return;
+/// The column read by Windows' own OCR.
+struct Ocr(OcrEngine);
+
+impl Column for Ocr {
+    fn lines(&mut self, _app: &AppHandle) -> Option<Vec<String>> {
+        // Not in front, covered or moved: no read this time.
+        let image = crate::minimap::capture_quest_tracker().ok()?;
+        match ocr(&self.0, &image) {
+            Ok(lines) => Some(lines),
+            Err(error) => {
+                eprintln!("Quest tracker: OCR failed: {error}");
+                None
+            }
+        }
     }
-    *last = lines.to_vec();
-    let quests: serde_json::Map<String, serde_json::Value> = reading
-        .quests
-        .iter()
-        .map(|(q, s)| (q.clone(), serde_json::json!({ "orders": s.orders, "lines": s.lines })))
-        .collect();
-    let confirmed: Vec<_> = confirmed.iter().map(|c| serde_json::json!({ "quest": c.quest, "orders": c.orders })).collect();
-    let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
-    let entry = serde_json::json!({ "at": secs, "ocr": lines, "headers": reading.headers, "quests": quests, "confirmed": confirmed });
-    let _ = std::fs::OpenOptions::new().create(true).append(true).open(path).and_then(|mut file| {
-        use std::io::Write;
-        writeln!(file, "{entry}")
-    });
 }
 
 pub fn spawn(app: AppHandle) {
-    std::thread::spawn(move || {
-        let engine = match engine() {
-            Ok(engine) => engine,
-            Err(error) => {
-                eprintln!("Quest tracker: no OCR engine: {error}");
-                return;
-            }
-        };
-        let mut watcher = Watcher::default();
-        let mut character: Option<String> = None;
-        let mut traced = Vec::new();
-        loop {
-            std::thread::sleep(EVERY);
-            crate::guarded("Quest tracker: a read", || {
-                let watching = crate::relock(&app.state::<crate::tracker::Tracker>().0).screen_watch();
-                if watching != character {
-                    watcher.reset();
-                    character = watching.clone();
-                }
-                if watching.is_none() {
-                    return;
-                }
-                // Not in front, covered or moved: no read this time.
-                let Ok(image) = crate::minimap::capture_quest_tracker() else { return };
-                let lines = match ocr(&engine, &image) {
-                    Ok(lines) => lines,
-                    Err(error) => {
-                        eprintln!("Quest tracker: OCR failed: {error}");
-                        return;
-                    }
-                };
-                let reading = read(&lines);
-                let confirmed = watcher.frame(&reading);
-                trace(&lines, &reading, &confirmed, &mut traced);
-                if confirmed.is_empty() {
-                    return;
-                }
-                let tracker = app.state::<crate::tracker::Tracker>();
-                let mut inner = crate::relock(&tracker.0);
-                // The character may have changed while the frame was read.
-                if inner.screen_watch() != character {
-                    return;
-                }
-                let fighting = inner.fight.is_some();
-                let mut changed = false;
-                for c in &confirmed {
-                    changed |= inner.apply_screen(&c.quest, &c.orders, &c.evidence);
-                }
-                if !changed {
-                    return;
-                }
-                inner.save();
-                inner.sync_navigation(&app);
-                let _ = app.emit("tracker-state", inner.view());
-                inner.settle_fight();
-                let now = inner.fight.is_some();
-                drop(inner);
-                if now != fighting {
-                    crate::set_fight(&app, now);
-                }
-            });
-        }
+    std::thread::spawn(move || match engine() {
+        Ok(engine) => super::watch(app, Ocr(engine)),
+        Err(error) => eprintln!("Quest tracker: no OCR engine: {error}"),
     });
 }
 
@@ -168,6 +101,6 @@ mod tests {
         let image = crate::minimap::parse_ppm(&std::fs::read(path).unwrap()).unwrap();
         let lines = super::ocr(&super::engine().unwrap(), &image).unwrap();
         println!("{lines:#?}");
-        println!("{:#?}", super::read(&lines));
+        println!("{:#?}", super::super::read(&lines));
     }
 }

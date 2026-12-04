@@ -9,12 +9,15 @@
 //!
 //! A route step names, in `screen`, the tracker states that prove it done (see
 //! `Condition`). While the player is in a zone with such a step open, the right column
-//! under the minimap is captured about once a second and read by OCR (Windows; no
-//! game memory, no input). A quest's state counts when two reads in a row agree.
+//! under the minimap is captured about once a second and read by OCR (Windows.Media.Ocr on
+//! Windows, the character screens' models on Linux; no game memory, no input). A quest's
+//! state counts when two reads in a row agree.
 //! A quest that leaves the list after its last state (its reward was taken) counts as
-//! complete when three reads in a row show other quests but not it.
+//! complete when three reads in a row show other quests but not it. Not with a controller:
+//! there the tracker shows one quest at a time ("Cycle Quest 1/3"), so a quest not shown
+//! is not gone.
 //! See docs/quest-tracker.md.
-#![cfg_attr(not(target_os = "windows"), allow(dead_code))]
+#![cfg_attr(not(any(target_os = "windows", target_os = "linux")), allow(dead_code))]
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::OnceLock;
@@ -27,8 +30,8 @@ pub const TRACKER_TOP: f64 = 0.22;
 pub const TRACKER_HEIGHT: f64 = 0.63;
 pub const TRACKER_WIDTH: f64 = 0.75;
 
-/// Whether this platform reads the tracker (the Linux capture is not written yet).
-pub const READS: bool = cfg!(target_os = "windows");
+/// Whether this platform reads the tracker (Windows; Linux on Hyprland).
+pub const READS: bool = cfg!(any(target_os = "windows", target_os = "linux"));
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct Quest {
@@ -242,6 +245,17 @@ pub struct Reading {
     pub headers: usize,
     /// The quests read, top to bottom.
     pub listed: Vec<String>,
+    /// "Cycle Quest 1/3" was read: the tracker shows one quest of several at a time (a
+    /// controller's view), not the list.
+    pub single: bool,
+}
+
+/// The prompt under the one quest a controller's tracker shows, as `normalize` gives it
+/// ("Cycle Quest 1/3", then the buttons' glyphs).
+fn is_cycle_prompt(text: &str) -> bool {
+    let mut words = text.split(' ');
+    let (first, second) = (words.next().unwrap_or(""), words.next().unwrap_or(""));
+    (distance(first, "cycle") <= 1 && distance(second, "quest") <= 1) || distance(first, "cyclequest") <= 1
 }
 
 /// Reads the tracker's lines. A quest name starts its block; a line is taken for the
@@ -267,6 +281,11 @@ pub fn read(ocr: &[String]) -> Reading {
     while i < texts.len() {
         let text = &texts[i];
         if text.len() < 4 {
+            i += 1;
+            continue;
+        }
+        if is_cycle_prompt(text) {
+            reading.single = true;
             i += 1;
             continue;
         }
@@ -325,10 +344,16 @@ const GONE_READS: u32 = 3;
 /// more, so a quest missing from it was not cut off at the bottom.
 const SHORT_LIST: usize = 3;
 
+/// Reads after the last "Cycle Quest" prompt before the tracker counts as a list again: the
+/// prompt can be missed or covered for a few reads while the one quest shown is read.
+const SINGLE_HOLD: u32 = 60;
+
 /// Turns reads into confirmed states: the same state twice in a row. A quest that leaves
 /// the list counts as complete when it was at one of its last two states, `GONE_READS`
 /// reads in a row show other quests but not it, and the list cannot have cut it off: a
-/// quest that was below it still shows, or the list is short.
+/// quest that was below it still shows, or the list is short. With one quest shown at a
+/// time (`Reading::single`) no quest counts as gone: cycling to the next one would finish
+/// the one before.
 #[derive(Debug, Default)]
 pub struct Watcher {
     last: BTreeMap<String, BTreeSet<u32>>,
@@ -336,6 +361,8 @@ pub struct Watcher {
     missing: BTreeMap<String, u32>,
     /// The quests listed below each quest when it was last read.
     below: BTreeMap<String, Vec<String>>,
+    /// Reads of the tracker since the "Cycle Quest" prompt was last read; None: never.
+    since_single: Option<u32>,
 }
 
 impl Watcher {
@@ -361,8 +388,18 @@ impl Watcher {
         for (at, quest) in reading.listed.iter().enumerate() {
             self.below.insert(quest.clone(), reading.listed[at + 1..].to_vec());
         }
-        // Only a read that shows the tracker (a name, another quest) can show a quest gone.
-        if reading.headers > 0 && !reading.quests.is_empty() {
+        if reading.single {
+            self.since_single = Some(0);
+        } else if reading.headers > 0 {
+            self.since_single = self.since_single.map(|reads| reads.saturating_add(1));
+        }
+        let single = self.since_single.is_some_and(|reads| reads <= SINGLE_HOLD);
+        if single {
+            self.missing.clear();
+        }
+        // Only a read that shows the tracker (a name, another quest) can show a quest gone,
+        // and only a read of the list.
+        if !single && reading.headers > 0 && !reading.quests.is_empty() {
             let gone: Vec<String> = self.confirmed.keys().filter(|q| !reading.quests.contains_key(*q)).cloned().collect();
             for quest in gone {
                 let Some(data) = quests.get(&quest) else { continue };
@@ -396,17 +433,113 @@ impl Watcher {
     }
 }
 
-/// Starts reading the tracker (Windows; elsewhere nothing).
+/// The tracker column as a platform reads it.
+#[cfg(any(target_os = "windows", target_os = "linux"))]
+trait Column {
+    /// The column's lines of text, top to bottom. None when there is no read this time: the
+    /// game not in front, a capture or a read that failed.
+    fn lines(&mut self, app: &tauri::AppHandle) -> Option<Vec<String>>;
+    /// No step is open to the tracker: what the reader holds for reading can go.
+    fn rest(&mut self) {}
+}
+
+#[cfg(any(target_os = "windows", target_os = "linux"))]
+const EVERY: std::time::Duration = std::time::Duration::from_millis(1000);
+
+/// `BATONGA_QUEST_DIAGNOSTICS=<file>`: each new read (OCR lines, what they fit, what
+/// was confirmed) as a JSON line, for a live test.
+#[cfg(any(target_os = "windows", target_os = "linux"))]
+fn trace(lines: &[String], reading: &Reading, confirmed: &[Confirmed], last: &mut Vec<String>) {
+    let Some(path) = std::env::var_os("BATONGA_QUEST_DIAGNOSTICS") else { return };
+    if lines == last.as_slice() && confirmed.is_empty() {
+        return;
+    }
+    *last = lines.to_vec();
+    let quests: serde_json::Map<String, serde_json::Value> = reading
+        .quests
+        .iter()
+        .map(|(q, s)| (q.clone(), serde_json::json!({ "orders": s.orders, "lines": s.lines })))
+        .collect();
+    let confirmed: Vec<_> = confirmed.iter().map(|c| serde_json::json!({ "quest": c.quest, "orders": c.orders })).collect();
+    let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+    let entry = serde_json::json!({ "at": secs, "ocr": lines, "headers": reading.headers, "single": reading.single, "quests": quests, "confirmed": confirmed });
+    let _ = std::fs::OpenOptions::new().create(true).append(true).open(path).and_then(|mut file| {
+        use std::io::Write;
+        writeln!(file, "{entry}")
+    });
+}
+
+/// Reads `column` about once a second, only while a step that the tracker can tick is open,
+/// and ticks what the reads confirm. Never returns.
+#[cfg(any(target_os = "windows", target_os = "linux"))]
+fn watch(app: tauri::AppHandle, mut column: impl Column) {
+    use tauri::{Emitter, Manager};
+    let mut watcher = Watcher::default();
+    let mut character: Option<String> = None;
+    let mut traced = Vec::new();
+    loop {
+        std::thread::sleep(EVERY);
+        crate::guarded("Quest tracker: a read", || {
+            let watching = crate::relock(&app.state::<crate::tracker::Tracker>().0).screen_watch();
+            if watching != character {
+                watcher.reset();
+                character = watching.clone();
+            }
+            if watching.is_none() {
+                column.rest();
+                return;
+            }
+            let Some(lines) = column.lines(&app) else { return };
+            let reading = read(&lines);
+            let confirmed = watcher.frame(&reading);
+            trace(&lines, &reading, &confirmed, &mut traced);
+            if confirmed.is_empty() {
+                return;
+            }
+            let tracker = app.state::<crate::tracker::Tracker>();
+            let mut inner = crate::relock(&tracker.0);
+            // The character may have changed while the frame was read.
+            if inner.screen_watch() != character {
+                return;
+            }
+            let fighting = inner.fight.is_some();
+            let mut changed = false;
+            for c in &confirmed {
+                changed |= inner.apply_screen(&c.quest, &c.orders, &c.evidence);
+            }
+            if !changed {
+                return;
+            }
+            inner.save();
+            inner.sync_navigation(&app);
+            let _ = app.emit("tracker-state", inner.view());
+            inner.settle_fight();
+            let now = inner.fight.is_some();
+            drop(inner);
+            if now != fighting {
+                crate::set_fight(&app, now);
+            }
+        });
+    }
+}
+
+/// Starts reading the tracker (Windows, Linux; elsewhere nothing).
 pub fn spawn(app: tauri::AppHandle) {
     #[cfg(target_os = "windows")]
     windows::spawn(app);
-    #[cfg(not(target_os = "windows"))]
+    #[cfg(target_os = "linux")]
+    linux::spawn(app);
+    #[cfg(not(any(target_os = "windows", target_os = "linux")))]
     let _ = app;
 }
 
 #[cfg(target_os = "windows")]
 #[path = "quest_screen_windows.rs"]
 mod windows;
+
+#[cfg(target_os = "linux")]
+#[path = "quest_screen_linux.rs"]
+mod linux;
 
 #[cfg(test)]
 mod tests {
@@ -487,6 +620,32 @@ mod tests {
         for _ in 0..5 {
             assert!(watcher.frame(&Reading::default()).is_empty());
         }
+    }
+
+    #[test]
+    fn a_controllers_tracker_shows_one_quest_and_none_is_gone() {
+        // The owner's tracker of 2026-12-04, played with a controller.
+        let burrow = lines(&["Treacherous Ground", "Search Clearfell to find the Mud Burrow entrance", "Slay the Devourer in its lair", "Cycle Quest 1/3 L1 +"]);
+        let reading = read(&burrow);
+        assert!(reading.single);
+        assert_eq!(reading.quests["MudBurrower"].orders, BTreeSet::from([4]));
+        assert!(read(&lines(&["Treacherous Ground", "Kill the Devourer", "Cycle Ouest 2/3"])).single, "one letter misread");
+        assert!(read(&lines(&["Treacherous Ground", "Kill the Devourer", "CycleQuest 2/3"])).single, "read as one word");
+        assert!(!read(&lines(&["Treacherous Ground", "Kill the Devourer"])).single);
+        // The Miller's quest at its reward talk, then cycled to the next quest: not finished,
+        // also while the prompt is not read for some reads.
+        let mut watcher = Watcher::default();
+        let reward = read(&lines(&["Reaching Clearfell", "Take Renly's reward", "Cycle Quest 1/2"]));
+        watcher.frame(&reward);
+        assert_eq!(watcher.frame(&reward).len(), 1);
+        let cycled = read(&burrow);
+        let unprompted = read(&burrow[..3]);
+        for reading in [&cycled, &cycled, &cycled, &unprompted, &unprompted, &unprompted, &unprompted] {
+            assert!(watcher.frame(reading).iter().all(|c| c.quest != "TheMiller"));
+        }
+        // Its states still count: the next one shown ticks what it proves.
+        let confirmed = watcher.frame(&cycled);
+        assert!(confirmed.iter().any(|c| c.quest == "MudBurrower" && c.orders == BTreeSet::from([4])));
     }
 
     #[test]

@@ -77,28 +77,64 @@ impl Engine {
     /// The lines of text in `area` (fractions of `image`), read `scale` times enlarged; their
     /// places in `image` pixels.
     pub fn read(&mut self, image: &Image, area: [f64; 4], scale: f64, read: Read) -> Result<Vec<Line>, String> {
-        let (cut, origin) = crop(image, area, scale);
-        let padded = OcrUtils::make_padding(&cut, PADDING).map_err(|e| e.to_string())?;
-        let side = cut.width().max(cut.height()).min(DETECT_SIDE) + 2 * PADDING;
-        let found = self.detector
-            .get_text_boxes(&padded, &ScaleParam::get_scale_param(&padded, side), 0.5, 0.3, 1.6)
-            .map_err(|e| format!("text detection: {e}"))?;
-        let parts = OcrUtils::get_part_images(&padded, &found);
         let reader = if read == Read::Whole { &mut self.reader } else { &mut self.second };
-        let texts = reader.get_text_lines(&parts, &HashMap::new(), 0.0).map_err(|e| format!("text reading: {e}"))?;
-        Ok(found.iter().zip(texts).filter_map(|(found, read)| {
-            let text = read.text.trim();
-            // A score that is not a number (nothing read) fails this too.
-            if text.is_empty() || !(read.text_score >= MIN_SCORE) { return None; }
-            let back = |at: u32, origin: f64| (at as f64 - PADDING as f64) / scale + origin;
-            let xs = || found.points.iter().map(|p| back(p.x, origin[0]));
-            let ys = || found.points.iter().map(|p| back(p.y, origin[1]));
-            let rect = [xs().fold(f64::MAX, f64::min), ys().fold(f64::MAX, f64::min), xs().fold(f64::MIN, f64::max), ys().fold(f64::MIN, f64::max)];
-            let words = words(text, letters(image, rect));
+        Ok(find_lines(&mut self.detector, reader, image, area, scale)?.into_iter().map(|(text, rect)| {
+            let words = words(&text, letters(image, rect));
             let color = words.first().and_then(|word| style(image, word));
-            Some(Line { text: text.to_string(), words, style: color })
+            Line { text, words, style: color }
         }).collect())
     }
+}
+
+/// The quest tracker's reader (`quest_screen_linux.rs`): the detector and one reader, for
+/// the lines' text alone. Held while a step is open to the tracker.
+pub struct LineReader {
+    detector: DbNet,
+    reader: CrnnNet,
+}
+
+impl LineReader {
+    pub fn load() -> Result<LineReader, String> {
+        Self::load_with(SECOND_READER)
+    }
+
+    fn load_with(model: &[u8]) -> Result<LineReader, String> {
+        let mut detector = DbNet::new();
+        BaseNet::init_model_from_memory(&mut detector, DETECTOR, THREADS, None).map_err(|e| format!("text detection model: {e}"))?;
+        let mut reader = CrnnNet::new();
+        reader.init_model_from_memory(model, THREADS, None).map_err(|e| format!("text reading model: {e}"))?;
+        Ok(LineReader { detector, reader })
+    }
+
+    /// The lines of text in `image`, top to bottom, read `scale` times enlarged.
+    pub fn read(&mut self, image: &Image, scale: f64) -> Result<Vec<String>, String> {
+        let mut lines = find_lines(&mut self.detector, &mut self.reader, image, [0.0, 0.0, 1.0, 1.0], scale)?;
+        lines.sort_by(|a, b| a.1[1].total_cmp(&b.1[1]));
+        Ok(lines.into_iter().map(|(text, _)| text).collect())
+    }
+}
+
+/// The lines of text in `area` (fractions of `image`), found by `detector` and read by
+/// `reader` `scale` times enlarged: each line's text and its box (left, top, right, bottom)
+/// in `image` pixels.
+fn find_lines(detector: &mut DbNet, reader: &mut CrnnNet, image: &Image, area: [f64; 4], scale: f64) -> Result<Vec<(String, [f64; 4])>, String> {
+    let (cut, origin) = crop(image, area, scale);
+    let padded = OcrUtils::make_padding(&cut, PADDING).map_err(|e| e.to_string())?;
+    let side = cut.width().max(cut.height()).min(DETECT_SIDE) + 2 * PADDING;
+    let found = detector
+        .get_text_boxes(&padded, &ScaleParam::get_scale_param(&padded, side), 0.5, 0.3, 1.6)
+        .map_err(|e| format!("text detection: {e}"))?;
+    let parts = OcrUtils::get_part_images(&padded, &found);
+    let texts = reader.get_text_lines(&parts, &HashMap::new(), 0.0).map_err(|e| format!("text reading: {e}"))?;
+    Ok(found.iter().zip(texts).filter_map(|(found, read)| {
+        let text = read.text.trim();
+        // A score that is not a number (nothing read) fails this too.
+        if text.is_empty() || !(read.text_score >= MIN_SCORE) { return None; }
+        let back = |at: u32, origin: f64| (at as f64 - PADDING as f64) / scale + origin;
+        let xs = || found.points.iter().map(|p| back(p.x, origin[0]));
+        let ys = || found.points.iter().map(|p| back(p.y, origin[1]));
+        Some((text.to_string(), [xs().fold(f64::MAX, f64::min), ys().fold(f64::MAX, f64::min), xs().fold(f64::MIN, f64::max), ys().fold(f64::MIN, f64::max)]))
+    }).collect())
 }
 
 /// `area` of `image`, `scale` times enlarged (smoothly), and its origin in `image` pixels.

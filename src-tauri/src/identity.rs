@@ -42,6 +42,9 @@ mod native;
 #[cfg(target_os = "linux")]
 #[path = "identity_ocr.rs"]
 mod ocr;
+/// The quest tracker's column is read by the same models (`quest_screen_linux.rs`).
+#[cfg(target_os = "linux")]
+pub(crate) use ocr::{scale_for, LineReader};
 
 /// On quit: Linux removes its Hyprland input binds (`identity_linux.rs`).
 pub fn stop() {

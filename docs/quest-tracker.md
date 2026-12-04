@@ -1,7 +1,8 @@
 # The quest tracker: kills and talks the log does not show
 
-Since v0.1.114 (Windows) the checklist also reads the game's own quest tracker, the list
-of quests under the minimap, to tick boss kills and NPC talks the moment they happen.
+Since v0.1.114 (Windows) and v0.1.130 (Linux on Hyprland; owner, 2026-12-04: "i want to have
+it back for both windows and linux") the checklist also reads the game's own quest tracker,
+the list of quests under the minimap, to tick boss kills and NPC talks the moment they happen.
 
 ## Why
 
@@ -83,14 +84,24 @@ torn maps). They stay manual or implied.
 
 ## Reading
 
-`src-tauri/src/quest_screen.rs` (shared) and `quest_screen_windows.rs`:
+`src-tauri/src/quest_screen.rs` holds what both platforms share: the reading of the lines,
+the watcher and the loop (`watch`). `quest_screen_windows.rs` and `quest_screen_linux.rs`
+give the loop the column's lines of text.
 
 - Only while the player is in a zone, a character is bound and some step with `screen` is
   open, about once a second.
-- The capture is the client area's right column from 0.22 to 0.85 of its height, 0.75
-  heights wide (the interface scales with the height), skipped while the game is not in
-  front or another window covers it. GDI, like the minimap capture; no game memory, no input.
-- Windows.Media.Ocr (en-US) reads it. A line the OCR runs across a wide gap is split there.
+- The capture is the game window's right column from 0.22 to 0.85 of its height, 0.75
+  heights wide (the interface scales with the height). No game memory, no input.
+- **Windows:** GDI, like the minimap capture, skipped while the game is not in front or
+  another window covers it. Windows.Media.Ocr (en-US) reads it. A line the OCR runs across a
+  wide gap is split there.
+- **Linux (Hyprland):** `grim` takes the column (`minimap::capture_quest_tracker`), only
+  while the game is the focused window: a screenshot shows whatever is on screen. This
+  app's panel is painted out where it lies over the column, so its own rows never read as
+  the tracker's. The models that read the character screens read it in process
+  (`identity_ocr.rs`, `LineReader`: the detector and the small reader), on one thread at the
+  lowest CPU priority; they are held only while a step is open to the tracker.
+  `BATONGA_SCREEN_RECOGNITION=0` turns this reading off too.
 - Lines compare normalized (lower case, letters and digits, apostrophes dropped) and within
   one edit per 10 letters (quest names one per 8; none below 8 letters). A quest name starts
   a block; a line said by several quests counts only under its quest's name. A line wrapped
@@ -101,6 +112,11 @@ torn maps). They stay manual or implied.
   reads in a row show other quests but not it, and the list cannot have cut it off: a quest
   that was below it still shows, or at most three quests show.
 - A panel over the tracker (inventory) reads as no quests: nothing changes.
+- **With a controller** the tracker shows one quest at a time, with "Cycle Quest 1/3" under
+  it (the owner's tracker, 2026-12-04). A read with that prompt, and the 60 reads after the
+  last one, count no quest as gone: cycling to the next quest would finish the one before.
+  The shown quest's states tick as in the list. So with a controller a quest's last step (a
+  reward talk) is not ticked by the tracker; it is implied or clicked as before.
 
 Checked on the owner's screenshot (2488×1336): the column reads "Reaching Clearfell",
 "Enter the logging encampment" and the Miller's step ticks; with the inventory open the
@@ -113,5 +129,8 @@ lines, the states they fit, what was confirmed) is one JSON line. A captured col
 checked offline: save it as PPM and run
 `BATONGA_QUEST_REFERENCE=<file.ppm> cargo test --release quest_reference -- --ignored --nocapture`.
 
-Open: the tracker's behaviour is assumed from one screenshot — whether it ever hides or
-collapses quests, and whether it caps how many it shows. Linux has no capture for it yet.
+Open: the tracker's behaviour is assumed from two screenshots (a list on Windows, one quest
+with a controller on Linux): whether it ever hides or collapses quests, and whether it caps
+how many it shows. On Linux the reader is checked on the owner's screenshot
+(`tests/fixtures/quest-tracker-controller.ppm`), not yet in a live run: whether the
+controller's tracker lies inside the captured column, and the list view there.
