@@ -345,11 +345,24 @@ function stepRow(step: StepView) {
   }
   if (likely) {
     // "Probably done": the boss's name and "done?" ("Areagne done?") in place of the row's text,
-    // the reward as on an open row; shorter than the text, so the row keeps its lines. A row
-    // without a boss keeps its text, "done?" after it.
+    // then the action after the kill when the row has one (the clause after ", ": "Ignagduk
+    // done? Use Skull"); a place ("at the hut") goes. The reward as on an open row; shorter
+    // than the text, so the row keeps its lines. A row without a boss keeps its text, "done?"
+    // after it.
     const boss = Array.from(text.querySelectorAll('.boss'));
-    if (boss.length) text.replaceChildren(...boss);
-    text.append(' ', tag('done?', 'unsure'));
+    if (boss.length) {
+      const after = Array.from(text.children).slice(Array.from(text.children).indexOf(boss[boss.length - 1]) + 1);
+      const action = document.createElement('span');
+      action.className = 'action';
+      if (after[0]?.textContent?.startsWith(', ')) {
+        const first = after[0].textContent.slice(2);
+        after[0].textContent = first.charAt(0).toUpperCase() + first.slice(1);
+        action.append(' ', ...after);
+      }
+      text.replaceChildren(...boss, ' ', tag('done?', 'unsure'), ...(action.textContent ? [action] : []));
+    } else {
+      text.append(' ', tag('done?', 'unsure'));
+    }
   } else if (step.optional) {
     // Optional rows say so, after their reward.
     if (side.childElementCount) side.append(' · ');

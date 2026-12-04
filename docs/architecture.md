@@ -104,9 +104,12 @@ Its states and their page checks: `scripts/panel-states.mjs`, run by `scripts/re
 - **Probably done** (a boss quiet for 30 s, source "likely"): the row's text becomes the boss's
   name and "done?" ("Areagne done?": the row's parts styled as a boss, in the boss colour, then
   "done?" in the accent colour; a row without such a part keeps its text with " done?" after
-  it). The reward stays as on an open row, its icon and name in its kind's colour, so the row
-  still says what it gives and keeps its lines. A tick in the accent colour, not struck out; a
-  click confirms it.
+  it). The action after the kill stays: a clause after the name that starts with ", " follows,
+  capitalised, in the row's text colour ("Ignagduk done? Use Skull", "Lachlann done? Leave his
+  ring"); it earns the reward. A place ("at the hut", "(upstairs)") is dropped. The reward
+  stays as on an open row, its icon and name in its kind's colour, so the row still says what
+  it gives and keeps its lines. A tick in the accent colour, not struck out; a click confirms
+  it.
 - **The schematic after a return** (`enteredElsewhere`): each entrance of
   `data/guides/act1-drawings.json` names the area it comes from (`from`; null where the
   character starts). When the tracker's `cameFrom` is known and differs, the entrance and the

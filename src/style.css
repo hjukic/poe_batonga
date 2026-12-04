@@ -133,6 +133,9 @@ button.line:enabled:hover { background: rgb(239 235 255 / .06); }
 .step.done.likely { color: #b9b3c8; opacity: .85; }
 .step.done.likely .text { text-decoration: none; }
 .step.likely .mark, .step.likely .unsure { color: var(--accent); }
+/* "done?" and the action after the kill in the reward's size: "Lachlann done? Leave his ring"
+   stays on the one line "Kill Lachlann, leave his ring" had. */
+.step.likely .unsure, .step.likely .action { font-size: 12px; }
 /* An optional row says so, after its reward. */
 .step .opt { color: var(--muted); }
 

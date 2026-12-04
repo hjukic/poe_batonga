@@ -77,6 +77,16 @@ export function panelStates(views) {
   };
   const step = (v, id) => v.steps.find((s) => s.id === id);
   const likely = (v, id) => { Object.assign(step(v, id), { state: 'done', source: 'likely' }); return v; };
+  /** What a "probably done" row says, from its parts: the boss's name, "done?", and the action
+   *  after the kill (the clause after ", ", capitalised) when there is one. */
+  const likelyText = (row) => {
+    const last = row.parts.findLastIndex((p) => p.style === 'boss');
+    const rest = row.parts.slice(last + 1).filter((p) => p.style !== 'reward');
+    const boss = row.parts.filter((p) => p.style === 'boss').map((p) => p.text).join('');
+    if (!rest[0]?.text.startsWith(', ')) return boss + ' done?';
+    const action = [rest[0].text.slice(2), ...rest.slice(1).map((p) => p.text)].join('');
+    return boss + ' done? ' + action.charAt(0).toUpperCase() + action.slice(1);
+  };
   /** A row's reward, as the route words it. */
   const rewardOf = (v, id) => step(v, id)?.parts.find((p) => p.style === 'reward')?.text ?? null;
   const allDone = (v) => { v.steps.forEach((s) => Object.assign(s, { state: 'done', source: s.source ?? 'log' })); return v; };
@@ -109,21 +119,26 @@ export function panelStates(views) {
       view: view('04-G1_4'), status: 'locked', settings: defaults, backdrop: 'bright' },
     { name: '03-zone-optional', note: 'The same with "Optional content" on',
       view: view('04-G1_4'), status: 'locked', settings: { ...defaults, 'optional-content': true }, backdrop: 'dark' },
-    { name: '04-boss-probably-done', note: 'Areagne quiet for 30 s (by hand: source "likely"). Check: "Areagne done?" with the reward\'s name kept, one line high (Areagne, Lachlann)',
+    { name: '04-boss-probably-done', note: 'Areagne quiet for 30 s (by hand: source "likely"). Check: "<boss> done?" and the action after the kill when the row has one, the reward\'s name kept, one line high (Areagne; Lachlann, Ignagduk, Blackjaw and Tavakai with an action)',
       view: view('04-G1_4', (v) => likely(v, 'kill-areagne')), status: 'locked', settings: defaults, backdrop: 'dark',
       check: `${fail}
         const look = (v, id) => {
           previewTracker(v);
           const line = rowOf(id).querySelector('.line');
           const text = line.querySelector('.text');
-          return { text: text.textContent, side: line.querySelector('.side').textContent, height: line.getBoundingClientRect().height,
-            lineHeight: parseFloat(getComputedStyle(text).lineHeight), boss: [...text.querySelectorAll('.boss')].map((b) => b.textContent).join('') };
+          return { text: text.textContent, side: line.querySelector('.side')?.textContent ?? '', height: line.getBoundingClientRect().height,
+            lineHeight: parseFloat(getComputedStyle(text).lineHeight) };
         };
-        for (const [open, quiet, id, reward] of [[${js(view('04-G1_4'))}, ${js(view('04-G1_4', (v) => likely(v, 'kill-areagne')))}, 'kill-areagne', ${js(rewardOf(views['04-G1_4'], 'kill-areagne'))}],
-          [${js(view('16-G1_7-said1'))}, ${js(view('16-G1_7-said1', (v) => likely(v, 'kill-lachlann')))}, 'kill-lachlann', ${js(rewardOf(views['16-G1_7-said1'], 'kill-lachlann'))}]]) {
+        for (const [open, quiet, id, reward, expected] of ${js([
+          ['04-G1_4', 'kill-areagne'], ['16-G1_7-said1', 'kill-lachlann'], [fromRoute('azak-bog', 36), 'kill-ignagduk'],
+          [fromRoute('machinarium', 36), 'kill-blackjaw'], [fromRoute('heart-of-the-tribe', 52), 'kill-tavakai'],
+        ].map(([from, id]) => {
+          const base = typeof from === 'string' ? view(from) : structuredClone(from);
+          return [base, likely(structuredClone(base), id), id, rewardOf(base, id), likelyText(step(base, id))];
+        }))}) {
           const [a, b] = [look(open, id), look(quiet, id)];
-          if (b.text !== a.boss + ' done?') fail(id + ': the row says "' + b.text + '", not "' + a.boss + ' done?"');
-          if (!reward || !b.side.includes(reward) || b.side !== a.side) fail(id + ': the reward reads "' + b.side + '" probably done, "' + a.side + '" open');
+          if (b.text !== expected) fail(id + ': the row says "' + b.text + '", not "' + expected + '"');
+          if ((reward !== null && !b.side.includes(reward)) || b.side !== a.side) fail(id + ': the reward reads "' + b.side + '" probably done, "' + a.side + '" open');
           if (b.height > b.lineHeight + 1) fail(id + ': ' + b.height + ' px high, one line is ' + b.lineHeight);
         }` },
     { name: '05-long-name', note: 'Cemetery of the Eternals: a long zone name, seven rows',
