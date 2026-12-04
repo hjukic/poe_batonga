@@ -109,12 +109,13 @@ button.line:disabled { cursor: default; }
 button.line:enabled:hover { background: rgb(239 235 255 / .06); }
 .step.done { color: #9a95a6; opacity: .65; }
 .step.done .text { color: inherit; text-decoration: line-through; text-decoration-thickness: 1px; }
-.step.done .boss, .step.done .npc, .step.done .reward, .step.done .side { color: inherit; }
-/* "Probably done" (a boss quiet for 30 s): ticked but not struck out, "done?" on the right until
-   a click confirms it. */
+.step.done .boss, .step.done .npc, .step.done .side { color: inherit; }
+.step.done:not(.likely) .reward { color: inherit; }
+/* "Probably done" (a boss quiet for 30 s): not struck out, its tick in the accent colour (not the
+   grey of a confirmed one), the reward kept and "done?" after it until a click confirms it. */
 .step.done.likely { color: #b9b3c8; opacity: .85; }
 .step.done.likely .text { text-decoration: none; }
-.step.likely .unsure { color: var(--accent); }
+.step.likely .mark, .step.likely .unsure { color: var(--accent); }
 /* An optional row says so, after its reward. */
 .step .opt { color: var(--muted); }
 

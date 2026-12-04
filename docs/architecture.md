@@ -91,6 +91,8 @@ Tests: `tracker.rs`, the Act 1 replays (S1–S8) and `no_log_event_ticks_two_ste
   (the Cemetery's Mausoleum after the Tomb keeps the arrow). Rows carried from an earlier visit
   (rules 5 and 6 above) come first in the list, so any app tick in the visit passes a carried
   click-only row.
+- **Probably done** (a boss quiet for 30 s, source "likely"): a tick in the accent colour,
+  not struck out, the reward kept and "done?" after it; a click confirms it.
 - **What takes a click** (`inputAreas`, sent as `set_input_rects`). Locked: the lock and the
   first line (marker, text, reward) of each row that is open, "probably done", or ticked by hand
   (`takesClickLocked`). Guide lines, rows the app ticked (a stray click would untick them for

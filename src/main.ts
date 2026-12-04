@@ -291,12 +291,11 @@ function stepRow(step: StepView) {
     if (part.style) span.className = part.style;
     text.append(span);
   }
-  if (likely) {
-    side.replaceChildren(tag('done?', 'unsure'));
-  } else if (step.optional) {
-    // Optional rows say so, after their reward.
+  // "Probably done" and optional rows say so after their reward.
+  const label = likely ? tag('done?', 'unsure') : step.optional ? tag('optional', 'opt') : null;
+  if (label) {
     if (side.childElementCount) side.append(' · ');
-    side.append(tag('optional', 'opt'));
+    side.append(label);
   }
   line.append(marker, text);
   if (side.textContent) line.append(side);
