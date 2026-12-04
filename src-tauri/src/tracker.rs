@@ -572,6 +572,9 @@ pub struct StepView {
     /// The row belongs to an earlier visit and is listed with the one on show because it is
     /// still to do (rules 5 and 6 of `Route::shown`). False for the visit's own rows.
     carried: bool,
+    /// The app ticked this row (not a click) since the player last entered the zone; a tick made
+    /// by the entry itself does not count (`Inner::ticked_here`).
+    ticked_here: bool,
 }
 
 #[derive(Clone, Serialize)]
@@ -764,7 +767,7 @@ pub struct TrackerView {
     /// The level of the area the player is in, from the log's zone-entry line, whether or not
     /// the area has a route (`zone` is None without one). None outside a zone.
     area_level: Option<u32>,
-    /// The area the player was in just before this one (`Trail`). None when unknown.
+    /// The area the player was in just before this one (`Session`). None when unknown.
     came_from: Option<String>,
     /// The character's level, from its last level-up line; None until one was seen.
     level: Option<u32>,
@@ -800,36 +803,55 @@ pub struct Inner {
     pub in_zone: bool,
     /// When `progress.json` was last written (`save`).
     pub saved_at: std::cell::Cell<Option<std::time::Instant>>,
-    /// Where the player came from: this session's zone entries.
-    pub trail: Trail,
+    /// What this session's zone entries tell (`Session`).
+    pub session: Session,
 }
 
-/// The areas entered this session, for where the player came from (`TrackerView::came_from`).
-/// Kept with the session, not in `progress.json`: like `in_zone`, it starts unknown when the
-/// app starts and again at each login, and it is not a character's (a character switch does
-/// not move it). An entry into the same area again (a new instance) keeps where it was entered
-/// from.
+/// What this session's zone entries tell: where the player came from and what the app ticked
+/// since the last entry. Kept with the session, not in `progress.json`: like `in_zone`, it starts
+/// unknown when the app starts and again at each login or game start.
 #[derive(Debug, Default, Clone, PartialEq)]
-pub struct Trail {
+pub struct Session {
+    /// The area entered last, and the one entered before it (`TrackerView::came_from`). An entry
+    /// into the same area again (a new instance) keeps where it was entered from. Not a
+    /// character's: a character switch does not move it.
     last: Option<String>,
     came_from: Option<String>,
+    /// The ticks as they stood just after the last zone entry (with the entry's own ticks), and
+    /// the character they are of (`Inner::ticked_here`).
+    entered: Option<(Option<String>, BTreeMap<String, Completion>)>,
 }
 
-impl Trail {
-    /// Follows one log line: a login or game start forgets the trail, a zone entry extends it.
-    fn read(&mut self, line: &str) {
+impl Inner {
+    /// Follows one log line, after its ticks are applied: a login or game start forgets the
+    /// session, a zone entry is noted (`entered_zone`).
+    pub fn follow_session(&mut self, line: &str) {
         if session_boundary(line) {
-            *self = Trail::default();
+            self.session = Session::default();
         }
         if let Some((_, LogEvent::ZoneEntered { area, .. })) = parse_line(line) {
-            self.enter(area);
+            self.entered_zone(area);
         }
     }
 
-    fn enter(&mut self, area: String) {
-        if self.last.as_deref() != Some(area.as_str()) {
-            self.came_from = self.last.replace(area);
+    /// The player is in `area`, just entered (its entry's ticks applied) or found there on start.
+    fn entered_zone(&mut self, area: String) {
+        let session = &mut self.session;
+        if session.last.as_deref() != Some(area.as_str()) {
+            session.came_from = session.last.replace(area);
         }
+        session.entered = Some((self.characters.active.clone(), self.progress.completed.clone()));
+    }
+
+    /// The app ticked this row (not a click) since the player last entered the zone: the walk
+    /// past it is proven here (`StepView::ticked_here`). A tick made by the entry itself does not
+    /// count (a detour that returns proves nothing about this zone), nor one made before the
+    /// app started in the zone. Another character's ticks are not compared: after a switch in
+    /// the zone, nothing until the next entry.
+    fn ticked_here(&self, id: &str) -> bool {
+        let Some((character, at_entry)) = &self.session.entered else { return false };
+        *character == self.characters.active
+            && self.progress.completed.get(id).is_some_and(|done| done.source != "manual" && at_entry.get(id) != Some(done))
     }
 }
 
@@ -1190,13 +1212,14 @@ impl Inner {
                     tracked: tracked(step),
                     visit,
                     carried,
+                    ticked_here: self.ticked_here(&step.id),
                 }
             })
             .collect();
         TrackerView {
             zone: route.map(|r| Zone { level: self.progress.area_level.unwrap_or(r.zone.level), ..r.zone.clone() }),
             area_level: self.in_zone.then_some(self.progress.area_level).flatten(),
-            came_from: self.in_zone.then(|| self.trail.came_from.clone()).flatten(),
+            came_from: self.in_zone.then(|| self.session.came_from.clone()).flatten(),
             level: self.characters.active.as_ref().and(self.progress.level),
             current_area: self.in_zone.then(|| self.progress.current_area.clone()).flatten(),
             in_zone: self.in_zone,
@@ -1285,7 +1308,7 @@ pub fn init(app: &AppHandle) -> Tracker {
         recent: Default::default(),
         fight: None,
         in_zone: false,
-        saved_at: Default::default(), trail: Default::default(),
+        saved_at: Default::default(), session: Default::default(),
     }))
 }
 
@@ -1464,10 +1487,7 @@ fn restore_live_context(app: &AppHandle, file: &mut File, pos: u64) -> std::io::
     }
     if new_session { inner.identity.invalidate(); }
     if let Some(event @ LogEvent::ZoneEntered { ref area, .. }) = zone.as_ref() {
-        let Inner { routes, progress, trail, .. } = &mut *inner;
-        // The zone the player is in now, for where the next one is entered from (a no-op
-        // when the lines just read already entered it).
-        trail.enter(area.clone());
+        let Inner { routes, progress, .. } = &mut *inner;
         // Restoring an already-read entry is not another visit. In particular,
         // do not satisfy a later town-return trigger merely by restarting the app.
         if progress.current_area.as_deref() != Some(area.as_str()) {
@@ -1475,6 +1495,9 @@ fn restore_live_context(app: &AppHandle, file: &mut File, pos: u64) -> std::io::
         } else if let LogEvent::ZoneEntered { level, .. } = event {
             progress.area_level = Some(*level);
         }
+        // The zone the player is in now: where the next one is entered from (kept when the
+        // lines just read entered it), and no tick of the lines read before counts as made here.
+        inner.entered_zone(area.clone());
         if crate::RADAR {
             crate::minimap::set_label_candidates(exit_names(area));
             app.state::<crate::layout::Recorder>().on_log(event, false);
@@ -1530,7 +1553,6 @@ fn process(app: &AppHandle, path: &str, bytes: &[u8], read_through: u64, live: b
         if live && is_death(line) {
             inner.fight = None;
         }
-        inner.trail.read(line);
         // Who is playing, from the log (the main source on every platform), and its level.
         changed |= note_character(&mut inner, line);
         if session_boundary(line) {
@@ -1579,6 +1601,8 @@ fn process(app: &AppHandle, path: &str, bytes: &[u8], read_through: u64, live: b
                 }
             }
         }
+        // After the line's ticks: an entry's own ticks are not made in the zone entered.
+        inner.follow_session(line);
     }
     inner.progress.log_path = Some(path.to_string());
     inner.progress.log_offset = Some(read_through);
@@ -1989,7 +2013,7 @@ mod tests {
             identity: Default::default(),
             log: LogStatus { connected: true, path: None, message: String::new() },
             save_path: None, skip_optional: false, recent: Default::default(), fight: None,
-            in_zone: false, saved_at: Default::default(), trail: Default::default(),
+            in_zone: false, saved_at: Default::default(), session: Default::default(),
         };
         // The hero did the detour last login.
         inner.characters.select(&mut inner.progress, "Hero", false).unwrap();
@@ -2312,6 +2336,54 @@ mod tests {
         shows(&mut inner, "G1_4", &GRELWOOD_FIRST, &GRELWOOD_FIRST_ALL);
     }
 
+    /// P1 (fix pass 2): which rows the app ticked since the player entered this zone. A detour
+    /// that returns ticks its row by the entry back: that proves nothing about this zone.
+    #[test]
+    fn ticked_here_is_what_the_app_ticked_since_the_entry() {
+        let here = |inner: &Inner| -> Vec<String> {
+            inner.view().steps.iter().filter(|s| s.ticked_here).map(|s| s.id.clone()).collect()
+        };
+        // The Grelwood, the Grim Tangle found first and back: its row ticked by the entry back,
+        // Una implied by it; neither made here.
+        let mut inner = playing();
+        play(&mut inner, &[enter("G1_2"), enter("G1_4"), enter("G1_6"), enter("G1_4")]);
+        assert_eq!(inner.progress.completed["grelwood-grim-tangle-wp"].source, "log");
+        assert_eq!(inner.progress.completed["grelwood-talk-una"].source, "implied");
+        assert!(here(&inner).is_empty(), "{:?}", here(&inner));
+        // The Riverbank: the Miller's kill line is made here, and the talk it implies too.
+        let mut inner = playing();
+        play(&mut inner, &[enter("G1_1"), npc("Mortimer", "Well done! Please come inside.")]);
+        assert_eq!(inner.progress.completed["talk-wounded-man"].source, "implied");
+        assert_eq!(here(&inner), ["talk-wounded-man", "kill-bloated-miller"]);
+        // An app start in the zone (`restore_live_context`): the ticks of the lines read before
+        // are not made here.
+        let mut restarted = playing();
+        play(&mut restarted, &[enter("G1_1"), npc("Mortimer", "Well done! Please come inside.")]);
+        restarted.entered_zone("G1_1".into());
+        assert!(here(&restarted).is_empty());
+        // Unticked by a click: out; ticked by a click: not the app's.
+        toggle(&inner.routes.clone(), &mut inner.progress, "kill-bloated-miller").unwrap();
+        assert_eq!(here(&inner), ["talk-wounded-man"]);
+        toggle(&inner.routes.clone(), &mut inner.progress, "kill-bloated-miller").unwrap();
+        assert_eq!(here(&inner), ["talk-wounded-man"]);
+        // Leaving and entering again: nothing.
+        play(&mut inner, &[enter("G1_town"), enter("G1_1")]);
+        assert!(here(&inner).is_empty(), "{:?}", here(&inner));
+        // A login: nothing.
+        play(&mut inner, &[npc("Mortimer", "Well done! Please come inside.")]);
+        play(&mut inner, &[line("INFO", "Async connecting to mil.login.pathofexile2.com:21270")]);
+        assert!(here(&inner).is_empty());
+        // A boss gone "probably done" here.
+        let mut inner = playing();
+        play(&mut inner, &[enter("G1_2")]);
+        let Inner { routes, progress, fight, .. } = &mut inner;
+        hear_boss(routes, progress, fight, false, "Beira of the Rotten Pack", "Cold...");
+        inner.fight.as_mut().unwrap().last_line = std::time::Instant::now() - FIGHT_QUIET - Duration::from_secs(1);
+        assert!(inner.settle_fight());
+        assert_eq!(inner.progress.completed["kill-beira"].source, LIKELY);
+        assert_eq!(here(&inner), ["kill-beira"]);
+    }
+
     /// R2 (fix pass 1): the page learns which rows are carried from another visit (rules 5 and
     /// 6), so a later tick does not grey them as walked past.
     #[test]
@@ -2566,7 +2638,7 @@ mod tests {
             recent: Default::default(),
             fight: None,
             in_zone: true,
-            saved_at: Default::default(), trail: Default::default(),
+            saved_at: Default::default(), session: Default::default(),
         };
         let miller = ["The Bloated Miller".to_string()];
         assert!(!inner.tick_dead_bosses(&miller), "no zone yet");
@@ -2676,7 +2748,7 @@ mod tests {
             recent: Default::default(),
             fight: None,
             in_zone: true,
-            saved_at: Default::default(), trail: Default::default(),
+            saved_at: Default::default(), session: Default::default(),
         };
         let fight = |ago: Duration| Some(Fight { step: "kill-bloated-miller".into(), last_line: std::time::Instant::now() - ago, earlier: Vec::new() });
         assert!(!inner.settle_fight(), "no fight");
@@ -2755,7 +2827,7 @@ mod tests {
             identity: Default::default(),
             log: LogStatus { connected: true, path: None, message: String::new() },
             save_path: None, skip_optional: false, recent: Default::default(), fight: None,
-            in_zone: false, saved_at: Default::default(), trail: Default::default(),
+            in_zone: false, saved_at: Default::default(), session: Default::default(),
         };
         inner.progress.current_area = Some("G1_1".into());
         inner.progress.shown_zone = Some("G1_1".into());
@@ -2874,7 +2946,7 @@ mod tests {
             identity: Default::default(),
             log: LogStatus { connected: true, path: None, message: String::new() },
             save_path: None, skip_optional: false, recent: Default::default(), fight: None,
-            in_zone: true, saved_at: Default::default(), trail: Default::default(),
+            in_zone: true, saved_at: Default::default(), session: Default::default(),
         };
         inner.characters.select(&mut inner.progress, "Hero", false).unwrap();
         inner
@@ -2891,10 +2963,10 @@ mod tests {
     /// Log lines as `process` applies them.
     fn play(inner: &mut Inner, lines: &[String]) {
         for l in lines {
-            inner.trail.read(l);
             if let Some((ts, event)) = parse_line(l) {
                 apply(&inner.routes, &mut inner.progress, &ts, &event);
             }
+            inner.follow_session(l);
         }
     }
 

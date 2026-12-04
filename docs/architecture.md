@@ -155,13 +155,20 @@ screen ──> minimap / bigmap ──> recorder ──> navigator ──> layou
 - `TrackerView.areaLevel`: the level of the area the player is in, from the log's zone-entry
   line, in every zone, one without a route too (`zone` is null there). Null outside a zone.
 - `TrackerView.cameFrom`: the area the player was in just before this one, from this
-  session's zone entries (`Trail`); the schematic draws that entrance. Null when unknown: the
+  session's zone entries (`Session`); the schematic draws that entrance. Null when unknown: the
   first zone after the app starts or after a login. Kept with the session, not in
   `progress.json`; a new instance of the same area keeps where it was entered from.
 - `StepView.carried`: the row belongs to an earlier visit and is listed with the one on show
   because it is still to do ("Visits", rules 5 and 6: Areagne with the seals, Crowbell back
   in the Hunting Grounds). False for the visit's own rows, also when the player is back in a
   visit left unfinished.
+- `StepView.tickedHere`: the app ticked the row (log, screen, implied, likely or map; not a
+  click) since the player last entered the zone; the page greys the click-only rows before it
+  as walked past. A tick made by the entry itself does not count (the rows of the zone just
+  left, what the entry implies: the Grim Tangle's waypoint row back in the Grelwood proves
+  nothing there). Kept with the session (`Session`, the ticks as they stood at the entry):
+  empty after an app start in a zone, a login, or a character switch in the zone; a row
+  unticked is out.
 - `Status.watchesGame`: the app can tell whether the game is on screen (Hyprland answers,
   decided once at start). False elsewhere: "Hide when game is off screen" can do nothing there.
 

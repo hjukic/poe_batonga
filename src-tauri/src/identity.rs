@@ -398,7 +398,7 @@ mod tests {
             identity: Default::default(), log: crate::tracker::LogStatus {
                 connected: false, path: None, message: String::new(),
             }, save_path: None, skip_optional: false, recent: Default::default(),
-            fight: None, in_zone: false, saved_at: Default::default(), trail: Default::default(),
+            fight: None, in_zone: false, saved_at: Default::default(), session: Default::default(),
         }
     }
 
