@@ -1,5 +1,13 @@
 # Where we stopped — 2026-11-13
 
+> **v0.1.125 (2026-12-04): Angormus's Acts 2–4 in the guide.** 100 lines from the
+> same video (`data/guides/act2.json` to `act4.json`: ways, boss lines, tips, levels 27, 32
+> and 39); the rows he skips are optional now (Act 2: the Vastiri Hooded One, the first
+> Halani Gates trip and Asala's talks about it; Act 4: the Hooded One after each weapon
+> piece). What was taken and what not: `docs/act1-zone-tips.md`, "Acts 2–4 from Angormus".
+> **Test:** an Act 2 run from the Vastiri Outskirts; the Ardura Caravan's first visit
+> should leave to Mawdun Quarry. All of it is 0.5.5: check it in 1.0.
+
 > **v0.1.124 (2026-12-04): Angormus's Act 1 in the guide.** The speedrunner's campaign
 > video (YouTube `tm2qTidRc2E`, 0.5.5) added nine lines and confirmed many others; the row
 > "Talk to Una" at the Tree of Souls is gone (talk to her in town). What was taken and what

@@ -1,0 +1,299 @@
+{
+ "act": 2,
+ "about": "How to cross each Act 2 zone: a short line under each checklist row (by step id) and a line or two for the whole zone, as in act1.json. From Angormus's campaign guide (0.5.5); to be checked against 1.0. Evidence in docs/act1-zone-tips.md, \"Acts 2-4 from Angormus\".",
+ "sources": {
+  "angormus": "Angormus (speedrunner), \"A TOP SPEEDRUNNER Explains Path of Exile 2 | Complete Campaign Guide\", YouTube tm2qTidRc2E, 2026-12-01 (0.5.5, Acts 1-4): zone by zone, read from its auto-captions."
+ },
+ "zones": {
+  "G2_1": {
+   "hints": {
+    "kill-rathbreaker": {
+     "text": "Head the way the thrown spheres came from.",
+     "src": [
+      "angormus"
+     ]
+    }
+   },
+   "general": [
+    {
+     "text": "Raider camp chest: a level two support gem.",
+     "kind": "tip",
+     "until": "enter-ardura-caravan",
+     "src": [
+      "angormus"
+     ]
+    }
+   ]
+  },
+  "G2_town": {
+   "hints": {
+    "travel-mastodon-badlands": {
+     "text": "Before Keth: then Kabala gives a better gem.",
+     "kind": "tip",
+     "src": [
+      "angormus"
+     ]
+    },
+    "travel-dreadnought": {
+     "text": "Level 27 first.",
+     "kind": "level",
+     "below": 27,
+     "src": [
+      "angormus"
+     ]
+    }
+   },
+   "general": [
+    {
+     "text": "Talks: press Esc, or click and roll away.",
+     "kind": "tip",
+     "until": "travel-mawdun-quarry",
+     "src": [
+      "angormus"
+     ]
+    }
+   ]
+  },
+  "G2_10_1": {
+   "hints": {
+    "faridun-war-cache": {
+     "text": "Hug the wall: it is in an open area.",
+     "src": [
+      "angormus"
+     ]
+    }
+   }
+  },
+  "G2_10_2": {
+   "hints": {
+    "kill-rudja": {
+     "text": "Stay out of her flamethrower.",
+     "kind": "boss",
+     "src": [
+      "angormus"
+     ]
+    }
+   },
+   "general": [
+    {
+     "text": "Skip the lift: respawn at the checkpoint.",
+     "kind": "tip",
+     "until": "kill-rudja",
+     "src": [
+      "angormus"
+     ]
+    }
+   ]
+  },
+  "G2_2": {
+   "hints": {
+    "enter-halani-gates": {
+     "text": "Stairs: always up, toward the exit.",
+     "src": [
+      "angormus"
+     ]
+    }
+   }
+  },
+  "G2_3": {
+   "hints": {
+    "kill-jamanra-halani": {
+     "text": "Roll out of his big lightning slam.",
+     "kind": "boss",
+     "src": [
+      "angormus"
+     ]
+    }
+   },
+   "general": [
+    {
+     "text": "Impaled corpses drop weapons: click them.",
+     "kind": "tip",
+     "until": "kill-jamanra-halani",
+     "src": [
+      "angormus"
+     ]
+    }
+   ]
+  },
+  "G2_13": {
+   "hints": {},
+   "general": [
+    {
+     "text": "Click blue chests: they often hold relics.",
+     "kind": "tip",
+     "after": "trial-waypoint",
+     "src": [
+      "angormus"
+     ]
+    }
+   ]
+  },
+  "G2_5_1": {
+   "hints": {},
+   "general": [
+    {
+     "text": "Hug the outside wall: you pass everything.",
+     "src": [
+      "angormus"
+     ]
+    }
+   ]
+  },
+  "G2_5_2": {
+   "hints": {
+    "kill-iktab-ekbab": [
+     {
+      "text": "Green fires light up as you pass: right path.",
+      "src": [
+       "angormus"
+      ]
+     },
+     {
+      "text": "Kill one of the pair first.",
+      "kind": "boss",
+      "src": [
+       "angormus"
+      ]
+     }
+    ]
+   }
+  },
+  "G2_4_1": {
+   "hints": {
+    "kill-kabala": [
+     {
+      "text": "Snakes mean you are on her way.",
+      "src": [
+       "angormus"
+      ]
+     },
+     {
+      "text": "Along a wall, rarely in the middle.",
+      "src": [
+       "angormus"
+      ]
+     }
+    ]
+   }
+  },
+  "G2_4_2": {
+   "hints": {
+    "enter-buried-shrines": {
+     "text": "Second half: hug the far wall to the exit.",
+     "src": [
+      "angormus"
+     ]
+    }
+   }
+  },
+  "G2_4_3": {
+   "hints": {
+    "choose-offering": {
+     "text": "Take the resistance you lack.",
+     "kind": "tip",
+     "src": [
+      "angormus"
+     ]
+    },
+    "ignite-water-goddess": {
+     "text": "Press Esc twice to skip her talk.",
+     "kind": "tip",
+     "src": [
+      "angormus"
+     ]
+    }
+   },
+   "general": [
+    {
+     "text": "Hug the outside wall: you pass everything.",
+     "src": [
+      "angormus"
+     ]
+    }
+   ]
+  },
+  "G2_6": {
+   "hints": {
+    "relic-altar": {
+     "text": "Take charges gained over duration.",
+     "kind": "tip",
+     "src": [
+      "angormus"
+     ]
+    }
+   }
+  },
+  "G2_7": {
+   "hints": {
+    "kill-zalmarath": {
+     "text": "Cross the middle bridge; stairs lead to him.",
+     "src": [
+      "angormus"
+     ]
+    }
+   }
+  },
+  "G2_8": {
+   "hints": {
+    "fallen-dekhara": {
+     "text": "Follow the lanterns along the road.",
+     "src": [
+      "angormus"
+     ]
+    },
+    "kill-vultures": [
+     {
+      "text": "Look for green, rotten ground.",
+      "src": [
+       "angormus"
+      ]
+     },
+     {
+      "text": "Hug the edge: pull them one at a time.",
+      "kind": "boss",
+      "src": [
+       "angormus"
+      ]
+     }
+    ],
+    "the-unremembered": {
+     "text": "Hug the walls near the start.",
+     "src": [
+      "angormus"
+     ]
+    }
+   }
+  },
+  "G2_9_2": {
+   "hints": {
+    "kill-tor-gul": [
+     {
+      "text": "At the far end: hug the wall.",
+      "src": [
+       "angormus"
+      ]
+     },
+     {
+      "text": "Never stand in his flame breath.",
+      "kind": "boss",
+      "src": [
+       "angormus"
+      ]
+     }
+    ]
+   }
+  },
+  "G2_12": {
+   "hints": {
+    "dreadnought-portal-town": {
+     "text": "Or log out and back in: you land in town.",
+     "kind": "tip",
+     "src": [
+      "angormus"
+     ]
+    }
+   }
+  }
+ }
+}

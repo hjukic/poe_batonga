@@ -1,8 +1,12 @@
-// Zone guides: how to cross each zone (Act 1 for now): lines under the checklist rows and for
-// the whole zone (data/guides/act1.json, kinds and conditions in hints.ts), and a schematic of
-// the zone's usual shape drawn from where you come in (data/guides/act1-drawings.json).
-// Community patterns checked against the game's layout graphs; see docs/act1-zone-tips.md.
+// Zone guides: how to cross each zone: lines under the checklist rows and for the whole zone
+// (data/guides/act1.json to act4.json, kinds and conditions in hints.ts), and, for Act 1, a
+// schematic of the zone's usual shape drawn from where you come in
+// (data/guides/act1-drawings.json). Community patterns checked against the game's layout
+// graphs; see docs/act1-zone-tips.md.
 import act1 from '../data/guides/act1.json';
+import act2 from '../data/guides/act2.json';
+import act3 from '../data/guides/act3.json';
+import act4 from '../data/guides/act4.json';
 import act1Drawings from '../data/guides/act1-drawings.json';
 import { type Drawing } from './guide-svg';
 import { type Hint } from './hints';
@@ -12,7 +16,7 @@ interface Guide { hints?: Record<string, Hint | Hint[]>; general?: Hint[] }
 interface GuideFile { zones: Record<string, Guide>; sources: Record<string, string> }
 interface DrawingFile { zones: Record<string, Drawing> }
 
-const files: GuideFile[] = [act1 as unknown as GuideFile];
+const files: GuideFile[] = [act1, act2, act3, act4] as unknown as GuideFile[];
 const drawings: DrawingFile[] = [act1Drawings as unknown as DrawingFile];
 /** The browser preview's own sample lines (`previewGuide`), laid over the files'. */
 const overrides: Record<string, Guide> = {};

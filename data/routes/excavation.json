@@ -23,6 +23,7 @@
     {
       "id": "excavation-hooded-one",
       "kind": "objective",
+      "optional": true,
       "screen": [{ "quest": "FindTheSpearPieces", "from": "Speak to Rhodri to sail to Ngakanu" }],
       "parts": [{ "text": "Talk to " }, { "text": "The Hooded One", "style": "npc" }]
     },

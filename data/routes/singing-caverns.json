@@ -31,6 +31,7 @@
     {
       "id": "caverns-hooded-one",
       "kind": "objective",
+      "optional": true,
       "screen": [{ "quest": "FindTheSpearPieces", "from": "Explore the Islands in search of other Weapon Pieces" }],
       "parts": [{ "text": "Talk to " }, { "text": "The Hooded One", "style": "npc" }]
     },

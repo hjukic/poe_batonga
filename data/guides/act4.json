@@ -1,0 +1,342 @@
+{
+ "act": 4,
+ "about": "How to cross each Act 4 zone: a short line under each checklist row (by step id) and a line or two for the whole zone, as in act1.json. From Angormus's campaign guide (0.5.5); he expects 1.0 to move Act 4's rewards between islands, so check every line against 1.0. Evidence in docs/act1-zone-tips.md, \"Acts 2-4 from Angormus\".",
+ "sources": {
+  "angormus": "Angormus (speedrunner), \"A TOP SPEEDRUNNER Explains Path of Exile 2 | Complete Campaign Guide\", YouTube tm2qTidRc2E, 2026-12-01 (0.5.5, Acts 1-4): zone by zone, read from its auto-captions."
+ },
+ "zones": {
+  "G4_town": {
+   "hints": {
+    "sail-arastas": {
+     "text": "First talk to the Hooded One in town.",
+     "kind": "tip",
+     "src": [
+      "angormus"
+     ]
+    }
+   },
+   "general": [
+    {
+     "text": "Arastas and Ngakanu vendors sell only rares.",
+     "kind": "tip",
+     "until": "sail-whakapanu",
+     "src": [
+      "angormus"
+     ]
+    }
+   ]
+  },
+  "G4_2_1": {
+   "hints": {
+    "enter-journeys-end": {
+     "text": "Hug the coastline to the exit.",
+     "src": [
+      "angormus"
+     ]
+    }
+   }
+  },
+  "G4_2_2": {
+   "hints": {
+    "kill-captain-hartlin": {
+     "text": "Hug the edge of the zone to reach him.",
+     "src": [
+      "angormus"
+     ]
+    }
+   },
+   "general": [
+    {
+     "text": "Stay off the boat that explodes: it can kill.",
+     "kind": "tip",
+     "src": [
+      "angormus"
+     ]
+    }
+   ]
+  },
+  "G4_5_1": {
+   "hints": {
+    "chapel-key": [
+     {
+      "text": "Only necromancers drop it.",
+      "src": [
+       "angormus"
+      ]
+     },
+     {
+      "text": "Leaving or respawning loses the key.",
+      "kind": "tip",
+      "src": [
+       "angormus"
+      ]
+     }
+    ],
+    "kill-forael": [
+     {
+      "text": "Hug the outside wall to the chapel door.",
+      "src": [
+       "angormus"
+      ]
+     },
+     {
+      "text": "Pick life recovery from flasks.",
+      "kind": "tip",
+      "src": [
+       "angormus"
+      ]
+     }
+    ]
+   }
+  },
+  "G4_5_2": {
+   "hints": {
+    "kill-the-prisoner": [
+     {
+      "text": "Hug the outside wall.",
+      "src": [
+       "angormus"
+      ]
+     },
+     {
+      "text": "Use the ballista fast, or his life comes back.",
+      "kind": "boss",
+      "src": [
+       "angormus"
+      ]
+     }
+    ]
+   },
+   "general": [
+    {
+     "text": "Levers: click, then roll away at once.",
+     "kind": "tip",
+     "until": "kill-the-prisoner",
+     "src": [
+      "angormus"
+     ]
+    }
+   ]
+  },
+  "G4_7": {
+   "hints": {
+    "corpse-nest": {
+     "text": "A checkpoint in a cave marks the map piece.",
+     "src": [
+      "angormus"
+     ]
+    },
+    "kill-scourge-of-the-skies": [
+     {
+      "text": "Follow the zone's spiral to him.",
+      "src": [
+       "angormus"
+      ]
+     },
+     {
+      "text": "Keep moving behind him: dodge his slam.",
+      "kind": "boss",
+      "src": [
+       "angormus"
+      ]
+     }
+    ]
+   }
+  },
+  "G4_1_1": {
+   "hints": {
+    "flayed-sailor": {
+     "text": "In the first part of the zone.",
+     "src": [
+      "angormus"
+     ]
+    }
+   },
+   "general": [
+    {
+     "text": "Hug the wall: you pass every event.",
+     "src": [
+      "angormus"
+     ]
+    },
+    {
+     "text": "Click the spire by a checkpoint: speed buff.",
+     "kind": "tip",
+     "src": [
+      "angormus"
+     ]
+    }
+   ]
+  },
+  "G4_1_2": {
+   "hints": {
+    "kill-magma-twins": {
+     "text": "Fire golem last: ruby; lightning last: topaz.",
+     "kind": "tip",
+     "src": [
+      "angormus"
+     ]
+    },
+    "kill-krutog": {
+     "text": "Follow the lava's flow.",
+     "src": [
+      "angormus"
+     ]
+    }
+   }
+  },
+  "G4_3_1": {
+   "hints": {
+    "kill-great-white-one": {
+     "text": "Walk up to the water's edge to call it.",
+     "src": [
+      "angormus"
+     ]
+    },
+    "kill-clawcrunch": {
+     "text": "One chance: dying or respawning loses him.",
+     "kind": "tip",
+     "src": [
+      "angormus"
+     ]
+    },
+    "enter-singing-caverns": {
+     "text": "Coral along the path leads to the caverns.",
+     "src": [
+      "angormus"
+     ]
+    }
+   }
+  },
+  "G4_3_2": {
+   "hints": {
+    "beckoning-clam": {
+     "text": "Hug the outside wall.",
+     "src": [
+      "angormus"
+     ]
+    },
+    "kill-diamora": {
+     "text": "Follow her singing: louder is closer.",
+     "src": [
+      "angormus"
+     ]
+    },
+    "caverns-portal-town": {
+     "text": "Talk to Matiki first, or he stays behind.",
+     "kind": "tip",
+     "src": [
+      "angormus"
+     ]
+    }
+   }
+  },
+  "G4_4_1": {
+   "hints": {
+    "three-tests": {
+     "text": "Hug the inside wall: a four-leaf clover.",
+     "src": [
+      "angormus"
+     ]
+    },
+    "silent-hall": {
+     "text": "After the third test: hug the outer wall.",
+     "src": [
+      "angormus"
+     ]
+    }
+   }
+  },
+  "G4_4_2": {
+   "hints": {
+    "trial-of-ngakanu": {
+     "text": "Hug the outside wall: all three trials.",
+     "src": [
+      "angormus"
+     ]
+    },
+    "kill-yama": {
+     "text": "After the third trial: hug the inner wall.",
+     "src": [
+      "angormus"
+     ]
+    }
+   }
+  },
+  "G4_4_3": {
+   "hints": {
+    "navali-hinekora": {
+     "text": "Right-click the tattoos in your bag.",
+     "kind": "tip",
+     "src": [
+      "angormus"
+     ]
+    }
+   }
+  },
+  "G4_8b": {
+   "hints": {
+    "arastas-bells": {
+     "text": "Cliff edge: exalts; deep inside: regals.",
+     "src": [
+      "angormus"
+     ]
+    },
+    "kill-torvian": [
+     {
+      "text": "Hug the outside wall to him.",
+      "src": [
+       "angormus"
+      ]
+     },
+     {
+      "text": "Make his rocks hit the casters: buffs gone.",
+      "kind": "boss",
+      "src": [
+       "angormus"
+      ]
+     }
+    ]
+   },
+   "general": [
+    {
+     "text": "Clear the church pack before any respawn.",
+     "kind": "tip",
+     "until": "kill-torvian",
+     "src": [
+      "angormus"
+     ]
+    }
+   ]
+  },
+  "G4_11_1b": {
+   "hints": {
+    "enter-heart-of-the-tribe": {
+     "text": "Hug the outside wall.",
+     "src": [
+      "angormus"
+     ]
+    }
+   }
+  },
+  "G4_11_2": {
+   "hints": {
+    "kill-tavakai": [
+     {
+      "text": "A checkpoint mid-zone means wrong way.",
+      "src": [
+       "angormus"
+      ]
+     },
+     {
+      "text": "Stay on top of him; dodge phase two's shots.",
+      "kind": "boss",
+      "src": [
+       "angormus"
+      ]
+     }
+    ]
+   }
+  }
+ }
+}

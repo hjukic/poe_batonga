@@ -7,6 +7,7 @@
     {
       "id": "vastiri-hooded-one",
       "kind": "objective",
+      "optional": true,
       "screen": [{ "quest": "CaravanRescue", "past": "Speak to the Hooded One" }],
       "parts": [{ "text": "Talk to " }, { "text": "The Hooded One", "style": "npc" }]
     },

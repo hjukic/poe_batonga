@@ -1,0 +1,294 @@
+{
+ "act": 3,
+ "about": "How to cross each Act 3 zone: a short line under each checklist row (by step id) and a line or two for the whole zone, as in act1.json. From Angormus's campaign guide (0.5.5); to be checked against 1.0. Evidence in docs/act1-zone-tips.md, \"Acts 2-4 from Angormus\".",
+ "sources": {
+  "angormus": "Angormus (speedrunner), \"A TOP SPEEDRUNNER Explains Path of Exile 2 | Complete Campaign Guide\", YouTube tm2qTidRc2E, 2026-12-01 (0.5.5, Acts 1-4): zone by zone, read from its auto-captions."
+ },
+ "zones": {
+  "G3_1": {
+   "hints": {
+    "kill-rootdredge": {
+     "text": "Through the middle of the zone.",
+     "src": [
+      "angormus"
+     ]
+    },
+    "orok-campsite-basket": {
+     "text": "At the very edge; kill both rares first.",
+     "src": [
+      "angormus"
+     ]
+    },
+    "enter-ziggurat-encampment": {
+     "text": "Along the edge, often over a bridge.",
+     "src": [
+      "angormus"
+     ]
+    }
+   }
+  },
+  "G3_town": {
+   "hints": {
+    "ziggurat-oswald": {
+     "text": "Log out and in: he walks over meanwhile.",
+     "kind": "tip",
+     "src": [
+      "angormus"
+     ]
+    },
+    "spear-to-servi": {
+     "text": "No thawing charm yet? Take that one.",
+     "kind": "tip",
+     "src": [
+      "angormus"
+     ]
+    },
+    "ziggurat-alva-idol": {
+     "text": "Waypoint to the Drowned City: no stairs.",
+     "kind": "tip",
+     "src": [
+      "angormus"
+     ]
+    }
+   }
+  },
+  "G3_3": {
+   "hints": {
+    "kill-silverfist": [
+     {
+      "text": "In the middle of the zone.",
+      "src": [
+       "angormus"
+      ]
+     },
+     {
+      "text": "Cornered? Respawn at checkpoint to reset him.",
+      "kind": "boss",
+      "src": [
+       "angormus"
+      ]
+     }
+    ],
+    "troubled-camp-gwendolyn": {
+     "text": "Save the camp: they point the way.",
+     "kind": "tip",
+     "src": [
+      "angormus"
+     ]
+    },
+    "jungle-ruins-waypoint": {
+     "text": "Straight out from the start.",
+     "src": [
+      "angormus"
+     ]
+    },
+    "enter-venom-crypts": {
+     "text": "Follow the snakes on the ground.",
+     "src": [
+      "angormus"
+     ]
+    }
+   }
+  },
+  "G3_2_1": {
+   "hints": {
+    "troubled-camp-sebastian": {
+     "text": "Save the camp: they point the way.",
+     "kind": "tip",
+     "src": [
+      "angormus"
+     ]
+    },
+    "enter-chimeral-wetlands": {
+     "text": "Hug a wall; where sand turns to jungle.",
+     "src": [
+      "angormus"
+     ]
+    }
+   }
+  },
+  "G3_5": {
+   "hints": {
+    "kill-xyclucian": {
+     "text": "On a pillar? Hit the pillar to drop him.",
+     "kind": "boss",
+     "src": [
+      "angormus"
+     ]
+    }
+   },
+   "general": [
+    {
+     "text": "Hug a wall: you pass every encounter.",
+     "src": [
+      "angormus"
+     ]
+    }
+   ]
+  },
+  "G3_10_Airlock": {
+   "hints": {
+    "enter-trial-of-chaos": {
+     "text": "Level 32 first.",
+     "kind": "level",
+     "below": 32,
+     "src": [
+      "angormus"
+     ]
+    }
+   }
+  },
+  "G3_10": {
+   "hints": {},
+   "general": [
+    {
+     "text": "Last monsters? Look at the minimap.",
+     "kind": "tip",
+     "src": [
+      "angormus"
+     ]
+    }
+   ]
+  },
+  "G3_6_1": {
+   "hints": {
+    "small-soul-cores": {
+     "text": "Respawn, death or leaving drops the cores.",
+     "kind": "tip",
+     "src": [
+      "angormus"
+     ]
+    },
+    "kill-blackjaw": {
+     "text": "Often near the end, by the exit.",
+     "src": [
+      "angormus"
+     ]
+    }
+   }
+  },
+  "G3_6_2": {
+   "hints": {
+    "medium-soul-cores": [
+     {
+      "text": "Around the outside: the layout is fixed.",
+      "src": [
+       "angormus"
+      ]
+     },
+     {
+      "text": "No core? Respawn at checkpoint: they move.",
+      "kind": "tip",
+      "src": [
+       "angormus"
+      ]
+     }
+    ]
+   }
+  },
+  "G3_8": {
+   "hints": {
+    "molten-vault-wp": {
+     "text": "Bottom path, straight out; up when forced.",
+     "src": [
+      "angormus"
+     ]
+    }
+   }
+  },
+  "G3_9": {
+   "hints": {
+    "kill-mektul": [
+     {
+      "text": "Frost cores get you past the lava.",
+      "src": [
+       "angormus"
+      ]
+     },
+     {
+      "text": "Keep out of the molten gold; kite him off it.",
+      "kind": "boss",
+      "src": [
+       "angormus"
+      ]
+     }
+    ]
+   }
+  },
+  "G3_11": {
+   "hints": {
+    "kill-queen-of-filth": {
+     "text": "Stay close: far away she rolls at you again.",
+     "kind": "boss",
+     "src": [
+      "angormus"
+     ]
+    }
+   }
+  },
+  "G3_12": {
+   "hints": {
+    "kill-ketzuli": {
+     "text": "Never tank the end of his channel.",
+     "kind": "boss",
+     "src": [
+      "angormus"
+     ]
+    },
+    "kopec-alva": {
+     "text": "Portal out once she starts: skip the lore.",
+     "kind": "tip",
+     "src": [
+      "angormus"
+     ]
+    }
+   }
+  },
+  "G3_14": {
+   "hints": {
+    "utzaal-side-doors": {
+     "text": "Sell all four idols together: lots of gold.",
+     "kind": "tip",
+     "src": [
+      "angormus"
+     ]
+    },
+    "kill-viper-napuatzi": {
+     "text": "Cross water whenever you can.",
+     "src": [
+      "angormus"
+     ]
+    },
+    "enter-aggorat": {
+     "text": "Level 39 first.",
+     "kind": "level",
+     "below": 39,
+     "src": [
+      "angormus"
+     ]
+    }
+   }
+  },
+  "G3_16": {
+   "hints": {
+    "enter-black-chambers": {
+     "text": "After the altar: checkpoint back to the exit.",
+     "kind": "tip",
+     "src": [
+      "angormus"
+     ]
+    }
+   }
+  },
+  "G3_17": {
+   "hints": {
+    "kill-doryani": {
+     "text": "Two crossings, then to the middle.",
+     "src": [
+      "angormus"
+     ]
+    }
+   }
+  }
+ }
+}

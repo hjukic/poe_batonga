@@ -90,6 +90,31 @@ test('the guide text keeps the mechanical text rules', () => {
   assert.deepEqual(textProblems(guide), []);
 });
 
+// Acts 2-4 (data/guides/act2.json to act4.json, from Angormus): the same rules as Act 1, and
+// their level targets (docs/act1-zone-tips.md, "Acts 2-4 from Angormus").
+const later = await Promise.all([2, 3, 4].map(async (n) => JSON.parse(await readFile(new URL(`data/guides/act${n}.json`, root), 'utf8'))));
+const LATER_LEVELS = [
+  ['G2_town', 'travel-dreadnought', 27],
+  ['G3_10_Airlock', 'enter-trial-of-chaos', 32],
+  ['G3_14', 'enter-aggorat', 39],
+];
+
+test('the Acts 2-4 guide files keep the same rules', () => {
+  for (const file of later) {
+    assert.deepEqual(textProblems(file), [], `act ${file.act}`);
+    assert.deepEqual(idProblems(file, routes), [], `act ${file.act}`);
+  }
+  for (const file of [guide, ...later]) {
+    for (const zone of Object.keys(file.zones)) assert.ok(zone.startsWith(`G${file.act}_`), `${zone} is not in act ${file.act}`);
+  }
+  const levels = later.flatMap((file) => hintsOf(file).filter(([, , h]) => h.kind === 'level').map(([zone, step, h]) => [zone, step, h.below]));
+  assert.deepEqual(levels, LATER_LEVELS, 'no level line without a source target');
+  for (const [zone, step] of LATER_LEVELS) {
+    const file = later.find((f) => f.zones[zone]);
+    assert.equal([file.zones[zone].hints[step]].flat()[0].kind, 'level', `${zone}/${step}: the level line comes first`);
+  }
+});
+
 test('every hint key and every after/until is a step id of its zone', () => {
   // Fails on a branch whose route files predate contract 3's new ids; green on the candidate.
   assert.deepEqual(idProblems(guide, routes), []);

@@ -10,7 +10,8 @@ guide's idea: one general pattern per zone, not one picture per layout; the game
 zones, the pattern stays. The Act 1 routes' own direction notes were folded into the hints
 (owner, 2026-11-13: "if i have those 1.2.3 comments why do i need the blue ones under kill
 beira"). This file keeps what it all rests on. Started 2026-11-13, after the radar and
-layout recognition were parked; Act 1 only for now.
+layout recognition were parked; Act 1 first. Acts 2–4 have lines but no schematics
+(`data/guides/act2.json` to `act4.json`, from Angormus only: "Acts 2–4 from Angormus" below).
 
 ## How hints are written (owner, 2026-11-13)
 
@@ -69,7 +70,7 @@ Freythorn, 13 before Ogham Manor, 14 before Geonor; 10 is the town's weapon base
 | Key | Source | Date / version |
 |---|---|---|
 | gtd | GuyThatDies, *I Spent One Month Making This Campaign Guide* (YouTube `UdIsZHbhXOY`): the fastest route, zone by zone; level targets, the Miller's corner, the Red Vale's weapon racks, the ring left, per-trip errands. Read through the council's benchmark summary. | 2026-04-23, 0.5 |
-| angormus | Angormus (speedrunner), *A TOP SPEEDRUNNER Explains Path of Exile 2 \| Complete Campaign Guide* (YouTube `tm2qTidRc2E`, 3:44 h, Acts 1–4, played as a Warrior). Act 1 read in full from its auto-captions (2026-12-04); see "From Angormus" below. | 2026-12-01, 0.5.5 |
+| angormus | Angormus (speedrunner), *A TOP SPEEDRUNNER Explains Path of Exile 2 \| Complete Campaign Guide* (YouTube `tm2qTidRc2E`, 3:44 h, Acts 1–4, played as a Warrior). Act 1 read in full from its auto-captions (2026-12-04), then Acts 2–4 the same day; see "From Angormus" and "Acts 2–4 from Angormus" below. | 2026-12-01, 0.5.5 |
 | maxroll-ls | ZiggyD, *The Comprehensive League Start Leveling Guide* (Maxroll): gear and flask checkpoints by level (medium flasks from Areagne's cauldron, greater at 10 from Una, a cold-resistance ring for the Count). | 0.5.5, updated 2026-09-08 |
 | maxroll-secrets | ZiggyD, *Act 1 Campaign Secrets Guide* (Maxroll): where each secret is (sarcophagus, workshop chest, gallows, Candlemass's psalm, Forgotten Riches). | 0.3.0, updated 2025-08-27 |
 | domistae | Domistae `poe2-leveling`, `poe2_act1_guide.html` at `f682e2b`: the route files' source; its boss notes (Crowbell's slam, the King in the Mists' curses). | 0.5.5 |
@@ -163,7 +164,67 @@ Mausoleum for item level, the Farmlands blockage jumped with Pounce: build-speci
 zone order (the Farmlands and Ogham Village before Freythorn, with Freythorn's waypoint
 grabbed early; the visits follow either order); "magic packs are worth three times the
 experience" (general play, not a place); the Forbidden Rites rituals (gone in 1.0). His
-Acts 2–4 wait with the rest of their guide text for 1.0.
+Acts 2–4: next section.
+
+## Acts 2–4 from Angormus (2026-12-04)
+
+The owner asked for the same from his Acts 2–4 ("now do the same for acts 2-4 from his
+video"), a week before 1.0: this lifts `PLAN.md`'s hold on Acts 2–4 guide text. Every line is
+his 0.5.5 run, read from the auto-captions, with no second source; check them in 1.0. Taken
+in v0.1.125 (`data/guides/act2.json`, `act3.json`, `act4.json`; the same text rules as Act 1,
+`scripts/guides.test.mjs`):
+
+- **Act 2.** Ways: Rathbreaker toward where the thrown spheres came from, the Faridun war
+  cache in an open area by the wall, the Halani Gates' stairs always up, the Bone Pits'
+  green fires, Kabala along a wall where the snakes are, the Buried Shrines' far wall, the
+  Spires' outside wall, Zalmarath over the middle bridge, Deshar's lanterns and the vultures'
+  rotten ground, the Unremembered near the start, Tor Gul at the far end. Bosses: Rudja's
+  flamethrower, Jamanra's lightning slam, one of Iktab and Ekbab first, the vultures pulled
+  one at a time, Tor Gul's breath. Tips: the raider camp chest (a level 2 support gem), the
+  Mastodon Badlands before Keth (Kabala's gem is better), talks skipped with Esc, the Mawdun
+  lift skipped by a checkpoint respawn, impaled corpses drop weapons, the Trial's blue chests,
+  the resistance you lack from the water goddess, the relic's charges, log out from the
+  Dreadnought to land in town. Level 27 before the Dreadnought.
+- **Act 3.** Ways: Rootdredge through the middle, the Orok basket at the very edge, the
+  Ziggurat along the edge, Silverfist in the middle, the Jungle Ruins' waypoint straight
+  out, the snakes to the Venom Crypts, the Wetlands where sand turns to jungle, Blackjaw by
+  the exit, the medium soul cores around the outside, the Molten Vault's bottom path, frost
+  cores past the lava, Napuatzi across the water, Doryani after two crossings. Bosses:
+  Silverfist reset by a checkpoint, Xyclucian off his pillar, Mektul's molten gold, the
+  Queen of Filth up close, Ketzuli's channel. Tips: log out while Oswald walks over, the
+  thawing charm from the spear, the waypoint to the Drowned City, the troubled camps point
+  the way, the Trial of Chaos' last monsters on the minimap, soul cores lost to a respawn,
+  portal out from Alva's lore at Kopec, the four idols sold together, the Black Chambers'
+  checkpoint back. Levels 32 before the Trial of Chaos, 39 before Aggorat.
+- **Act 4.** Ways: Kedge Bay's coastline, Journey's End's edge, the necromancers' chapel
+  key and the outside wall to the chapel, Solitary Confinement's outside wall, Shrike
+  Island's spiral and its cave checkpoint for the map piece, the Isle of Kin's wall and its
+  first part for the map piece, the Volcanic Warrens' lava flow, the shark called at the
+  water's edge, the coral to the Singing Caverns, Diamora's singing, the Eye of Hinekora's
+  inside wall then the outer wall for the Silent Hall, the Halls of the Dead's outside wall
+  for the trials, Arastas' bells, Ngakanu's outside wall, Heart of the Tribe's mid-zone
+  checkpoint as the wrong way. Bosses: the Prisoner's ballista, the Scourge's slam, Torvian's
+  rocks onto the casters, Tavakai up close. Tips: the exploding boat, the chapel key lost by
+  leaving, life recovery from flasks, levers rolled out of, the spire's speed buff, the
+  magma twins' ring by kill order, Clawcrunch only once, talk to Matiki before leaving,
+  right-click the tattoos, the Hooded One in town before Arastas, the church pack cleared
+  before a respawn, Arastas and Ngakanu vendors sell only rares.
+- **Rows he skips are optional now** (hidden on the fast list, shown with "Optional
+  content"): Act 2's Hooded One in the Vastiri Outskirts, the first trip to the Halani Gates
+  and Asala's talks about the gates and Risu (he goes to Mawdun Quarry first); Act 4's
+  Hooded One after each weapon piece (the Singing Caverns, Shrike Island, Solitary
+  Confinement, the Excavation: "you don't need to speak to him"). The Act 2 town's first
+  visit now leaves to Mawdun Quarry.
+
+Not taken: his Warrior's build (Smith of Kitava, Shield Wall supports, gear taken off for
+rolling slam, the armour chest taken off for its hidden movement-speed penalty, gambling at
+Tujen at 46, flasks bought with spare gold, Tavakai's lesson); leap and Pounce gaps (the
+Prison gate, Solitary Confinement's gates, Ngakanu's dock, the Excavation's wolf-form walk);
+Act 3's portal skip at the canal mechanism (a timing trick); his Act 4 island order (Kedge
+Bay first; he says the order does not matter and 1.0 moves the rewards; the visits follow
+either order); league-mechanic rewards per zone (Expedition, delve, abyss: they change with
+the league); the Excavation's sections by clock direction (the captions are unclear);
+Kaimana's and the pearl amulet's trips; skipping Alva in Jiquani's Sanctum (her row stays).
 
 ## Not confirmed for 0.5.5 (check in 1.0)
 
@@ -176,7 +237,9 @@ Acts 2–4 wait with the rest of their guide text for 1.0.
 - Angormus's lines come from auto-captions with gaps; the Haunted Treasure's junction and
   the Manor's table are the least clear.
 - Left without a way line: the Grim Tangle waypoint grab (no source says where it is).
+- Acts 2–4: every line has one source, one 0.5.5 run. Act 4's rewards move between islands
+  from patch to patch (he expects it again in 1.0): the map-piece and reward lines first.
 
 ## Next
 
-- Acts 2–6 the same way, after 1.0 (11 December).
+- On 1.0 (11 December): check the Acts 2–4 lines and the skipped rows, then Acts 5–6.

@@ -35,9 +35,11 @@ found it not ready: [the review](docs/review-2026-11-13-levelling-council.md),
 3. The character's level from the log, and level targets while under them.
 4. The bright arrow is always on what comes next; a quiet boss is "probably done".
 5. Town errands, boss lines and place tricks for Act 1; the schematic follows the step.
-6. **Guide text for Acts 2–4 waits for 1.0.** On release day: `npm run layouts:update`,
-   `icons:update`, `triggers:check`, then check the routes against the first 1.0 guides and
-   add the rows for Acts 5–6.
+6. **Guide text for Acts 2–4 from Angormus's 0.5.5 run** (v0.1.125, owner 2026-12-04:
+   "now do the same for acts 2-4 from his video"; `docs/act1-zone-tips.md`, "Acts 2–4 from
+   Angormus"). On release day: `npm run layouts:update`, `icons:update`, `triggers:check`,
+   then check the routes and the Acts 2–4 lines against the first 1.0 guides and add the
+   rows for Acts 5–6.
 
 ## Zone tips (owner, 2026-11-13)
 
@@ -47,7 +49,8 @@ setups ... check the possible layouts from datamined zones ... for start focus o
 Act 1 done: a zone guide under the checklist (setting "Zone guide"): a Mobalytics-like
 schematic of the zone's usual shape from where you come in, the route, and short steps;
 community patterns checked against the layout graphs (`data/guides/act1.json`, `act1-drawings.json`,
-`docs/act1-zone-tips.md`). Acts 2-6: after 1.0, see above.
+`docs/act1-zone-tips.md`). Acts 2–4: lines from Angormus, no schematics (item 6 above);
+Acts 5–6: after 1.0.
 
 ## Parked: radar and layout recognition (owner, 2026-11-13)
 

@@ -21,6 +21,7 @@
     {
       "id": "travel-halani-gates-first",
       "kind": "objective",
+      "optional": true,
       "parts": [{ "text": "Desert Map: Halani Gates" }],
       "trigger": { "type": "zoneEntered", "area": "G2_3a" },
       "evidence": "Zone-generation line for G2_3a, the Halani Gates the caravan reaches (town Connections; seen in the log). G2_3 is the one reached from Traitor's Passage."
@@ -28,6 +29,7 @@
     {
       "id": "caravan-asala-halani",
       "kind": "objective",
+      "optional": true,
       "screen": [{ "quest": "OpenTheDesertGates", "past": "Talk to Asala about the closed Gates" }],
       "parts": [{ "text": "Talk to " }, { "text": "Asala", "style": "npc" }]
     },
@@ -47,6 +49,7 @@
     {
       "id": "caravan-asala-risu",
       "kind": "objective",
+      "optional": true,
       "screen": [{ "quest": "OpenTheDesertGates", "past": "Talk to Asala about Risu's information" }],
       "parts": [{ "text": "Talk to " }, { "text": "Asala", "style": "npc" }]
     },
