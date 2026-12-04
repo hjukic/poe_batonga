@@ -109,6 +109,8 @@ Tests: `tracker.rs`, the Act 1 replays (S1–S8) and `no_log_event_ticks_two_ste
   "Character not known yet", no rows, no zone lines, no schematic. Outside a zone: the app's
   name and nothing else (a problem line when one is true; "Recognized: X (awaiting zone)" when
   the character screen was read). How the character is found stays in Settings.
+- **A visit the route does not plan** (`visit` one past the last): one muted line "Nothing to
+  do here." and the zone's own lines, if any.
 - **The header.** Locked: the zone's name, its levels and the lock. Unlocked: the gear appears
   left of the lock (the lock never moves). "Update and restart" and "Quit" are the last items
   of Settings; the restart's progress shows in the panel while it runs. The name is measured

@@ -373,14 +373,18 @@ function renderDrawing(now: Set<string>) {
   const view = lastTracker;
   const box = $('#guide-drawing');
   const drawing = layout;
+  // No zone line on show and no schematic: no empty block under the rows.
+  const hideEmpty = () => { if (box.hidden && !$('#guide-general').childElementCount) $('#zone-guide').hidden = true; };
   if (!view || !drawing || panelMode(view, optionalContent.checked) === 'completed') {
     box.hidden = true;
+    hideEmpty();
     return;
   }
   const listed = new Set(view.steps.filter((step) => optionalContent.checked || !step.optional).map((step) => step.id));
   const current = new Set(listedSteps.map((step) => step.id));
   const state = { shown: (id: string) => listed.has(id), current: (id: string) => current.has(id), lit: (id: string) => now.has(id) };
   box.hidden = !drawable(drawing, state);
+  hideEmpty();
   // Our own data (data/guides): no outside text reaches this markup.
   const markup = box.hidden ? '' : guideSvg(drawing, state);
   if (markup !== drawnGuide) {
@@ -422,12 +426,15 @@ function renderTracker(view: TrackerView) {
   // into one line), outside a zone, or before the character is known (the character line
   // says so; rows without a character's ticks would mislead).
   if (mode !== 'checklist') $('#zone-guide').hidden = true;
-  const message = mode === 'unknown-zone' ? 'No campaign checklist for this area.' : null;
+  // A visit the route does not plan (the tracker's `visit` one past the last): nothing listed.
+  const unplanned = mode === 'checklist' && !steps.some((step) => step.kind === 'objective');
+  const message = mode === 'unknown-zone' ? 'No campaign checklist for this area.'
+    : unplanned ? 'Nothing to do here.' : null;
   if (mode === 'completed' && !unfolded) {
     rows.push(summaryRow(COMPLETED_MESSAGE, true, () => { unfolded = true; }));
   }
   listedSteps = mode === 'checklist' || (mode === 'completed' && unfolded) ? steps : [];
-  if (mode !== 'checklist' && !(mode === 'completed' && unfolded)) {
+  if (unplanned || (mode !== 'checklist' && !(mode === 'completed' && unfolded))) {
     if (message) {
       const line = document.createElement('p');
       line.className = 'route-status';
