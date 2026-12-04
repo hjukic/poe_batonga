@@ -198,7 +198,7 @@ in v0.1.125 (`data/guides/act2.json`, `act3.json`, `act4.json`; the same text ru
   the resistance you lack from the water goddess (removed), the relic's charges, log out from the
   Dreadnought to land in town. Level 27 before the Dreadnought.
 - **Act 3.** Ways: Rootdredge through the middle, the Orok basket at the very edge, the
-  Ziggurat along the edge, Silverfist in the middle, the Jungle Ruins' waypoint straight
+  Ziggurat along the edge, Silverfist in the middle (removed), the Jungle Ruins' waypoint straight
   out, the snakes to the Venom Crypts, the Wetlands where sand turns to jungle, Blackjaw by
   the exit, the medium soul cores around the outside, the Molten Vault's bottom path, frost
   cores past the lava, Napuatzi across the water, Doryani after two crossings. Bosses:
@@ -295,7 +295,7 @@ reward's own words; `scripts/rewards.test.mjs` fails on a reward with no icon.
 The rule is in "How hints are written". Kept here so a line can be brought back: zone, step
 (`general`: the zone's own lines), the line.
 
-**Removed (26)**
+**Removed (28)**
 
 | Zone | Step | Line |
 |---|---|---|
@@ -325,8 +325,10 @@ The rule is in "How hints are written". Kept here so a line can be brought back:
 | G3_11 | kill-queen-of-filth | At the far end. |
 | G4_1_1 | flayed-sailor | In the first part of the zone. |
 | G4_3_1 | kill-great-white-one | Walk up to the water's edge to call it. |
+| G1_13_2 | enter-manor-ramparts | Behind his arena. |
+| G3_3 | kill-silverfist | In the middle of the zone. |
 
-**Shortened (8)**, sources and conditions unchanged
+**Shortened (9)**, sources and conditions unchanged
 
 | Zone | Step | Was | Is |
 |---|---|---|---|
@@ -338,6 +340,7 @@ The rule is in "How hints are written". Kept here so a line can be brought back:
 | G1_6 | kill-ervig | His room has a checkpoint, by the exit. | By the exit; his room has a checkpoint. |
 | G1_7 | enter-mausoleum | Halfway in, on a side wall. | On a side wall. |
 | G1_7 | enter-tomb | Halfway in, on the other side wall. | On the opposite side wall. |
+| G4_7 | kill-scourge-of-the-skies | Keep moving behind him: dodge his slam. | Stay behind him. |
 
 ## Not confirmed for 0.5.5 (check in 1.0)
 

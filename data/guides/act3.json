@@ -74,22 +74,14 @@
   },
   "G3_3": {
    "hints": {
-    "kill-silverfist": [
-     {
-      "text": "In the middle of the zone.",
-      "src": [
-       "angormus"
-      ]
-     },
-     {
-      "text": "Cornered? Respawn at checkpoint to reset him.",
-      "kind": "boss",
-      "src": [
-       "angormus",
-       "celteron"
-      ]
-     }
-    ],
+    "kill-silverfist": {
+     "text": "Cornered? Respawn at checkpoint to reset him.",
+     "kind": "boss",
+     "src": [
+      "angormus",
+      "celteron"
+     ]
+    },
     "troubled-camp-gwendolyn": {
      "text": "Save the camp: they point the way.",
      "kind": "tip",

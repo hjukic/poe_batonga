@@ -470,12 +470,6 @@
      ],
      "kind": "tip"
     },
-    "enter-manor-ramparts": {
-     "text": "Behind his arena.",
-     "src": [
-      "data"
-     ]
-    },
     "blacksmiths-chest": [
      {
       "text": "In the workshop with the smithing tools.",
