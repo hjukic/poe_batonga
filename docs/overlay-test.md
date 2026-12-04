@@ -26,17 +26,41 @@ demo checklist and layout.
 Two windows: the panel (zone, checklist, recognised layout) and the compass around the
 character (parked: shown only with "Compass (parked)" on). **Ctrl+Space** shows and hides
 both (settings: another shortcut). The lock button: locked, clicks pass through to the game
-except on the lock button and the checklist's rows; unlocked, the top bar drags the panel
-(on a layer surface its place is kept for the next start) and the settings, restart and quit buttons work. On Wayland the panel is
-a layer surface, so it stays above a fullscreen game.
+except on the lock and the first line of each row a click may change (open, "probably done",
+ticked by hand); unlocked, the gear appears left of the lock, the top bar drags the panel (on a
+layer surface its place is kept for the next start), and Settings holds "Update and restart"
+and "Quit". On Wayland the panel is a layer surface, so it stays above a fullscreen game.
+
+## The panel's states, without the game
+
+`scripts/render-views.mjs` renders the panel's named states (`scripts/panel-states.mjs`) in
+headless Chromium and runs their page checks: the click areas while locked, a double click, a
+row click while the app has not answered, the problem lines and when they go, the header locked
+and unlocked (no zone name of `data/routes/` wraps), the empty, unplanned and no-checklist
+states, the Settings rows, a "probably done" row's height. It fails on a page exception, a
+console error or a failed check. It needs Chromium and the page served, so it is not part of
+`node --test scripts/`:
+
+```sh
+# the views, from the tracker's replay of an Act 1 run
+(cd src-tauri && BATONGA_VIEWS_OUT=/tmp/views.jsonl cargo test dump_act_one_views -- --ignored)
+npx vite --host 127.0.0.1 --port 1421 --strictPort &
+node scripts/render-views.mjs /tmp/views.jsonl /tmp/panel-states http://127.0.0.1:1421/
+```
+
+The PNGs go to the out folder (380x720 at 2x; the backdrops are plain dark and sand colours,
+`--dark=<image>` and `--bright=<image>` lay a screenshot under them). `--only=<name>,...`
+renders some states; `--every-view` adds every view of the replay, locked. The last line says
+how many states failed.
 
 ## Manual checks
 
 Over PoE 2 in windowed or borderless mode (exclusive fullscreen separately):
 
 1. The panel's corners are transparent and it stays above the game while the game has focus.
-2. Locked: clicks beside the rows reach the game; a click on a row ticks or unticks it; the
-   overlay never takes the keyboard.
+2. Locked: clicks beside the rows and on their guide lines reach the game; a click on a row's
+   first line ticks or unticks it (not on a row the app ticked); the overlay never takes the
+   keyboard.
 3. Unlocked: dragging the top bar moves the panel (Hyprland: after a restart it is where it
    was left).
 4. The shortcut works while the game has focus. Hyprland: with "Hide when game is off

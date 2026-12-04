@@ -1,0 +1,259 @@
+// The panel's named states, for scripts/render-views.mjs: what the player sees in each, and the
+// page checks that pin how the panel behaves there. Built from the tracker's own views of a
+// replayed Act 1 run (the views file), changed by hand where `note` says so, and from the route
+// files for Acts 2-4.
+//
+// A state: { name, note, view, status: 'locked' | 'unlocked', settings (localStorage), backdrop:
+// 'dark' | 'bright', after, check }. `after` is page code run before the screenshot (it sets the
+// state up), `check` page code run after it; both may return a promise, and a throw fails the run.
+import { readFileSync, readdirSync } from 'node:fs';
+
+const routesDir = new URL('../data/routes/', import.meta.url);
+const routeFiles = readdirSync(routesDir).filter((file) => file.endsWith('.json'));
+const route = (file) => JSON.parse(readFileSync(new URL(file, routesDir), 'utf8'));
+/** Every zone of data/routes, once. */
+const zoneNames = [...new Map(routeFiles.map((file) => route(file).zone).map((zone) => [zone.name, zone.id])).entries()]
+  .map(([name, id]) => ({ id, name }));
+
+const defaults = { 'zone-guide': true, 'layout-guide': true, 'optional-content': false, 'panel-opacity': 25 };
+const status = (interactive, extra = {}) => ({
+  visible: true, interactive, toggleShortcut: 'Ctrl+Space', shortcutError: null, lastError: null, layerShell: false, ...extra,
+});
+const idle = {
+  zone: null, level: null, currentArea: null, inZone: false, character: null, recognizedCharacter: null,
+  characters: ['Hero'], legacyAvailable: false, visit: 0, steps: [],
+  identityNote: 'Your character is read from the game log: it is known from your first level-up or death after you log in',
+  log: { connected: true, path: null, message: '' },
+};
+/** A view built from a route file (Acts 2-4 are not in the replay): every row open. */
+const fromRoute = (file, level) => {
+  const { zone, steps } = route(`${file}.json`);
+  return {
+    zone, level, currentArea: zone.id, inZone: true, character: 'Hero', recognizedCharacter: null,
+    characters: ['Hero'], legacyAvailable: false, identityNote: 'Tracking: Hero', visit: 0,
+    log: { connected: true, path: null, message: '' },
+    steps: steps.map((s) => ({
+      id: s.id, kind: s.kind, parts: s.parts, optional: !!s.optional, target: s.navigationTarget?.label ?? null,
+      state: s.kind !== 'objective' ? 'note' : s.trigger ? 'open' : 'manual', source: null, tracked: !!s.trigger, visit: s.visit ?? 0,
+    })),
+  };
+};
+const js = (value) => JSON.stringify(value);
+
+// Page code shared by the checks.
+const fail = `const fail = (message) => { throw new Error('page check: ' + message); };
+  const shown = (selector) => { const e = document.querySelector(selector); return !!e && !e.hidden && getComputedStyle(e).display !== 'none'; };
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const hits = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+  const areas = () => [...document.querySelectorAll('#input-areas > div')].map((d) => d.getBoundingClientRect());`;
+
+/** The states: the council's 18 (round 1) and the ones added with its findings. */
+export function panelStates(views) {
+  const view = (name, change = (v) => v) => {
+    if (!views[name]) throw new Error(`the views file has no view "${name}" (dump_act_one_views)`);
+    return change(structuredClone(views[name]));
+  };
+  const step = (v, id) => v.steps.find((s) => s.id === id);
+  const likely = (v, id) => { Object.assign(step(v, id), { state: 'done', source: 'likely' }); return v; };
+  const allDone = (v) => { v.steps.forEach((s) => Object.assign(s, { state: 'done', source: s.source ?? 'log' })); return v; };
+
+  return [
+    { name: '01-zone', note: 'The Grelwood, first visit; locked; the settings as a new install has them. Check: locked the header is the name, the levels and the lock; no zone name of data/routes wraps with two-digit levels; unlocked the lock stays where it was',
+      view: view('04-G1_4'), status: 'locked', settings: defaults, backdrop: 'dark',
+      check: `${fail}
+        const buttons = [...document.querySelectorAll('#drag button')].filter((b) => getComputedStyle(b).display !== 'none');
+        if (buttons.length !== 1 || buttons[0].id !== 'lock') fail('locked, the header has buttons other than the lock: ' + buttons.map((b) => b.id));
+        const lock = document.querySelector('#lock').getBoundingClientRect();
+        const wrapped = [];
+        for (const zone of ${js(zoneNames)}) {
+          previewTracker({ zone: { ...zone, level: 52 }, areaLevel: 52, level: 50, currentArea: zone.id, inZone: true, character: 'Hero',
+            recognizedCharacter: null, characters: ['Hero'], legacyAvailable: false, identityNote: '', visit: 0, log: { connected: true, path: null, message: '' }, steps: [] });
+          if (document.querySelector('.zone').classList.contains('wrap')) wrapped.push(zone.name);
+        }
+        if (wrapped.length) fail('locked, these names wrap with "area 52 · you 50": ' + wrapped.join(', '));
+        previewStatus(${js(status(true))});
+        if (!shown('#settings-toggle')) fail('unlocked, no gear');
+        const after = document.querySelector('#lock').getBoundingClientRect();
+        if (after.left !== lock.left || after.top !== lock.top) fail('the lock moved when unlocked');` },
+    { name: '02-zone-bright', note: 'The same over bright ground (sand)',
+      view: view('04-G1_4'), status: 'locked', settings: defaults, backdrop: 'bright' },
+    { name: '03-zone-optional', note: 'The same with "Optional content" on',
+      view: view('04-G1_4'), status: 'locked', settings: { ...defaults, 'optional-content': true }, backdrop: 'dark' },
+    { name: '04-boss-probably-done', note: 'Areagne quiet for 30 s (by hand: source "likely"). Check: a row keeps its height when it goes "probably done" (Areagne, Lachlann)',
+      view: view('04-G1_4', (v) => likely(v, 'kill-areagne')), status: 'locked', settings: defaults, backdrop: 'dark',
+      check: `${fail}
+        if (!document.querySelector('#route .step[data-id="kill-areagne"] .unsure')) fail('no "done?" on Areagne');
+        const height = (v, id) => { previewTracker(v); return document.querySelector('#route .step[data-id="' + id + '"] .line').getBoundingClientRect().height; };
+        for (const [open, quiet, id] of [[${js(view('04-G1_4'))}, ${js(view('04-G1_4', (v) => likely(v, 'kill-areagne')))}, 'kill-areagne'],
+          [${js(view('16-G1_7-said1'))}, ${js(view('16-G1_7-said1', (v) => likely(v, 'kill-lachlann')))}, 'kill-lachlann']]) {
+          const [a, b] = [height(open, id), height(quiet, id)];
+          if (a !== b) fail(id + ': ' + a + ' px open, ' + b + ' px probably done');
+        }` },
+    { name: '05-long-name', note: 'Cemetery of the Eternals: a long zone name, seven rows',
+      view: view('12-G1_7'), status: 'locked', settings: defaults, backdrop: 'dark' },
+    { name: '06-town', note: 'Clearfell Encampment, fourth visit (after Freythorn)',
+      view: view('19-G1_town'), status: 'locked', settings: defaults, backdrop: 'dark' },
+    { name: '07-level-target', note: 'Ogham Manor at level 12 (by hand: the level; the replay has 14)',
+      view: view('26-G1_15', (v) => { v.level = 12; return v; }), status: 'locked', settings: defaults, backdrop: 'dark' },
+    { name: '08-zone-done', note: 'The Red Vale with every row done (by hand)',
+      view: view('07-G1_5', allDone), status: 'locked', settings: defaults, backdrop: 'dark' },
+    { name: '09-zone-done-unfolded', note: 'The same after a click on "quests completed"',
+      view: view('07-G1_5', allDone), status: 'locked', settings: defaults, backdrop: 'dark',
+      after: `document.querySelector('#route .summary .line').click()` },
+    { name: '10-menus', note: 'Outside a zone (the menus, a loading screen); no character yet. Check: the app name and nothing else',
+      view: idle, status: 'locked', settings: defaults, backdrop: 'dark',
+      check: `${fail}
+        if (document.querySelector('.zone').textContent !== 'Leveling batonge') fail('not the app name');
+        for (const s of ['#character-display', '#route', '#zone-guide', '#log-problem', '#action-error']) if (shown(s) && document.querySelector(s).textContent.trim()) fail(s + ' shows');` },
+    { name: '11-no-checklist', note: 'A zone without a checklist (by hand: no zone; areaLevel 52 from the log, level 50). Check: its line and both levels',
+      view: { ...idle, inZone: true, character: 'Hero', currentArea: 'G5_1', areaLevel: 52, level: 50, identityNote: 'Tracking: Hero' },
+      status: 'locked', settings: defaults, backdrop: 'dark',
+      check: `${fail}
+        if (document.querySelector('#route .route-status')?.textContent !== 'No checklist for this zone yet.') fail('no "No checklist for this zone yet."');
+        if (document.querySelector('#levels').textContent !== 'area 52you 50' || !shown('#levels')) fail('levels: ' + document.querySelector('#levels').textContent);` },
+    { name: '12-no-character', note: 'In a zone before the character is known (the replay\'s view with no character). Check: one line, no rows',
+      view: view('04-G1_4', (v) => { v.character = null; v.level = null; v.identityNote = idle.identityNote; return v; }),
+      status: 'locked', settings: defaults, backdrop: 'dark',
+      check: `${fail}
+        if (document.querySelector('#character-display').textContent !== 'Character not known yet') fail('no "Character not known yet"');
+        if (document.querySelectorAll('#route .step').length || shown('#zone-guide')) fail('rows or zone lines without a character');` },
+    { name: '13-unlocked', note: 'Unlocked: the top bar takes the mouse',
+      view: view('04-G1_4'), status: 'unlocked', settings: defaults, backdrop: 'dark' },
+    { name: '14-settings', note: 'Unlocked, Settings open (on Linux: the app watches the game). Check: "Hide when game is off screen" only with watchesGame',
+      view: view('04-G1_4', (v) => { v.identityNote = 'Tracking: Hero'; return v; }), status: 'unlocked', settings: defaults, backdrop: 'dark',
+      after: `previewStatus(${js(status(true, { layerShell: true, watchesGame: true }))}); document.querySelector('#settings-toggle').click()`,
+      check: `${fail}
+        if (!shown('#auto-hide-row')) fail('watchesGame: no "Hide when game is off screen"');
+        if (shown('#character-hint')) fail('"Tracking: Hero" repeats the field');
+        previewStatus(${js(status(true))});
+        if (shown('#auto-hide-row')) fail('without watchesGame: "Hide when game is off screen" shows');` },
+    { name: '15-problems', note: 'The log not found, a failed restart and a start error at once (by hand; not a state the app reaches: the tracker leaves the zone without the log)',
+      view: view('04-G1_4', (v) => { v.log = { connected: false, path: null, message: 'Client.txt not found. Set POE2_CLIENT_LOG to its path.' }; return v; }),
+      status: 'unlocked', settings: defaults, backdrop: 'dark',
+      after: `previewRestart('', 'git pull: could not resolve host github.com');
+        const start = document.querySelector('#start-error'); start.textContent = 'Start: tracker_state: the tracker is not running'; start.hidden = false;
+        document.querySelector('#settings-toggle').click()` },
+    { name: '16-guides-off', note: '"Zone guide" and "Layout guide" off: the rows alone',
+      view: view('04-G1_4'), status: 'locked', settings: { ...defaults, 'zone-guide': false, 'layout-guide': false }, backdrop: 'dark' },
+    { name: '17-act2', note: 'Act 2, Halani Gates (from its route file): guide lines, no schematic',
+      view: fromRoute('halani-gates', 19), status: 'locked', settings: defaults, backdrop: 'bright' },
+    { name: '18-act2-optional', note: 'Act 2, Traitor\'s Passage with "Optional content" on (from its route file). Check: the arrow on Balbala',
+      view: fromRoute('traitors-passage', 18), status: 'locked', settings: { ...defaults, 'optional-content': true }, backdrop: 'bright',
+      check: `${fail}
+        if (document.querySelector('#route .step.heading')?.dataset.id !== 'kill-balbala') fail('the arrow is not on Kill Balbala');` },
+
+    { name: 'n01-input-areas-cemetery', note: 'The Cemetery after the Mausoleum and the Tomb, locked: the input areas outlined. Check: no guide line and no row the app ticked inside one',
+      view: view('16-G1_7'), status: 'locked', settings: defaults, backdrop: 'dark',
+      after: `${fail}
+        previewInputAreas(true);
+        const boxes = areas();
+        const hints = [...document.querySelectorAll('#route .hint')];
+        if (!hints.length) fail('no guide lines to check');
+        for (const hint of hints) if (boxes.some((a) => hits(a, hint.getBoundingClientRect()))) fail('a guide line takes clicks: ' + hint.textContent);
+        const ticked = [...document.querySelectorAll('#route .line[data-locked-click="false"]')];
+        if (!ticked.length) fail('no row the app ticked');
+        for (const line of ticked) if (boxes.some((a) => hits(a, line.getBoundingClientRect()))) fail('a row the app ticked takes clicks: ' + line.textContent);
+        if (boxes.length < 2) fail('no row takes clicks')` },
+    { name: 'n02-double-click', note: 'The Grelwood, locked: a double click on "Take the waypoint" (a click-only row). Check: that row only is ticked',
+      view: view('04-G1_4'), status: 'locked', settings: defaults, backdrop: 'dark',
+      after: `${fail}
+        return (async () => {
+          const box = document.querySelector('#route .step[data-id="grelwood-waypoint"] .line').getBoundingClientRect();
+          const [x, y] = [box.left + 40, box.top + 10];
+          document.elementFromPoint(x, y).closest('button').click();
+          await wait(40);
+          document.elementFromPoint(x, y)?.closest('button')?.click();
+          await wait(40);
+          const done = [...document.querySelectorAll('#route .step.done')].map((r) => r.dataset.id).join();
+          if (done !== 'grelwood-waypoint') fail('the double click ticked: ' + (done || 'nothing'));
+        })()` },
+    { name: 'n03-log-lost-locked', note: 'The game log not found, locked: the real idle state (inZone false). Check: the line shows, and goes when the log is back',
+      view: { ...idle, log: { connected: false, path: null, message: 'Client.txt not found. Set POE2_CLIENT_LOG to its path.' } },
+      status: 'locked', settings: defaults, backdrop: 'dark',
+      check: `${fail}
+        if (!shown('#log-problem') || document.querySelector('#log-problem').textContent !== 'Game log not found') fail('no "Game log not found" while locked');
+        if (shown('#settings')) fail('Settings open while locked');
+        previewTracker(${js(idle)});
+        if (shown('#log-problem')) fail('the line stays with the log back');` },
+    { name: 'n04-failed-tick-locked', note: 'The Grelwood, locked: a click on "Take the waypoint" failed (the preview\'s toggle_step fails). Check: the line shows, and goes with the next view',
+      view: view('04-G1_4'), status: 'locked', settings: defaults, backdrop: 'dark',
+      after: `previewToggle({ fail: 'toggle_step: could not save progress.json: permission denied' });
+        document.querySelector('#route .step[data-id="grelwood-waypoint"] .line').click();
+        return new Promise((r) => setTimeout(r, 50))`,
+      check: `${fail}
+        if (!shown('#action-error') || !document.querySelector('#action-error').textContent.includes('permission denied')) fail('no line for the failed click');
+        previewToggle({});
+        previewTracker(${js(view('04-G1_4'))});
+        if (shown('#action-error')) fail('the line stays with the next view');` },
+    { name: 'n05-unplanned-visit', note: 'The Grelwood on a visit the route does not plan (by hand: visit one past its last). Check: its line',
+      view: view('09-G1_4', (v) => { v.visit = 2; v.steps.forEach((s) => { if (s.visit === 0) Object.assign(s, { state: 'done', source: s.source ?? 'log' }); }); return v; }),
+      status: 'locked', settings: defaults, backdrop: 'dark',
+      check: `${fail}
+        if (document.querySelector('#route .route-status')?.textContent !== 'Nothing to do here.') fail('no "Nothing to do here."');` },
+    { name: 'n06-level-unknown', note: 'The Riverbank at the start: a known character whose level is not seen yet (by hand: level null). Check: "you ?"',
+      view: view('01-G1_1', (v) => { v.level = null; return v; }), status: 'locked', settings: defaults, backdrop: 'dark',
+      check: `${fail}
+        const you = document.querySelector('.lv-you');
+        if (you.textContent !== 'you ?' || !you.classList.contains('unknown')) fail('not a muted "you ?"');` },
+    { name: 'n07-fold', note: 'The fold reached: more than 9 rows in one visit (by hand: every required row of the Clearfell Encampment in one visit, the first three done). Check: "3 done" and "+N more"',
+      view: view('02-G1_town', (v) => {
+        v.steps = route('encampment.json').steps.filter((s) => s.kind === 'objective' && !s.optional).map((s, i) => ({
+          id: s.id, kind: s.kind, parts: s.parts, optional: false, target: null, visit: 0, tracked: !!s.trigger,
+          state: i < 3 ? 'done' : s.trigger ? 'open' : 'manual', source: i < 3 ? 'log' : null,
+        }));
+        v.visit = 0;
+        return v;
+      }), status: 'locked', settings: defaults, backdrop: 'dark',
+      check: `${fail}
+        const summaries = [...document.querySelectorAll('#route .summary')].map((s) => s.textContent);
+        if (summaries[0] !== '3 done' || !/^\\+\\d+ more$/.test(summaries[1] ?? '')) fail('fold lines: ' + summaries.join(' | '));` },
+    { name: 'n08-grelwood-passed', note: 'The Grelwood after "Grim Tangle WP" was logged, back from the Grim Tangle (the replay\'s view, by hand: cameFrom G1_6): the waypoint passed, no "From Clearfell". Check: the waypoint passed, not lit',
+      view: view('06-G1_4', (v) => { v.cameFrom = 'G1_6'; return v; }), status: 'locked', settings: defaults, backdrop: 'dark',
+      check: `${fail}
+        const row = document.querySelector('#route .step[data-id="grelwood-waypoint"]');
+        if (!row.classList.contains('passed') || row.classList.contains('now') || row.querySelector('.hint')) fail('the waypoint is not passed');
+        if (document.querySelector('#guide-drawing').innerHTML.includes('From Clearfell')) fail('"From Clearfell" drawn on the return');` },
+    { name: 'n09-restart-running', note: 'Unlocked, the restart running (the restart-status event): its progress in the panel, "Update and restart" greyed in Settings',
+      view: view('04-G1_4'), status: 'unlocked', settings: defaults, backdrop: 'dark',
+      after: `previewRestart('Building the new version…', null); document.querySelector('#settings-toggle').click()`,
+      check: `${fail}
+        if (!shown('#restart-status') || !document.querySelector('#restart').disabled) fail('no progress, or the item not greyed');` },
+    { name: 'n10-reset-armed', note: 'Settings open, "Reset progress" clicked once: armed',
+      view: view('04-G1_4'), status: 'unlocked', settings: defaults, backdrop: 'dark',
+      after: `document.querySelector('#settings-toggle').click(); document.querySelector('#reset-progress').click()` },
+    { name: 'n11-shortcut-recording', note: 'Settings open, the show/hide shortcut being recorded',
+      view: view('04-G1_4'), status: 'unlocked', settings: defaults, backdrop: 'dark',
+      after: `document.querySelector('#settings-toggle').click(); document.querySelector('#shortcut').click()` },
+    { name: 'n12-click-pending', note: 'The Grelwood, locked, a click on "Take the waypoint" while the app has not answered yet (the preview\'s toggle_step answers after 1.5 s). Check: the clicked line is no input area while the call is pending, and one again after',
+      view: view('04-G1_4'), status: 'locked', settings: defaults, backdrop: 'dark',
+      after: `${fail}
+        previewInputAreas(true);
+        previewToggle({ delay: 1500 });
+        const line = document.querySelector('#route .step[data-id="grelwood-waypoint"] .line');
+        line.click();
+        const box = line.getBoundingClientRect();
+        if (!line.disabled) fail('the clicked line is not disabled');
+        if (areas().some((a) => hits(a, box))) fail('the clicked line is an input area while the call is pending')`,
+      check: `${fail}
+        await wait(1600);
+        const line = document.querySelector('#route .step[data-id="grelwood-waypoint"] .line');
+        if (!document.querySelector('#route .step[data-id="grelwood-waypoint"]').classList.contains('done')) fail('not ticked after the answer');
+        if (!areas().some((a) => hits(a, line.getBoundingClientRect()))) fail('the ticked-by-hand line takes no click after the answer');
+        previewToggle({});` },
+    { name: 'n13-restart-failed', note: 'The Grelwood, a failed restart (the restart-status event). Check: the line stays with a view of the same zone and goes at the next zone entry',
+      view: view('04-G1_4'), status: 'locked', settings: defaults, backdrop: 'dark',
+      after: `previewRestart('', 'git pull: could not resolve host github.com')`,
+      check: `${fail}
+        const line = () => shown('#restart-status') && document.querySelector('#restart-status').classList.contains('problem');
+        if (!line()) fail('no line for the failed restart');
+        previewTracker(${js(view('04-G1_4-killed'))});
+        if (!line()) fail('the line went without a zone entry');
+        previewTracker(${js(view('05-G1_6'))});
+        if (shown('#restart-status')) fail('the line stays after the next zone entry');` },
+  ];
+}
+
+/** One state per view of the replay, locked, as the player would see it (`--every-view`). */
+export function everyView(views) {
+  return Object.entries(views).map(([name, view]) => ({ name, note: 'a view of the replay', view, status: 'locked', settings: defaults, backdrop: 'dark' }));
+}

@@ -81,6 +81,9 @@ Tests: `tracker.rs`, the Act 1 replays (S1–S8) and `no_log_event_ticks_two_ste
 
 ### The panel (`main.ts`, `checklist.ts`)
 
+Its states and their page checks: `scripts/panel-states.mjs`, run by `scripts/render-views.mjs`
+(`docs/overlay-test.md`, "The panel's states, without the game").
+
 - **Now.** One block, the same in the list and on the schematic (`nowSteps`): the open rows
   not passed, from the first through the row with the bright arrow (`headingStep`: the first
   open row the app ticks by itself). Now rows have amber markers: an arrow where the app ticks
