@@ -22,6 +22,7 @@
     {
       "id": "trial-complete",
       "kind": "objective",
+      "screen": [{ "quest": "AscentToPower", "past": "Use the Altar of Ascendancy to choose your Ascendancy" }],
       "parts": [{ "text": "Complete the trial" }, { "text": "Ascendancy", "style": "reward" }],
       "trigger": null,
       "evidence": "No log line known. Tick by hand."

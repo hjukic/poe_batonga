@@ -28,6 +28,9 @@
     {
       "id": "down-to-heart-of-keth",
       "kind": "objective",
+      "screen": [
+        { "quest": "BurnTheWaterGoddess", "from": "Destroy Azarian, the Forsaken Son to gain access to the Essence of Water" }
+      ],
       "navigationTarget": { "area": "G2_4_3", "label": "Heart of Keth", "tag": "bossentrance" },
       "parts": [{ "text": "Down to the Heart of Keth" }],
       "trigger": null,

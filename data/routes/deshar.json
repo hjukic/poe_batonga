@@ -7,6 +7,9 @@
     {
       "id": "fallen-dekhara",
       "kind": "objective",
+      "screen": [
+        { "quest": "FindTheSuicideNote", "lines": ["Return the letter to someone in the Ardura Caravan", "Return the Final Letter to Shambrin", "Speak to Shambrin", "Use the Book of Specialisation", "Quest Complete"] }
+      ],
       "parts": [{ "text": "Fallen Dekhara's letter (tower)" }],
       "trigger": null,
       "evidence": "Lailuma's body and the letter for Shambrin (FindTheSuicideNote). The 2 points come when the letter is returned (deliver-lihl-lima-letter). No log line known. Tick by hand."

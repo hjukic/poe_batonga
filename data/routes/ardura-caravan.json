@@ -63,6 +63,9 @@
     {
       "id": "caravan-shambrin",
       "kind": "objective",
+      "screen": [
+        { "quest": "FindTheSuicideNote", "lines": ["Travel to Deshar", "Find Lailuma's body somewhere in Deshar", "Return the Final Letter to Shambrin", "Speak to Shambrin", "Use the Book of Specialisation", "Quest Complete"] }
+      ],
       "parts": [{ "text": "Talk to " }, { "text": "Shambrin", "style": "npc" }],
       "trigger": null,
       "evidence": "After the Halani Gates. No log line known. Tick by hand."
@@ -140,6 +143,7 @@
     {
       "id": "caravan-to-traitors-passage",
       "kind": "objective",
+      "screen": [{ "quest": "OpenTheDesertGates", "from": "Use the Horn of the Vastiri to clear the Sandstorm" }],
       "parts": [{ "text": "Caravan: Traitor's Passage" }],
       "trigger": null,
       "evidence": "Traitor's Passage was entered before, so its zone line would tick this early. Tick by hand."

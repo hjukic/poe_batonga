@@ -7,6 +7,9 @@
     {
       "id": "kabala-clan-relic",
       "kind": "objective",
+      "screen": [
+        { "quest": "MysteriousRelics", "lines": ["Find a use for the Relics", "Insert the Relics", "Insert the Kabala Clan Relic", "Insert the Sun Clan Relic", "Quest Complete"] }
+      ],
       "parts": [{ "text": "Snakes: Kabala Clan Relic" }],
       "trigger": null,
       "evidence": "No log line known. Tick by hand."

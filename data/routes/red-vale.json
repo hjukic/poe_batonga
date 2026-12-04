@@ -7,6 +7,7 @@
     {
       "id": "obelisks-of-rust",
       "kind": "objective",
+      "screen": [{ "quest": "TreeOfSouls", "from": "Defeat the Rust King to obtain the final Rune of Power" }],
       "parts": [{ "text": "Find 3 Obelisks of Rust" }],
       "trigger": {
         "type": "npcLine",

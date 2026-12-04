@@ -1,5 +1,12 @@
 # Where we stopped — 2026-11-13
 
+> **v0.1.131 (2026-12-05): eleven more rows tick from the quest tracker** (owner: "can you add
+> those tracker for all missing quests?"): 128 rows now. Shambrin's quest and Lailuma's letter,
+> both trials, the clan relics (once both are held), the Heart of Keth, the caravan at the
+> sandstorm, Alva in the Infested Barrens and the Temple of Kopec, the Obelisks of Rust. Each
+> was checked against the flags the game's quest table asks for. What the tracker cannot
+> prove, and why: `docs/quest-tracker.md`, "Not covered". **Test:** with the rest of v0.1.130.
+
 > **v0.1.130 (2026-12-04): the quest tracker is read on Linux too** (owner: "i want to have it
 > back for both windows and linux"). About once a second, while a step it can tick is open and
 > the game is the focused window, the column under the minimap is taken with `grim` and read

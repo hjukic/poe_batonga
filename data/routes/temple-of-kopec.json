@@ -30,6 +30,7 @@
     {
       "id": "kopec-alva",
       "kind": "objective",
+      "screen": [{ "quest": "SearchForTheVaalRepository", "from": "Ride the Elevator" }],
       "parts": [{ "text": "Talk to " }, { "text": "Alva", "style": "npc" }, { "text": " (lore)" }],
       "trigger": null,
       "evidence": "No log line known. Tick by hand."

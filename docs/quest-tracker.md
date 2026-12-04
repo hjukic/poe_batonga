@@ -72,15 +72,36 @@ Memorial Key Piece" is shown with and without Draven dead, so it proves Asinia, 
 `scripts/set-screen-conditions.mjs <mapping.json>` writes the `screen` lines into the
 route files without reformatting them.
 
-Covered (v0.1.114): 119 steps in acts 1–4 (`every_screen_condition_names_real_tracker_lines`).
+Covered (v0.1.131): 128 steps in acts 1–4 (`every_screen_condition_names_real_tracker_lines`).
 Ticks by `screen` imply the unseen steps before them, as log ticks do.
+
+Added in v0.1.131 (owner: "can you add those tracker for all missing quests?"), each checked
+against the flags of the game's `queststates` table (which flags a state needs): the Obelisks
+of Rust (next to their log line), Shambrin's quest and Lailuma's letter (Tradition's Toll),
+the caravan at the sandstorm, the Trial of the Sekhemas (once the Ascendancy is chosen), the
+two clan relics (once both are held: one relic alone reads "Find a use for the Relic" for
+either), the way down to the Heart of Keth (Azarian seen), Alva in the Infested Barrens, the
+Trial of Chaos (its quest leaves the list: not with a controller's one-quest view) and Alva
+in the Temple of Kopec.
 
 **Not covered: bosses outside quests.** Beira, Gerung, Areagne, Ervig, The Crowbell,
 Candlemass, The Rotten Druid, Rootdredge, Mighty Silverfist, Blackjaw, Kabala, Ninth
 Treasure, Narag, Forael, Mimok, Clawcrunch, Magma Twins and the other optional bosses have
-no quest state, so the tracker never mentions them. Also not covered: talks that change no
-quest (Finn after the Cemetery, Shambrin, Ange, Freya's first talk) and pick-ups (relics,
-torn maps). They stay manual or implied.
+no quest state, so the tracker never mentions them. Also not covered, with the reason:
+
+- No quest at all: chests, caches, shrines, rituals, waypoints, the Sacrificial Heart and
+  its altar, the Silent Hall, Doryani's loot.
+- A talk that changes no state: Finn after the Cemetery, Ange, Freya's first talk (the
+  tracker goes from the ingots straight to Dannig), Alva and Oswald on arriving at the
+  Ziggurat (the line "Ask the Hooded One about lowering the water level" shows with and
+  without them).
+- States that read the same: the four torn maps ("Take the Treasure Map to Dannig in
+  Kingsmarch" for each); the first clan relic.
+- Balbala: Ascent to Power also starts from any Barya, so its states do not prove the kill
+  (her log line ticks the row).
+- The Trial of Ngakanu: three quests, one row; a step is proven by one state of one quest.
+- The Deshar Barya, the Ancient Seal door, the Chapel Key: no state.
+- Zone entries: the log has them exactly.
 
 ## Reading
 
