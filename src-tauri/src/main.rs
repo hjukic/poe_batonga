@@ -797,7 +797,9 @@ fn set_compass_enabled(app: AppHandle, enabled: bool) {
     show_compass(&app, snapshot(&app).is_ok_and(|status| status.visible));
 }
 
-/// Whether the compass also heads for optional steps (on by default).
+/// The page's "Optional content" (on by default). Off, the compass passes over optional steps
+/// and an optional boss starts no fight (`tracker::hear_boss`). The name is older than the
+/// second job; the page calls it by this name.
 #[tauri::command]
 fn set_compass_optional(app: AppHandle, follow: bool) -> Result<(), String> {
     let tracker = app.state::<tracker::Tracker>();

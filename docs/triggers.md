@@ -38,7 +38,9 @@ gate starts no fight, "Lachlann of Endless Lament" does), or with the line the b
 30 s is "probably done"
 (`"source": "likely"`, owner's decision of 2026-11-13): the row is ticked, a click confirms
 it ("manual"), the same boss speaking again opens it and the fight resumes, and its kill
-line, when it comes, makes it a logged kill.
+line, when it comes, makes it a logged kill. While "Optional content" is off, an optional boss
+(Kedge Bay's Doran, Traitor's Passage's Balbala) starts no fight: its row is not listed, so it
+neither hides the panel nor becomes "probably done"; its kill line still ticks it.
 
 Each row the panel gets says whether the app can tick it by itself on this platform
 (`tracked`): a log trigger, a boss kill (its fight starts when the boss speaks) and, on

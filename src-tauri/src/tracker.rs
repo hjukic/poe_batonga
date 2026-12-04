@@ -779,7 +779,8 @@ pub struct Inner {
     pub identity: crate::identity::Recognition,
     pub log: LogStatus,
     pub save_path: Option<PathBuf>,
-    /// The compass passes over optional steps (a setting of the page).
+    /// The page's "Optional content" is off: the compass passes over optional steps, and an
+    /// optional boss starts no fight (`hear_boss`).
     pub skip_optional: bool,
     /// The last dialogue lines seen live: (timestamp, speaker, text), oldest first.
     pub recent: std::collections::VecDeque<(String, String, String)>,
@@ -917,9 +918,14 @@ pub const LIKELY: &str = "likely";
 /// A live line in the current zone: a boss of the zone whose kill is not confirmed speaks
 /// (or emerges): its fight starts, or resumes. A row ticked as "likely" opens again: the
 /// boss is not dead. True when a row opened again.
-pub fn hear_boss(routes: &[Route], progress: &mut Progress, fight: &mut Option<Fight>, speaker: &str, text: &str) -> bool {
+///
+/// With `skip_optional` ("Optional content" off) an optional boss starts no fight: its row is
+/// not listed, so it neither hides the panel nor is ticked "likely" (Kedge Bay's Doran). Its kill
+/// line, when it has one, still ticks it (`apply`).
+pub fn hear_boss(routes: &[Route], progress: &mut Progress, fight: &mut Option<Fight>, skip_optional: bool, speaker: &str, text: &str) -> bool {
     let area = progress.current_area.clone().unwrap_or_default();
-    let Some(step) = boss_step(routes, progress, &area, speaker).or_else(|| boss_after_line(routes, progress, &area, text)) else {
+    let step = boss_step(routes, progress, &area, speaker).or_else(|| boss_after_line(routes, progress, &area, text));
+    let Some(step) = step.filter(|step| !(skip_optional && step.optional)) else {
         return false;
     };
     // Another boss heard before keeps its own timer (R-F8): Areagne, then Gerung.
@@ -1529,7 +1535,7 @@ fn process(app: &AppHandle, path: &str, bytes: &[u8], read_through: u64, live: b
             inner.recent.clear();
         }
         if let Some((timestamp, event)) = parse_line(line) {
-            let Inner { routes, progress, recent, fight, in_zone, characters, .. } = &mut *inner;
+            let Inner { routes, progress, recent, fight, in_zone, characters, skip_optional, .. } = &mut *inner;
             // Not the backlog read on start: it may be another character's.
             if live && characters.active.is_none() {
                 if characters.unbound.len() == crate::characters::UNBOUND_EVENTS {
@@ -1545,7 +1551,7 @@ fn process(app: &AppHandle, path: &str, bytes: &[u8], read_through: u64, live: b
                     *in_zone = running && live;
                 }
                 LogEvent::Dialogue { speaker, text } if live && *in_zone => {
-                    changed |= hear_boss(routes, progress, fight, speaker, text);
+                    changed |= hear_boss(routes, progress, fight, *skip_optional, speaker, text);
                 }
                 LogEvent::Dialogue { .. } => {}
             }
@@ -2303,12 +2309,12 @@ mod tests {
         let mut inner = playing();
         play(&mut inner, &[enter("G1_7")]);
         let Inner { routes, progress, fight, .. } = &mut inner;
-        hear_boss(routes, progress, fight, "Lachlann the Lost", "At last! It's open! Praise the First Ones!");
+        hear_boss(routes, progress, fight, false, "Lachlann the Lost", "At last! It's open! Praise the First Ones!");
         assert!(fight.is_none());
         assert!(!inner.settle_fight());
         assert!(!inner.progress.completed.contains_key("kill-lachlann"));
         let Inner { routes, progress, fight, .. } = &mut inner;
-        hear_boss(routes, progress, fight, "Lachlann of Endless Lament", "You will not have her!");
+        hear_boss(routes, progress, fight, false, "Lachlann of Endless Lament", "You will not have her!");
         assert_eq!(fight.as_ref().unwrap().step, "kill-lachlann");
         // A boss whose kill line someone else says (Mortimer) still starts by name.
         assert_eq!(boss_step(&inner.routes, &inner.progress, "G1_1", "The Bloated Miller").map(|s| s.id.as_str()), Some("kill-bloated-miller"));
@@ -2340,7 +2346,7 @@ mod tests {
         play(&mut inner, &[enter("G1_4")]);
         let hear = |inner: &mut Inner, speaker: &str| {
             let Inner { routes, progress, fight, .. } = inner;
-            hear_boss(routes, progress, fight, speaker, "...");
+            hear_boss(routes, progress, fight, false, speaker, "...");
         };
         let ago = |inner: &mut Inner, secs: u64| {
             let fight = inner.fight.as_mut().unwrap();
@@ -2761,6 +2767,37 @@ mod tests {
         assert_eq!(came_from(&inner).as_deref(), Some("G1_5"));
         inner.in_zone = false;
         assert_eq!(came_from(&inner), None, "outside a zone");
+    }
+
+    /// F9: with "Optional content" off an optional boss (Kedge Bay's Doran) starts no fight, so
+    /// it neither hides the panel nor is ticked "probably done"; on, it does as before. Its kill
+    /// line still ticks its row.
+    #[test]
+    fn an_optional_boss_starts_no_fight_while_optional_rows_are_off() {
+        for skip_optional in [true, false] {
+            let mut inner = playing();
+            play(&mut inner, &[enter("G4_2_1")]);
+            let Inner { routes, progress, fight, .. } = &mut inner;
+            hear_boss(routes, progress, fight, skip_optional, "Doran", "...");
+            let step = fight.as_ref().map(|f| f.step.clone());
+            if skip_optional {
+                assert_eq!(step, None, "no fight for a row that is not listed");
+                assert!(!inner.settle_fight());
+                assert!(!inner.progress.completed.contains_key("kill-doran"), "not probably done");
+            } else {
+                assert_eq!(step.as_deref(), Some("kill-doran"));
+            }
+        }
+        let routes = one_route(
+            r#"{"id":"kill","kind":"objective","optional":true,"parts":[{"text":"Kill "},{"text":"Boss","style":"boss"}],
+                "trigger":{"type":"npcLine","area":"A","speaker":"Boss","text":"I fall..."}}"#,
+        );
+        let (mut progress, mut fight) = (Progress::default(), None);
+        enter_zone(&routes, &mut progress, "A");
+        hear_boss(&routes, &mut progress, &mut fight, true, "Boss", "Die!");
+        assert!(fight.is_none());
+        say(&routes, &mut progress, "Boss", "I fall...");
+        assert_eq!(progress.completed["kill"].source, "log", "the kill line ticks it as before");
     }
 
     #[test]
@@ -3256,14 +3293,14 @@ mod tests {
         };
         // 1. Quiet for 30 s: ticked, but only as likely.
         let Inner { routes, progress, fight, .. } = &mut inner;
-        assert!(!hear_boss(routes, progress, fight, "Beira of the Rotten Pack", "Sleep in ice, wake in snow."));
+        assert!(!hear_boss(routes, progress, fight, false, "Beira of the Rotten Pack", "Sleep in ice, wake in snow."));
         assert_eq!(fight.as_ref().unwrap().step, "kill-beira");
         quiet(&mut inner);
         assert_eq!(state(&inner), ("done".into(), Some(LIKELY.into())));
         assert!(inner.fight.is_none());
         // 2. The same boss speaks again: the row opens, the fight resumes.
         let Inner { routes, progress, fight, .. } = &mut inner;
-        assert!(hear_boss(routes, progress, fight, "Beira of the Rotten Pack", "Cold..."));
+        assert!(hear_boss(routes, progress, fight, false, "Beira of the Rotten Pack", "Cold..."));
         assert_eq!(fight.as_ref().unwrap().step, "kill-beira");
         assert_eq!(state(&inner), ("manual".into(), None), "open (no kill line known for her)");
         quiet(&mut inner);
@@ -3272,7 +3309,7 @@ mod tests {
         assert_eq!(state(&inner), ("done".into(), Some("manual".into())));
         assert!(!inner.progress.dismissed.contains("kill-beira"));
         let Inner { routes, progress, fight, .. } = &mut inner;
-        assert!(!hear_boss(routes, progress, fight, "Beira of the Rotten Pack", "Cold..."), "a confirmed kill stays");
+        assert!(!hear_boss(routes, progress, fight, false, "Beira of the Rotten Pack", "Cold..."), "a confirmed kill stays");
         assert!(fight.is_none());
         // 4. A click on the confirmed row opens it again, as before.
         toggle(&inner.routes.clone(), &mut inner.progress, "kill-beira").unwrap();
@@ -3282,7 +3319,7 @@ mod tests {
         let mut inner = playing();
         play(&mut inner, &[enter("G1_7")]);
         let Inner { routes, progress, fight, .. } = &mut inner;
-        hear_boss(routes, progress, fight, "Lachlann of Endless Lament", "You will not have her!");
+        hear_boss(routes, progress, fight, false, "Lachlann of Endless Lament", "You will not have her!");
         quiet(&mut inner);
         assert_eq!(inner.progress.completed["kill-lachlann"].source, LIKELY);
         play(&mut inner, &[npc("Lachlann of Endless Lament", "Together... at last...")]);
