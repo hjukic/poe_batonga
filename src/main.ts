@@ -37,6 +37,9 @@ interface StepView {
   tracked?: boolean;
   /** Which visit to the zone the step belongs to. */
   visit: number;
+  /** Listed from an earlier visit because it is still to do (rules 5 and 6 of "Visits");
+   *  missing: false. Never passed (`passedSteps`). */
+  carried?: boolean;
 }
 interface TrackerView {
   /** The zone's checklist: null in a zone without a route. */

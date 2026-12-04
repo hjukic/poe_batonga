@@ -122,6 +122,20 @@ test('the Cemetery with the Tomb logged before the Mausoleum: the Mausoleum keep
   assert.ok(passedSteps(rows).includes('ancient-ruins'), 'the click-only row before the Tomb is');
   assert.deepEqual(nowSteps(rows, heading), ['enter-mausoleum']);
 });
+test('a carried row is never passed: a later tick proves nothing about where it lies', () => {
+  // Back in the Grelwood for the seals: Areagne (only a click ticks her) carried from the first visit.
+  const rows = [
+    row('kill-areagne', 'open', { tracked: false, carried: true }),
+    row('runic-seals', 'open', { tracked: false }),
+    row('seal-logged', 'done', { tracked: true, source: 'log' }),
+    row('grelwood-portal-town', 'open', { tracked: true }),
+  ];
+  assert.deepEqual(passedSteps(rows), ['runic-seals'], 'the visit\'s own click-only row is passed, the carried one not');
+  const heading = headingStep(rows);
+  assert.equal(heading, 'grelwood-portal-town');
+  assert.deepEqual(nowSteps(rows, heading), ['kill-areagne', 'grelwood-portal-town'], 'the carried row stays in the now block');
+  assert.deepEqual(passedSteps(rows.map((r) => ({ ...r, carried: undefined }))), ['kill-areagne', 'runic-seals'], 'missing "carried": as before');
+});
 test('with Optional content on, optional rows count for the arrow (Traitor\'s Passage: Balbala)', async () => {
   const all = await routeRows('traitors-passage');
   assert.equal(headingStep(listed(all, true), null, true), 'kill-balbala');

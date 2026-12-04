@@ -33,6 +33,8 @@ interface HeadingCandidate {
   /** What ticked a done row: "manual" is a click, anything else the app ("log", "screen",
    *  "implied", "likely", "map"). */
   source?: string | null;
+  /** Listed from an earlier visit because it is still to do (rules 5 and 6 of "Visits"). */
+  carried?: boolean;
   target?: string | null;
 }
 const isOpen = (step: HeadingCandidate) => step.kind === 'objective' && step.state !== 'done';
@@ -61,12 +63,14 @@ export function headingStep(listed: HeadingCandidate[], compassTarget: string | 
  * The rows the player walked past: an open row the app cannot tick (`tracked` false) listed
  * before a row the app ticked. The log showed the player went on; the row is left behind,
  * greyed but still clickable. A row the app can tick is never passed: it may still come (the
- * Cemetery's Mausoleum after the Tomb).
+ * Cemetery's Mausoleum after the Tomb). Nor is a row carried from an earlier visit: it is
+ * listed first, but where it lies on this visit's way is not known, so a later tick proves
+ * nothing about it; it stays to do until ticked.
  */
 export function passedSteps(listed: HeadingCandidate[]): string[] {
   let last = listed.length - 1;
   while (last >= 0 && !appTicked(listed[last])) last -= 1;
-  return listed.slice(0, Math.max(last, 0)).filter((step) => isOpen(step) && step.tracked === false).map((step) => step.id);
+  return listed.slice(0, Math.max(last, 0)).filter((step) => isOpen(step) && step.tracked === false && !step.carried).map((step) => step.id);
 }
 
 /**
