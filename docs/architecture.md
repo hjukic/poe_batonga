@@ -137,12 +137,23 @@ Its states and their page checks: `scripts/panel-states.mjs`, run by `scripts/re
 - **A visit the route does not plan** (`visit` one past the last): one muted line "Nothing to
   do here." and the zone's own lines, if any.
 - **A zone without a checklist** (`zone` null, Acts 5-6 on league day): the app's name with
-  the log's area level and the character's ("area 52 · you 50", `areaLevel`), and "No
-  checklist for this zone yet."
+  the log's area level and the character's ("area 52 [you 50]", `areaLevel`, their state as in
+  any zone), and "No checklist for this zone yet."
 - **Settings**, by use: Optional content, Zone guide, Layout guide; Opacity, Show / hide;
   Hide when game is off screen (only where `Status.watchesGame`), Hide during boss fights; the
   character (the field, "Use character", the previous-progress option, "Always show character
   name"); Reset progress, Update and restart, Quit. No tooltip explains how the app works.
+- **The levels** (`levelState`, `headerLevels`): the area's level, muted, then the character's
+  in a chip coloured by its state, next to the lock: amber `under` (below the level target on
+  show, `unmetLevelTarget`, or below the area's level by more than the game's full-XP band,
+  `3 + floor(level / 16)` levels, `xpBand`), green `good` (within the band), blue `over`
+  (above it by more than the band). No state: the level unknown ("you ?", muted), or no area
+  level and no unmet target (a town shows no area level). Hovered, one line drawn by the page
+  says why, with the numbers ("Reach level 7 first", "4 levels under this area: less XP,
+  harder monsters", "Right level for this area", "5 levels over this area: less XP here",
+  "Level shows after your first level-up"); it lies over the panel under the header, inside
+  the panel's box, so nothing moves. Locked, the levels are an input area while they have a
+  note, for the hover; a click on them does nothing.
 - **The header.** Locked: the zone's name, its levels and the lock. Unlocked: the gear appears
   left of the lock (the lock never moves). "Update and restart" and "Quit" are the last items
   of Settings; the restart's progress shows in the panel while it runs. The name is measured

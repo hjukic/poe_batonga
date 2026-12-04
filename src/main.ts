@@ -138,7 +138,10 @@ document.querySelector<HTMLElement>('#app')!.innerHTML = `
   <section class="panel" aria-label="Campaign guide">
     <header id="drag">
       <span class="zone">${APP_NAME}</span>
+      <!-- The area's level, then the character's in a chip coloured by its state (levelState);
+           hovered, one line under the header says why (#level-note, over the panel). -->
       <span class="levels" id="levels" hidden><span class="lv-area"></span><span class="lv-you"></span></span>
+      <p class="level-note" id="level-note" role="tooltip" hidden></p>
       <!-- Locked: the lock alone. Unlocked: the gear appears left of it; the lock never moves. -->
       <div class="header-actions">
         <button id="settings-toggle" class="icon" type="button" title="Settings" aria-label="Settings" aria-expanded="false" aria-controls="settings">${GEAR}</button>
@@ -530,9 +533,10 @@ function renderTracker(view: TrackerView) {
 }
 
 /**
- * The header: the zone's name, its area level and the character's level ("area 4 · you 6"),
- * named so neither is taken for the other. A long name gives way (ellipsis), the levels never.
- * The character's level is amber only while a level target on show is not met.
+ * The header: the zone's name, its area level and the character's level ("area 4 [you 6]"),
+ * named so neither is taken for the other. A long name gives way (two smaller lines), the
+ * levels never. The character's level is a chip coloured by its state (`levelState`: under,
+ * good, over), its reason in the note on hover.
  */
 function renderHeader(view: TrackerView, target: number | null) {
   const zone = $('.zone');
@@ -554,11 +558,25 @@ function renderHeader(view: TrackerView, target: number | null) {
     const you = $('.lv-you');
     you.textContent = shown.you ?? '';
     you.hidden = shown.you === null;
-    you.classList.toggle('under', shown.under);
+    you.dataset.state = shown.state ?? 'none';
     you.classList.toggle('unknown', shown.unknown);
+    $('#level-note').textContent = shown.note ?? '';
   }
+  showLevelNote();
   measureName();
 }
+/** The levels' note, while the pointer is over them (or `previewLevelNote` forces it): one line
+ *  laid over the panel under the header, so nothing moves. */
+let levelsHovered = false;
+let levelNoteForced = false;
+function showLevelNote() {
+  const note = $('#level-note');
+  note.hidden = !(levelsHovered || levelNoteForced) || $('#levels').hidden || !note.textContent;
+}
+/** The levels have something to say on hover: locked, they are then an input area (`inputAreas`). */
+const levelsHaveNote = () => !$('#levels').hidden && !!$('#level-note').textContent;
+$('#levels').addEventListener('mouseenter', () => { levelsHovered = true; showLevelNote(); });
+$('#levels').addEventListener('mouseleave', () => { levelsHovered = false; showLevelNote(); });
 /** Measured on one line: a name that does not fit wraps onto two. Again whenever the header's
  *  buttons change (locked: the lock alone; unlocked: the gear too). */
 function measureName() {
@@ -913,8 +931,9 @@ type Area = { x: number; y: number; width: number; height: number; shield?: bool
 const area = (box: DOMRect, shield = false): Area => ({ x: box.left, y: box.top, width: box.width, height: box.height, ...(shield ? { shield } : {}) });
 /**
  * The areas that take the mouse; elsewhere clicks pass to the game (`set_input_rects`).
- * Locked: the lock, and the first line of each row a click may change (`takesClickLocked`:
- * open, "probably done", ticked by hand); never a guide line or a row the app ticked. Unlocked:
+ * Locked: the lock, the levels while they have a note (for the hover; a click on them does
+ * nothing), and the first line of each row a click may change (`takesClickLocked`: open,
+ * "probably done", ticked by hand); never a guide line or a row the app ticked. Unlocked:
  * the top bar, the open Settings and every row's first line. A disabled line is none, but the
  * rectangle a row had when clicked stays an area that does nothing for the click guard's time
  * and until the app answers (`clickShields`).
@@ -922,7 +941,8 @@ const area = (box: DOMRect, shield = false): Area => ({ x: box.left, y: box.top,
 function inputAreas(interactive: boolean): Area[] {
   const lines = Array.from(document.querySelectorAll<HTMLButtonElement>('#route .step button.line'))
     .filter((line) => !line.disabled && (interactive || line.dataset.lockedClick === 'true'));
-  const elements = [...(interactive ? [header, ...(settings.hidden ? [] : [settings])] : [lockButton]), ...lines];
+  const locked = [lockButton, ...(levelsHaveNote() ? [$('#levels')] : [])];
+  const elements = [...(interactive ? [header, ...(settings.hidden ? [] : [settings])] : locked), ...lines];
   return [...elements.map((element) => area(element.getBoundingClientRect())), ...Array.from(clickShields, (box) => area(box, true))];
 }
 /** Browser preview: the input areas outlined (`previewInputAreas(true)`), for a design check. */
@@ -1144,6 +1164,8 @@ async function start() {
       // with `fail` when set. `previewToggle({})`: at once, ticked.
       previewToggle: (answer: { delay?: number; fail?: string | null }) => { previewToggleAnswer = answer; },
       // Outlines the areas that take the mouse in the state on show (`inputAreas`).
+      // Shows the levels' note as on hover, for a design check.
+      previewLevelNote: (on = true) => { levelNoteForced = on; showLevelNote(); },
       previewInputAreas: (on = true) => {
         outlineAreas = on;
         document.querySelector('#input-areas')?.remove();

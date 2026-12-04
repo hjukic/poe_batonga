@@ -35,9 +35,10 @@ and "Quit". On Wayland the panel is a layer surface, so it stays above a fullscr
 
 `scripts/render-views.mjs` renders the panel's named states (`scripts/panel-states.mjs`) in
 headless Chromium and runs their page checks: the click areas while locked, a double click, a
-row click while the app has not answered, the problem lines and when they go, the header locked
-and unlocked (no zone name of `data/routes/` wraps), the empty, unplanned and no-checklist
-states, the Settings rows, a "probably done" row's height. It fails on a page exception, a
+clicked row's shield while the app has not answered, the now and passed rows, the problem lines
+and when they go, the header locked and unlocked (no zone name of `data/routes/` wraps), the
+levels' states and their note, the empty, unplanned and no-checklist states, the Settings rows,
+a "probably done" row. It fails on a page exception, a
 console error or a failed check. It needs Chromium and the page served, so it is not part of
 `node --test scripts/`:
 

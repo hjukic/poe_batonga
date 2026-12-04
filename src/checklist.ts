@@ -14,15 +14,42 @@ export function panelMode(view: ChecklistContext, includeOptional: boolean) {
   return objectives.length > 0 && objectives.every((s) => s.state === 'done') ? 'completed' : 'checklist';
 }
 
+/** The game's full-XP band: a character within this many levels of the area's level gets full
+ *  experience there. */
+export const xpBand = (level: number) => 3 + Math.floor(level / 16);
+
+export type LevelState = 'under' | 'good' | 'over';
+const levels = (n: number) => `${n} level${n === 1 ? '' : 's'}`;
+
+/**
+ * The character's level against where they are, the header's one signal: `under` below the
+ * level target on show (`unmetLevelTarget`) or below the area's level by more than the full-XP
+ * band; `over` above it by more than the band; `good` otherwise, in an area with a level. Null
+ * when the level is unknown, or with no area level and no unmet target (a town). `note` says
+ * why with the numbers, one line, shown on hover; null where there is nothing to say.
+ */
+export function levelState(level: number | null, areaLevel: number | null, target: number | null): { state: LevelState | null; note: string | null } {
+  if (level === null) return { state: null, note: 'Level shows after your first level-up' };
+  if (target !== null && level < target) return { state: 'under', note: `Reach level ${target} first` };
+  if (areaLevel === null) return { state: null, note: null };
+  const gap = level - areaLevel;
+  if (-gap > xpBand(level)) return { state: 'under', note: `${levels(-gap)} under this area: less XP, harder monsters` };
+  if (gap > xpBand(level)) return { state: 'over', note: `${levels(gap)} over this area: less XP here` };
+  return { state: 'good', note: 'Right level for this area' };
+}
+
 /** The header's levels: the zone's ("area 4"; none in a town, which has no monsters, or while
  *  unknown) and the character's ("you 6"; "you ?" for a known character whose level is not seen
- *  yet, `unknown`; none without a character), the latter marked while under the level target on show. */
+ *  yet, `unknown`; none without a character) with its `levelState`. */
 export function headerLevels(zoneLevel: number | null, level: number | null, target: number | null, town = false, known = true) {
+  const area = town ? null : zoneLevel;
+  const { state, note } = known ? levelState(level, area, target) : { state: null, note: null };
   return {
-    area: town || zoneLevel === null ? null : `area ${zoneLevel}`,
+    area: area === null ? null : `area ${area}`,
     you: level !== null ? `you ${level}` : known ? 'you ?' : null,
     unknown: level === null && known,
-    under: level !== null && target !== null && level < target,
+    state,
+    note,
   };
 }
 

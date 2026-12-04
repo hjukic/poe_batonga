@@ -30,15 +30,25 @@ body[data-interactive="true"] .panel header:hover:not(:has(button:hover)) { back
 .zone { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* A name too long for one line next to the levels takes two smaller ones, in the same height. */
 .zone.wrap { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; font-size: 12.5px; line-height: 14px; }
-/* "area 4 · you 6": the zone's level and the character's, after the name; they never shrink. */
-.levels { flex-shrink: 0; font-size: 12px; font-weight: 400; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* "area 4 [you 6]": the zone's level, muted, and the character's in a chip coloured by its
+   state (levelState), after the name, next to the lock; they never shrink. The chip is tinted
+   with the state's colour over a dark base, so the state reads over the sand too; no state
+   (a town, the level unknown): the dark base alone. */
+.levels { flex-shrink: 0; display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 400; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .levels[hidden], .lv-area[hidden], .lv-you[hidden] { display: none; }
-.lv-you { color: #eeedf3; }
-.lv-area:not([hidden]) + .lv-you::before { content: " · "; color: var(--muted); }
-/* Under a level target on show: amber, as the level line and the bright arrow. */
-.lv-you.under { color: #ffd27a; }
+.lv-you { --state: 239 235 255; padding: 0 5px; border-radius: 9px; line-height: 18px; color: rgb(var(--state)); background: linear-gradient(rgb(var(--state) / .2), rgb(var(--state) / .2)), rgb(13 12 18 / .6); box-shadow: inset 0 0 0 1px rgb(var(--state) / .6); }
+/* Under (a level target on show, or under the area by more than the full-XP band): amber, as the
+   level line and the bright arrow. Right for the area: green. Over it: blue. */
+.lv-you[data-state="under"] { --state: 255 210 122; }
+.lv-you[data-state="good"] { --state: 128 226 146; }
+.lv-you[data-state="over"] { --state: 130 190 255; }
+.lv-you[data-state="none"] { background: rgb(13 12 18 / .6); box-shadow: inset 0 0 0 1px rgb(var(--state) / .18); }
 /* A known character whose level is not seen yet: "you ?", muted. */
 .lv-you.unknown { color: var(--muted); }
+/* The levels' note on hover: one line over the panel, under the header, right under the levels. */
+.panel header { position: relative; }
+.level-note { position: absolute; top: calc(100% + 4px); right: 8px; z-index: 4; max-width: calc(100% - 16px); margin: 0; padding: 3px 9px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: 8px; background: rgb(13 12 18 / .92); box-shadow: inset 0 0 0 1px rgb(239 235 255 / .1); font-size: 12px; line-height: 17px; font-weight: 400; color: #eeedf3; pointer-events: none; }
+.level-note[hidden] { display: none; }
 .header-actions { display: flex; gap: 2px; flex-shrink: 0; }
 button.icon { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; background: transparent; border: 0; border-radius: 8px; color: #e4dff0; opacity: .5; transition: opacity .15s, background .15s; }
 button.icon svg { display: block; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 1px 2px #000); }
