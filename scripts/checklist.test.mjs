@@ -27,18 +27,19 @@ test('unknown character, unknown route and empty lists are not completed quests'
 });
 
 test('the header names both levels; the character\'s is marked only under a target', () => {
-  assert.deepEqual(headerLevels(4, 6, null), { area: 'area 4', you: 'you 6', under: false });
-  assert.deepEqual(headerLevels(7, 6, 7), { area: 'area 7', you: 'you 6', under: true });
-  assert.deepEqual(headerLevels(7, 7, 7), { area: 'area 7', you: 'you 7', under: false });
-  assert.deepEqual(headerLevels(7, null, 7), { area: 'area 7', you: null, under: false }, 'unknown level: area only');
+  assert.deepEqual(headerLevels(4, 6, null), { area: 'area 4', you: 'you 6', unknown: false, under: false });
+  assert.deepEqual(headerLevels(7, 6, 7), { area: 'area 7', you: 'you 6', unknown: false, under: true });
+  assert.deepEqual(headerLevels(7, 7, 7), { area: 'area 7', you: 'you 7', unknown: false, under: false });
+  assert.deepEqual(headerLevels(7, null, 7), { area: 'area 7', you: 'you ?', unknown: true, under: false }, 'a known character, level not seen yet: "you ?"');
+  assert.deepEqual(headerLevels(7, null, 7, false, false), { area: 'area 7', you: null, unknown: false, under: false }, 'no character: no "you"');
 });
 test('a zone without a checklist shows the log\'s area level; an unknown one none', () => {
-  assert.deepEqual(headerLevels(52, 50, null), { area: 'area 52', you: 'you 50', under: false });
-  assert.deepEqual(headerLevels(null, 50, null), { area: null, you: 'you 50', under: false });
+  assert.deepEqual(headerLevels(52, 50, null), { area: 'area 52', you: 'you 50', unknown: false, under: false });
+  assert.deepEqual(headerLevels(null, 50, null), { area: null, you: 'you 50', unknown: false, under: false });
 });
 test('in a town the header shows only the character\'s level', () => {
-  assert.deepEqual(headerLevels(15, 1, null, true), { area: null, you: 'you 1', under: false });
-  assert.deepEqual(headerLevels(15, null, null, true), { area: null, you: null, under: false });
+  assert.deepEqual(headerLevels(15, 1, null, true), { area: null, you: 'you 1', unknown: false, under: false });
+  assert.deepEqual(headerLevels(15, null, null, true, false), { area: null, you: null, unknown: false, under: false });
 });
 
 const row = (id, state = 'open', extra = {}) => ({ id, kind: 'objective', state, optional: false, ...extra });

@@ -12,7 +12,7 @@ import { recognizeScreen, learnKnownCharacters, matchKey, type OcrFrame, type Kn
 
 interface Status {
   visible: boolean;
-  /** false = locked: click-through except the header buttons. */
+  /** false = locked: click-through except the lock and the rows a click may change (`inputAreas`). */
   interactive: boolean;
   toggleShortcut: string;
   shortcutError: string | null;
@@ -495,7 +495,7 @@ function renderHeader(view: TrackerView, target: number | null) {
     const zoneLevel = view.zone?.level ?? view.areaLevel ?? null;
     // A town (G1_town …) has no monsters: its level next to the character's reads as a gap.
     const town = (view.zone?.id ?? view.currentArea ?? '').endsWith('_town');
-    const shown = headerLevels(zoneLevel, view.level ?? null, target, town);
+    const shown = headerLevels(zoneLevel, view.level ?? null, target, town, !!view.character);
     const area = $('.lv-area');
     area.textContent = shown.area ?? '';
     area.hidden = shown.area === null;
@@ -504,6 +504,7 @@ function renderHeader(view: TrackerView, target: number | null) {
     you.textContent = shown.you ?? '';
     you.hidden = shown.you === null;
     you.classList.toggle('under', shown.under);
+    you.classList.toggle('unknown', shown.unknown);
   }
   measureName();
 }

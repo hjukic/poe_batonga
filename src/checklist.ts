@@ -15,12 +15,13 @@ export function panelMode(view: ChecklistContext, includeOptional: boolean) {
 }
 
 /** The header's levels: the zone's ("area 4"; none in a town, which has no monsters, or while
- *  unknown) and the character's ("you 6", none while unknown), the latter marked while under the
- *  level target on show. */
-export function headerLevels(zoneLevel: number | null, level: number | null, target: number | null, town = false) {
+ *  unknown) and the character's ("you 6"; "you ?" for a known character whose level is not seen
+ *  yet, `unknown`; none without a character), the latter marked while under the level target on show. */
+export function headerLevels(zoneLevel: number | null, level: number | null, target: number | null, town = false, known = true) {
   return {
     area: town || zoneLevel === null ? null : `area ${zoneLevel}`,
-    you: level === null ? null : `you ${level}`,
+    you: level !== null ? `you ${level}` : known ? 'you ?' : null,
+    unknown: level === null && known,
     under: level !== null && target !== null && level < target,
   };
 }
