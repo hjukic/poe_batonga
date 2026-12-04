@@ -103,6 +103,10 @@ Tests: `tracker.rs`, the Act 1 replays (S1–S8) and `no_log_event_ticks_two_ste
   message stays in Settings), a failed action (`toggle_step`, `select_character`,
   `reset_progress`, `lastError`) until the next view or status, a failed restart until the
   next zone entry, a start error. Settings keeps only the shortcut's error.
+- **The header.** Locked: the zone's name, its levels and the lock. Unlocked: the gear appears
+  left of the lock (the lock never moves). "Update and restart" and "Quit" are the last items
+  of Settings; the restart's progress shows in the panel while it runs. The name is measured
+  again whenever the buttons change: no zone name of `data/routes/` wraps while locked.
 
 ## Data flow
 

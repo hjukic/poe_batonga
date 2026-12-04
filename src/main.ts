@@ -105,7 +105,6 @@ const icon = (paths: string) => `<svg viewBox="0 0 24 24" aria-hidden="true">${p
 const LOCKED = icon('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>');
 const UNLOCKED = icon('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.75-1.4"/>');
 const GEAR = icon('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>');
-const RESTART = icon('<path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/>');
 /** Step markers: an arrow in front of an open step the app ticks by itself, a hollow ring in
  *  front of one it cannot (a click ticks it), a tick when done. Amber for the rows to do now
  *  (`nowSteps`), grey for later and passed rows. */
@@ -113,7 +112,6 @@ const mark = (path: string) => `<svg viewBox="0 0 12 12" aria-hidden="true"><pat
 const STEP_ARROW = mark('M1.5 6h8M6.2 2.6 9.6 6 6.2 9.4');
 const STEP_HOLLOW = mark('M9.4 6a3.4 3.4 0 1 1-6.8 0a3.4 3.4 0 1 1 6.8 0z');
 const STEP_DONE = mark('M2 6.5 4.8 9.2 10 3.2');
-const CLOSE = icon('<path d="M18 6 6 18M6 6l12 12"/>');
 
 // Working copy; final application name and status wording are in the scope TODO.
 const APP_NAME = 'Leveling batonge';
@@ -125,11 +123,10 @@ document.querySelector<HTMLElement>('#app')!.innerHTML = `
     <header id="drag">
       <span class="zone">${APP_NAME}</span>
       <span class="levels" id="levels" hidden><span class="lv-area"></span><span class="lv-you"></span></span>
+      <!-- Locked: the lock alone. Unlocked: the gear appears left of it; the lock never moves. -->
       <div class="header-actions">
-        <button id="lock" class="icon" type="button"></button>
-        <button id="restart" class="icon" type="button" title="Restart with the latest version" aria-label="Restart with the latest version">${RESTART}</button>
         <button id="settings-toggle" class="icon" type="button" title="Settings" aria-label="Settings" aria-expanded="false" aria-controls="settings">${GEAR}</button>
-        <button id="exit" class="icon" type="button" title="Quit" aria-label="Quit">${CLOSE}</button>
+        <button id="lock" class="icon" type="button"></button>
       </div>
     </header>
     <div class="problems">
@@ -176,6 +173,8 @@ document.querySelector<HTMLElement>('#app')!.innerHTML = `
     <p id="shortcut-error" class="warning" hidden></p>
     <hr />
     <button id="reset-progress" class="item" type="button">Reset progress</button>
+    <button id="restart" class="item" type="button">Update and restart</button>
+    <button id="quit" class="item" type="button">Quit</button>
     <p id="log-warning" class="warning" hidden></p>
   </div>`;
 
@@ -207,6 +206,8 @@ function render(next: Status) {
   syncStepControls();
   markHeading();
   if (!next.interactive) setSettingsOpen(false);
+  // The gear comes and goes with the lock: the name has more or less room.
+  measureName();
   if (!recording) shortcutButton.textContent = shortcutLabel(next.toggleShortcut);
   showMessage('#shortcut-error', next.shortcutError);
   // A failed action shows until the next status or view arrives without one.
@@ -486,7 +487,12 @@ function renderHeader(view: TrackerView, target: number | null) {
     you.hidden = shown.you === null;
     you.classList.toggle('under', shown.under);
   }
-  // Measured on one line: a name that does not fit wraps onto two.
+  measureName();
+}
+/** Measured on one line: a name that does not fit wraps onto two. Again whenever the header's
+ *  buttons change (locked: the lock alone; unlocked: the gear too). */
+function measureName() {
+  const zone = $('.zone');
   zone.classList.remove('wrap');
   zone.classList.toggle('wrap', zone.scrollWidth > zone.clientWidth);
 }
@@ -922,7 +928,7 @@ function endDrag() {
 document.addEventListener('mouseup', endDrag);
 window.addEventListener('blur', endDrag);
 lockButton.addEventListener('click', () => void call('set_interaction', { interactive: !status?.interactive }));
-// Settings and close only take clicks while unlocked (see syncInput).
+// Settings only take clicks while unlocked (see inputAreas).
 settingsToggle.addEventListener('click', () => {
   if (status?.interactive) setSettingsOpen(settings.hidden);
 });
@@ -930,24 +936,25 @@ document.addEventListener('mousedown', (event) => {
   const target = event.target as Element;
   if (!settings.hidden && !settings.contains(target) && !settingsToggle.contains(target)) setSettingsOpen(false);
 });
-// ---- Restart with the latest version (pull, build, replace this process) ----
+// ---- Update and restart (pull, build, replace this process), in Settings; its progress
+// shows in the panel while it runs ----
 const restartButton = $<HTMLButtonElement>('#restart');
 /** A failed restart: its line stays until the next zone entry (`renderTracker`). */
 let restartFailed = false;
 function renderRestart(step: string, error: string | null) {
   restartFailed = !!error;
-  restartButton.classList.toggle('busy', !!step);
+  restartButton.disabled = !!step;
   const box = $('#restart-status');
   box.classList.toggle('problem', !!error);
   box.textContent = error ? `Restart failed: ${error}` : step;
   box.hidden = !step && !error;
 }
 restartButton.addEventListener('click', () => {
-  if (!status?.interactive || restartButton.classList.contains('busy')) return;
+  if (!status?.interactive || restartButton.disabled) return;
   renderRestart('Starting update…', null);
   void invoke('restart_latest').catch((error) => renderRestart('', String(error)));
 });
-$('#exit').addEventListener('click', () => { if (status?.interactive) void invoke('quit').catch(console.error); });
+$('#quit').addEventListener('click', () => { if (status?.interactive) void invoke('quit').catch(console.error); });
 // Reset progress wipes the character's run: the first click arms it, a deliberate second click
 // resets (a double click does not). It disarms after a few seconds or when the menu closes.
 const resetButton = $<HTMLButtonElement>('#reset-progress');

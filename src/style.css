@@ -42,19 +42,15 @@ button.icon { display: grid; place-items: center; width: 28px; height: 28px; pad
 button.icon svg { display: block; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 1px 2px #000); }
 button.icon:hover, body[data-interactive="true"] button.icon { opacity: 1; }
 button.icon:hover { background: rgb(239 235 255 / .12); }
-#restart.busy svg { animation: spin 1s linear infinite; }
-@keyframes spin { to { transform: rotate(360deg); } }
 .restart-status { margin: 0; padding: 6px 14px 0; font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
 /* Problems true now (the log not connected, a failed action, a failed restart, a start error):
    lines under the header, one look, on the locked panel too. */
 .problem, .restart-status.problem { margin: 0; padding: 6px 14px 0; font-size: 12px; line-height: 16px; color: #ffb7a3; overflow-wrap: anywhere; }
 .problem[hidden], .restart-status[hidden] { display: none; }
-#exit:hover { background: rgb(214 92 80 / .6); color: #fff; }
-/* Locked: only the lock takes clicks; restart, settings and close are click-through and look it. */
+/* Locked: the header is the name, the levels and the lock; the gear appears left of the lock
+   when unlocked (the lock never moves). Update and restart, and Quit, are in Settings. */
 body:not([data-interactive="true"]) #lock { opacity: .7; }
-body:not([data-interactive="true"]) #settings-toggle,
-body:not([data-interactive="true"]) #restart,
-body:not([data-interactive="true"]) #exit { opacity: .25; background: transparent; color: #e4dff0; }
+body:not([data-interactive="true"]) #settings-toggle { display: none; }
 #settings-toggle[aria-expanded="true"] { background: rgb(190 176 227 / .22); opacity: 1; }
 .route { padding: 8px 14px 10px; }
 .route:empty { display: none; }
@@ -149,7 +145,8 @@ button.line:enabled:hover { background: rgb(239 235 255 / .06); }
 .keycap.recording { color: var(--accent); border-color: var(--accent); }
 .dropdown hr { height: 1px; margin: 4px 2px; border: 0; background: var(--menu-line); }
 .item { display: block; width: 100%; padding: 9px 8px; text-align: left; background: transparent; border: 0; border-radius: 8px; transition: background .15s; }
-.item:hover { background: var(--hover); }
+.item:hover:enabled { background: var(--hover); }
+.item:disabled { color: var(--muted); cursor: default; }
 /* Reset armed by a first click: the second one resets. */
 .item.armed { color: #ffb7a3; background: rgb(214 92 80 / .18); }
 .warning { margin: 2px 8px 6px; font-size: 11.5px; line-height: 1.4; color: #ffb7a3; overflow-wrap: anywhere; }
