@@ -1,5 +1,5 @@
 import { guideFor, setPreviewGuide, type ZoneGuide } from './zone-guides';
-import { drawable, guideSvg } from './guide-svg';
+import { drawable, guideSvg, type Drawing } from './guide-svg';
 import { kindOf, shownHints, unmetLevelTarget, type Hint, type HintContext } from './hints';
 import { confirmedClick, twoStep } from './two-step';
 import { invoke, isTauri } from '@tauri-apps/api/core';
@@ -164,7 +164,8 @@ document.querySelector<HTMLElement>('#app')!.innerHTML = `
     <label class="row radar-only" title="Parked until the layout is recognised reliably (roadmap phase 3). On: the experimental arrow around the character."><span>Compass (parked)</span><input id="compass-enabled" type="checkbox" /></label>
     <label class="row" title="The overlay hides while the game is closed or on a workspace that is not shown"><span>Hide when game is off screen</span><input id="auto-hide" type="checkbox" checked /></label>
     <label class="row" title="The overlay hides when a zone boss starts talking and comes back when the kill is logged, you die or leave, or the boss has been quiet for 30 seconds"><span>Hide during boss fights</span><input id="fight-hide" type="checkbox" checked /></label>
-    <label class="row" title="How to cross the zone: a schematic of its usual shape from where you come in, and a short hint under each step (community guides checked against the game's own layouts)"><span>Zone guide</span><input id="zone-guide-enabled" type="checkbox" /></label>
+    <label class="row" title="How to cross the zone: a short line under each step"><span>Zone guide</span><input id="zone-guide-enabled" type="checkbox" /></label>
+    <label class="row" title="A schematic of the zone's usual shape from where you come in (Act 1)"><span>Layout guide</span><input id="layout-guide-enabled" type="checkbox" /></label>
     <label class="row radar-only" title="The map recorded so far, for checking the tracking"><span>Map preview</span><input id="map-preview" type="checkbox" /></label>
     <p id="shortcut-error" class="warning" hidden></p>
     <hr />
@@ -303,19 +304,21 @@ function summaryRow(text: string, done: boolean, onClick = () => { unfolded = !u
   return row;
 }
 
-/** The guide of the zone on show (`zone-guides.ts`): the zone's own lines, its schematic, and
- *  the lines `stepRow` puts under the checklist rows. Null when switched off. */
+/** The guide of the zone on show (`zone-guides.ts`): the zone's own lines and the lines
+ *  `stepRow` puts under the checklist rows. Null when "Zone guide" is off. */
 let guide: ZoneGuide | null = null;
+/** The zone's schematic. Null when "Layout guide" is off: the two are switched apart. */
+let layout: Drawing | null = null;
 /** What the guide's conditions are evaluated against (hints.ts). */
 let hintContext: HintContext | null = null;
 function renderGuide(view: TrackerView) {
-  const zone = view.inZone && zoneGuide.checked ? view.zone?.id ?? null : null;
-  guide = guideFor(zone);
+  const found = view.inZone ? guideFor(view.zone?.id) : null;
+  guide = zoneGuide.checked ? found : null;
+  layout = layoutGuide.checked ? found?.drawing ?? null : null;
   hintContext = { level: view.level ?? null, steps: view.steps };
-  $('#zone-guide').hidden = !guide;
-  if (!guide) return;
+  $('#zone-guide').hidden = !guide && !layout;
   // The zone's lines (in town: the errands) follow the level and the steps on every update.
-  $('#guide-general').replaceChildren(...shownHints(guide.general, hintContext).map((hint) => hintLine(hint, 'li')));
+  $('#guide-general').replaceChildren(...(guide ? shownHints(guide.general, hintContext) : []).map((hint) => hintLine(hint, 'li')));
 }
 
 /** The markup the schematic was last drawn with: an unchanged drawing is not drawn again. */
@@ -328,7 +331,7 @@ let drawnGuide = '';
 function renderDrawing(heading: string | null) {
   const view = lastTracker;
   const box = $('#guide-drawing');
-  const drawing = guide?.drawing ?? null;
+  const drawing = layout;
   if (!view || !drawing || panelMode(view, optionalContent.checked) === 'completed') {
     box.hidden = true;
     return;
@@ -710,6 +713,13 @@ const zoneGuide = $<HTMLInputElement>('#zone-guide-enabled');
 zoneGuide.checked = stored('zone-guide', true);
 zoneGuide.addEventListener('change', () => {
   keep('zone-guide', zoneGuide.checked);
+  if (lastTracker) renderTracker(lastTracker);
+});
+// Split from "Zone guide" (owner, 2026-12-04): starts as that setting was, so nothing changes.
+const layoutGuide = $<HTMLInputElement>('#layout-guide-enabled');
+layoutGuide.checked = stored('layout-guide', zoneGuide.checked);
+layoutGuide.addEventListener('change', () => {
+  keep('layout-guide', layoutGuide.checked);
   if (lastTracker) renderTracker(lastTracker);
 });
 const showMapPreview = () => { document.body.dataset.mapPreview = String(mapPreview.checked); };

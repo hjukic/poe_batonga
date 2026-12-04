@@ -4,8 +4,9 @@ The panel shows how to cross the zone you are in: under each open checklist row 
 on how to get there (in the direction colour), and under the list a schematic of the zone's
 usual shape drawn from where you come in (the triangle), with the route, places and clues,
 plus a line or two for the whole zone (`data/guides/act1.json`: `hints` by step id and
-`general`; `data/guides/act1-drawings.json`: the schematics, drawn by `src/guide-svg.ts`; shown by `src/zone-guides.ts`; setting
-"Zone guide"). Each line's sources stay in the file (`src`), not in the panel. The schematics follow the Mobalytics layout
+`general`; `data/guides/act1-drawings.json`: the schematics, drawn by `src/guide-svg.ts`; shown by `src/zone-guides.ts`; settings
+"Zone guide" for the lines and "Layout guide" for the schematic, switched apart since
+2026-12-04). Each line's sources stay in the file (`src`), not in the panel. The schematics follow the Mobalytics layout
 guide's idea: one general pattern per zone, not one picture per layout; the game turns
 zones, the pattern stays. The Act 1 routes' own direction notes were folded into the hints
 (owner, 2026-11-13: "if i have those 1.2.3 comments why do i need the blue ones under kill

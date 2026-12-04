@@ -46,7 +46,7 @@ found it not ready: [the review](docs/review-2026-11-13-levelling-council.md),
 "general guides/speedrun tips how to traverse the zones best and fastest ... gather few
 campaign guides/speedrun guides and similar layout tips and maybe create our own layout
 setups ... check the possible layouts from datamined zones ... for start focus on act 1".
-Act 1 done: a zone guide under the checklist (setting "Zone guide"): a Mobalytics-like
+Act 1 done: a zone guide under the checklist (settings "Zone guide" for the lines, "Layout guide" for the schematic, apart since 2026-12-04): a Mobalytics-like
 schematic of the zone's usual shape from where you come in, the route, and short steps;
 community patterns checked against the layout graphs (`data/guides/act1.json`, `act1-drawings.json`,
 `docs/act1-zone-tips.md`). Acts 2–4: lines from Angormus, no schematics (item 6 above);
