@@ -360,10 +360,13 @@ export function panelStates(views) {
         await until(at, 700);
         if (document.querySelector('#input-areas [data-shield]')) fail('a quick answer: not released after the guard');
         previewToggle({});` },
-    { name: 'n15-level-good', note: 'The Grelwood at level 3 (area 4, the replay\'s view): the right level. Check: good',
+    { name: 'n15-level-good', note: 'The Grelwood at level 3 (area 4, the replay\'s view): the right level. Check: good; the level the game logged wins over the route\'s',
       view: view('04-G1_4'), status: 'locked', settings: defaults, backdrop: 'bright',
       check: `${fail}
-        levelIs('good', /^Right level for this area$/);` },
+        levelIs('good', /^Right level for this area$/);
+        previewTracker(${js(view('04-G1_4', (v) => { v.areaLevel = 9; return v; }))});
+        if (document.querySelector('.lv-area').textContent !== 'area 9') fail('the area level is "' + document.querySelector('.lv-area').textContent + '", not the logged 9 (the route says 4)');
+        levelIs('under', /^6 levels under this area/);` },
     { name: 'n16-level-under-band', note: 'The Red Vale (area 5) at level 1 (by hand: the level; no level line there): under the area by more than the full-XP band. Check: under, with the gap',
       view: view('07-G1_5', (v) => { v.level = 1; return v; }), status: 'locked', settings: defaults, backdrop: 'bright',
       check: `${fail}

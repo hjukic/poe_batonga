@@ -146,7 +146,8 @@ Its states and their page checks: `scripts/panel-states.mjs`, run by `scripts/re
   Hide when game is off screen (only where `Status.watchesGame`), Hide during boss fights; the
   character (the field, "Use character", the previous-progress option, "Always show character
   name"); Reset progress, Update and restart, Quit. No tooltip explains how the app works.
-- **The levels** (`levelState`, `headerLevels`): the area's level, muted, then the character's
+- **The levels** (`levelState`, `headerLevels`): the area's level, muted (the level the game
+  logged, `areaLevel`; the route's number only without it), then the character's
   in a chip coloured by its state, next to the lock: amber `under` (below a level target of
   the zone's lines, `levelTargets`, read from the zone's guide whether or not "Zone guide"
   shows its lines, or below the area's level by more than the game's full-XP band,

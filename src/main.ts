@@ -564,8 +564,9 @@ function renderHeader(view: TrackerView, targets: number[]) {
   const levels = $('#levels');
   levels.hidden = !view.inZone;
   if (view.inZone) {
-    // A zone without a checklist (Acts 5-6 on league day) still has the log's area level.
-    const zoneLevel = view.zone?.level ?? view.areaLevel ?? null;
+    // The level the game logged ("Generating level N") is what it made; the route's number is
+    // the fallback. A zone without a checklist (Acts 5-6 on league day) has the log's alone.
+    const zoneLevel = view.areaLevel ?? view.zone?.level ?? null;
     // A town (G1_town …) has no monsters: its level next to the character's reads as a gap.
     const town = (view.zone?.id ?? view.currentArea ?? '').endsWith('_town');
     const shown = headerLevels(zoneLevel, view.level ?? null, targets, town, !!view.character);
