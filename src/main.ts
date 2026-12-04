@@ -250,14 +250,16 @@ let passedIds = new Set<string>();
 const rowClick = clickGuard(600);
 /** Ticks or unticks a row (`toggle_step`). The browser preview, without the app, flips it
  *  in the view on show, so a design check can click. */
-let previewToggleError: string | null = null;
+/** Browser preview: how its `toggle_step` answers (`previewToggle`): after `delay` ms, with
+ *  `fail` as the error when set. */
+let previewToggleAnswer: { delay?: number; fail?: string | null } = {};
 function toggleStep(id: string): Promise<TrackerView> {
   if (isTauri() || !lastTracker) return invoke<TrackerView>('toggle_step', { id });
-  if (previewToggleError) return Promise.reject(previewToggleError);
   const view: TrackerView = structuredClone(lastTracker);
   const step = view.steps.find((entry) => entry.id === id);
   if (step) Object.assign(step, step.state === 'done' && step.source !== 'likely' ? { state: 'open', source: null } : { state: 'done', source: 'manual' });
-  return Promise.resolve(view);
+  const { delay = 0, fail = null } = previewToggleAnswer;
+  return new Promise((resolve, reject) => setTimeout(() => (fail ? reject(fail) : resolve(view)), delay));
 }
 
 /**
@@ -282,7 +284,10 @@ function stepRow(step: StepView) {
     line.dataset.lockedClick = String(takesClickLocked(step));
     line.addEventListener('click', () => {
       if (!rowClick()) return;
+      // Disabled until the app answers, and no input area meanwhile: a click meant for the
+      // game passes through (renderTracker or syncStepControls sends the areas again).
       line.disabled = true;
+      syncInput();
       void toggleStep(step.id).then(renderTracker).catch((error) => {
         showMessage('#action-error', String(error));
         syncStepControls();
@@ -1091,8 +1096,9 @@ async function start() {
       previewStatus: render,
       // The restart's progress or failure, as the app's `restart-status` event sends it.
       previewRestart: renderRestart,
-      // A row click fails with this message, as the app's `toggle_step` can (null: it works).
-      previewToggleFails: (message: string | null) => { previewToggleError = message; },
+      // How a row click is answered, as the app's `toggle_step` can: after `delay` ms, failing
+      // with `fail` when set. `previewToggle({})`: at once, ticked.
+      previewToggle: (answer: { delay?: number; fail?: string | null }) => { previewToggleAnswer = answer; },
       // Outlines the areas that take the mouse in the state on show (`inputAreas`).
       previewInputAreas: (on = true) => {
         outlineAreas = on;
