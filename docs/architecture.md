@@ -149,6 +149,10 @@ screen ──> minimap / bigmap ──> recorder ──> navigator ──> layou
   session's zone entries (`Trail`); the schematic draws that entrance. Null when unknown: the
   first zone after the app starts or after a login. Kept with the session, not in
   `progress.json`; a new instance of the same area keeps where it was entered from.
+- `StepView.carried`: the row belongs to an earlier visit and is listed with the one on show
+  because it is still to do ("Visits", rules 5 and 6: Areagne with the seals, Crowbell back
+  in the Hunting Grounds). False for the visit's own rows, also when the player is back in a
+  visit left unfinished.
 - `Status.watchesGame`: the app can tell whether the game is on screen (Hyprland answers,
   decided once at start). False elsewhere: "Hide when game is off screen" can do nothing there.
 

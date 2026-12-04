@@ -567,8 +567,11 @@ pub struct StepView {
     source: Option<String>,
     /// The app can tick this row by itself on this platform (`tracked`).
     tracked: bool,
-    /// Which visit to the zone the step belongs to (see `Route::visits`).
+    /// Which visit to the zone the step is listed with (see `Route::visits`).
     visit: usize,
+    /// The row belongs to an earlier visit and is listed with the one on show because it is
+    /// still to do (rules 5 and 6 of `Route::shown`). False for the visit's own rows.
+    carried: bool,
 }
 
 #[derive(Clone, Serialize)]
@@ -733,16 +736,22 @@ impl Route {
         self.shown(progress).visit
     }
 
-    /// The steps listed now, each with the visit the page files it under: every listed step
-    /// with its own visit, the carried ones with the visit on show.
-    pub fn listed_steps<'a>(&'a self, progress: &Progress) -> Vec<(&'a Step, usize)> {
+    /// The steps listed now, each with the visit the page files it under and whether it is
+    /// carried: every listed step with its own visit, the carried ones (rules 5 and 6 of
+    /// `shown`, from another visit) with the visit on show.
+    pub fn listed_steps<'a>(&'a self, progress: &Progress) -> Vec<(&'a Step, usize, bool)> {
         let shown = self.shown(progress);
         self.steps
             .iter()
             .zip(self.visits())
             .enumerate()
             .filter(|(_, (step, _))| listed(step, progress))
-            .map(|(i, (step, visit))| (step, if shown.carried.contains(&i) { shown.visit } else { visit }))
+            .map(|(i, (step, visit))| {
+                // `carry` may name rows of the visit on show itself (back in a visit left
+                // unfinished): those are its own.
+                let carried = shown.carried.contains(&i) && visit != shown.visit;
+                (step, if carried { shown.visit } else { visit }, carried)
+            })
             .collect()
     }
 }
@@ -1114,7 +1123,7 @@ impl Inner {
         let targets = self.routes.iter()
             .flat_map(|r| {
                 let now = r.current_visit(&self.progress);
-                r.listed_steps(&self.progress).into_iter().filter(move |(_, visit)| *visit == now).map(|(step, _)| step)
+                r.listed_steps(&self.progress).into_iter().filter(move |(_, visit, _)| *visit == now).map(|(step, _, _)| step)
             })
             .filter(|s| !self.progress.completed.contains_key(&s.id))
             .filter(|s| !(self.skip_optional && s.optional))
@@ -1159,7 +1168,7 @@ impl Inner {
         let route = self.routes.iter().find(|r| self.in_zone && Some(r.zone.id.as_str()) == self.progress.current_area.as_deref());
         // Steps not listed at all (`listed`) are left out; carried ones come under the visit on show.
         let steps = route.into_iter().flat_map(|r| r.listed_steps(&self.progress))
-            .map(|(step, visit)| {
+            .map(|(step, visit, carried)| {
                 let done = self.progress.completed.get(&step.id);
                 let state = if step.kind != "objective" {
                     "note"
@@ -1180,6 +1189,7 @@ impl Inner {
                     source: done.map(|c| c.source.clone()),
                     tracked: tracked(step),
                     visit,
+                    carried,
                 }
             })
             .collect();
@@ -2300,6 +2310,35 @@ mod tests {
         let mut inner = playing();
         play(&mut inner, &[enter("G1_2"), enter("G1_4"), enter("G1_5")]);
         shows(&mut inner, "G1_4", &GRELWOOD_FIRST, &GRELWOOD_FIRST_ALL);
+    }
+
+    /// R2 (fix pass 1): the page learns which rows are carried from another visit (rules 5 and
+    /// 6), so a later tick does not grey them as walked past.
+    #[test]
+    fn carried_rows_are_marked() {
+        let carried = |inner: &Inner| -> Vec<String> {
+            inner.view().steps.iter().filter(|s| s.carried).map(|s| s.id.clone()).collect()
+        };
+        // Areagne alive, carried with the seals visit; the seals row is the visit's own.
+        let mut inner = playing();
+        play(&mut inner, &[enter("G1_5")]);
+        shows(&mut inner, "G1_4", &SEALS, &[]);
+        assert_eq!(carried(&inner), ["kill-areagne"]);
+        // Crowbell alive, back in the Hunting Grounds after Freythorn.
+        let mut inner = playing();
+        planned_up_to(&mut inner, "G1_11", 0);
+        play(&mut inner, &[enter("G1_11"), enter("G1_13_1"), enter("G1_12"), enter("G1_11")]);
+        assert_eq!(rows(&inner, false), ["kill-crowbell", "enter-ogham-farmlands"]);
+        assert_eq!(carried(&inner), ["kill-crowbell"]);
+        // A first visit carries nothing.
+        let mut inner = playing();
+        shows(&mut inner, "G1_1", &["talk-wounded-man", "kill-bloated-miller", "enter-clearfell-encampment"], &[]);
+        assert!(carried(&inner).is_empty());
+        // Back in a first visit left unfinished (Areagne skipped): its rows are its own.
+        let mut inner = playing();
+        play(&mut inner, &[enter("G1_2"), enter("G1_4"), enter("G1_5")]);
+        shows(&mut inner, "G1_4", &GRELWOOD_FIRST, &GRELWOOD_FIRST_ALL);
+        assert!(carried(&inner).is_empty(), "{:?}", carried(&inner));
     }
 
     /// R-F3: Lachlann the Lost (the man at the gate) speaking starts no fight, so 30 quiet
