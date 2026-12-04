@@ -159,8 +159,10 @@ Its states and their page checks: `scripts/panel-states.mjs`, run by `scripts/re
   says why, with the numbers ("Reach level 7 first", "4 levels under this area: less XP,
   harder monsters", "Right level for this area", "5 levels over this area: less XP here",
   "Level shows after your first level-up"); it lies over the panel under the header, inside
-  the panel's box, so nothing moves. Locked, the levels are an input area while they have a
-  note, for the hover; a click on them does nothing.
+  the panel's box, so nothing moves. Locked, the levels are an input area, for the hover, only
+  while the note says something to act on: `under`, `over` or the level unknown (a click on
+  them does nothing). "Right level for this area" shows on an unlocked hover; locked, the chip
+  then lets clicks through to the game.
 - **The header.** Locked: the zone's name, its levels and the lock. Unlocked: the gear appears
   left of the lock (the lock never moves). "Update and restart" and "Quit" are the last items
   of Settings; the restart's progress shows in the panel while it runs. The name is measured

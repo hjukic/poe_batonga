@@ -592,8 +592,14 @@ function showLevelNote() {
   const note = $('#level-note');
   note.hidden = !(levelsHovered || levelNoteForced) || $('#levels').hidden || !note.textContent;
 }
-/** The levels have something to say on hover: locked, they are then an input area (`inputAreas`). */
-const levelsHaveNote = () => !$('#levels').hidden && !!$('#level-note').textContent;
+/** Locked, the levels take the mouse for the hover (`inputAreas`) only when the note says
+ *  something to act on: under, over, or the level unknown. "Right level for this area" waits for
+ *  an unlocked hover, so the chip does not swallow game clicks for nothing. */
+function levelsTakeHoverLocked() {
+  const you = $('.lv-you');
+  if ($('#levels').hidden || !$('#level-note').textContent) return false;
+  return you.dataset.state === 'under' || you.dataset.state === 'over' || you.classList.contains('unknown');
+}
 $('#levels').addEventListener('mouseenter', () => { levelsHovered = true; showLevelNote(); });
 $('#levels').addEventListener('mouseleave', () => { levelsHovered = false; showLevelNote(); });
 /** Measured on one line: a name that does not fit wraps onto two. Again whenever the header's
@@ -950,8 +956,9 @@ type Area = { x: number; y: number; width: number; height: number; shield?: bool
 const area = (box: DOMRect, shield = false): Area => ({ x: box.left, y: box.top, width: box.width, height: box.height, ...(shield ? { shield } : {}) });
 /**
  * The areas that take the mouse; elsewhere clicks pass to the game (`set_input_rects`).
- * Locked: the lock, the levels while they have a note (for the hover; a click on them does
- * nothing), and the first line of each row a click may change (`takesClickLocked`: open,
+ * Locked: the lock, the levels while their note says something to act on (under, over, the
+ * level unknown: `levelsTakeHoverLocked`; for the hover, a click on them does nothing; "Right
+ * level for this area" shows on an unlocked hover), and the first line of each row a click may change (`takesClickLocked`: open,
  * "probably done", ticked by hand); never a guide line or a row the app ticked. Unlocked:
  * the top bar, the open Settings and every row's first line. A disabled line is none, but the
  * rectangle a row had when clicked stays an area that does nothing for the click guard's time
@@ -960,7 +967,7 @@ const area = (box: DOMRect, shield = false): Area => ({ x: box.left, y: box.top,
 function inputAreas(interactive: boolean): Area[] {
   const lines = Array.from(document.querySelectorAll<HTMLButtonElement>('#route .step button.line'))
     .filter((line) => !line.disabled && (interactive || line.dataset.lockedClick === 'true'));
-  const locked = [lockButton, ...(levelsHaveNote() ? [$('#levels')] : [])];
+  const locked = [lockButton, ...(levelsTakeHoverLocked() ? [$('#levels')] : [])];
   const elements = [...(interactive ? [header, ...(settings.hidden ? [] : [settings])] : locked), ...lines];
   return [...elements.map((element) => area(element.getBoundingClientRect())), ...Array.from(clickShields, (box) => area(box, true))];
 }

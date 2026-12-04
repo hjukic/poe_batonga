@@ -53,6 +53,8 @@ const fail = `const fail = (message) => { throw new Error('page check: ' + messa
     const text = document.querySelector('#level-note').textContent;
     if (note === null ? text !== '' : !note.test(text)) fail('the note says "' + text + '"');
   };
+  /** Locked, the levels take the mouse (an input area covers them). */
+  const levelsTakeMouse = () => { previewInputAreas(true); const box = document.querySelector('#levels').getBoundingClientRect(); return areas().some((a) => hits(a, box)); };
   /** A shield (a clicked line held as an input area) covers the box. */
   const shielded = (box) => [...document.querySelectorAll('#input-areas [data-shield]')].some((d) => {
     const r = d.getBoundingClientRect();
@@ -266,10 +268,11 @@ export function panelStates(views) {
       status: 'locked', settings: defaults, backdrop: 'dark',
       check: `${fail}
         if (document.querySelector('#route .route-status')?.textContent !== 'Nothing to do here.') fail('no "Nothing to do here."');` },
-    { name: 'n06-level-unknown', note: 'The Riverbank at the start: a known character whose level is not seen yet (by hand: level null). Check: "you ?", no state, the note says when it shows',
+    { name: 'n06-level-unknown', note: 'The Riverbank at the start: a known character whose level is not seen yet (by hand: level null). Check: "you ?", no state, the note says when it shows; locked, the levels are an input area',
       view: view('01-G1_1', (v) => { v.level = null; return v; }), status: 'locked', settings: defaults, backdrop: 'dark',
       check: `${fail}
         levelIs('none', /^Level shows after your first level-up$/);
+        if (!levelsTakeMouse()) fail('locked, the levels take no mouse: no hover for "you ?"');
         const you = document.querySelector('.lv-you');
         if (you.textContent !== 'you ?' || !you.classList.contains('unknown')) fail('not a muted "you ?"');` },
     { name: 'n07-fold', note: 'The fold reached: more than 9 rows in one visit (by hand: every required row of the Clearfell Encampment in one visit, the first three done). Check: "3 done" and "+N more"',
@@ -360,21 +363,24 @@ export function panelStates(views) {
         await until(at, 700);
         if (document.querySelector('#input-areas [data-shield]')) fail('a quick answer: not released after the guard');
         previewToggle({});` },
-    { name: 'n15-level-good', note: 'The Grelwood at level 3 (area 4, the replay\'s view): the right level. Check: good; the level the game logged wins over the route\'s',
+    { name: 'n15-level-good', note: 'The Grelwood at level 3 (area 4, the replay\'s view): the right level. Check: good, and locked the levels are no input area; the level the game logged wins over the route\'s',
       view: view('04-G1_4'), status: 'locked', settings: defaults, backdrop: 'bright',
       check: `${fail}
         levelIs('good', /^Right level for this area$/);
+        if (levelsTakeMouse()) fail('locked, the levels take the mouse for "Right level for this area"');
         previewTracker(${js(view('04-G1_4', (v) => { v.areaLevel = 9; return v; }))});
         if (document.querySelector('.lv-area').textContent !== 'area 9') fail('the area level is "' + document.querySelector('.lv-area').textContent + '", not the logged 9 (the route says 4)');
         levelIs('under', /^6 levels under this area/);` },
-    { name: 'n16-level-under-band', note: 'The Red Vale (area 5) at level 1 (by hand: the level; no level line there): under the area by more than the full-XP band. Check: under, with the gap',
+    { name: 'n16-level-under-band', note: 'The Red Vale (area 5) at level 1 (by hand: the level; no level line there): under the area by more than the full-XP band. Check: under, with the gap; locked, the levels are an input area',
       view: view('07-G1_5', (v) => { v.level = 1; return v; }), status: 'locked', settings: defaults, backdrop: 'bright',
       check: `${fail}
-        levelIs('under', /^4 levels under this area: less XP, harder monsters$/);` },
-    { name: 'n17-level-over', note: 'Clearfell (area 2) at level 7 (by hand: the level): over the area by more than the band. Check: over, with the gap',
+        levelIs('under', /^4 levels under this area: less XP, harder monsters$/);
+        if (!levelsTakeMouse()) fail('locked, the levels take no mouse: no hover for "under"');` },
+    { name: 'n17-level-over', note: 'Clearfell (area 2) at level 7 (by hand: the level): over the area by more than the band. Check: over, with the gap; locked, the levels are an input area',
       view: view('03-G1_2', (v) => { v.level = 7; return v; }), status: 'locked', settings: defaults, backdrop: 'dark',
       check: `${fail}
-        levelIs('over', /^5 levels over this area: less XP here$/);` },
+        levelIs('over', /^5 levels over this area: less XP here$/);
+        if (!levelsTakeMouse()) fail('locked, the levels take no mouse: no hover for "over"');` },
     { name: 'n18-level-note', note: 'The Red Vale at level 1 as n16, the levels hovered: the note on show (previewLevelNote). Check: one line over the panel, inside its box, the panel\'s height unchanged; a hover shows and hides it; locked, the levels are an input area',
       view: view('07-G1_5', (v) => { v.level = 1; return v; }), status: 'locked', settings: defaults, backdrop: 'dark',
       after: `${fail}
