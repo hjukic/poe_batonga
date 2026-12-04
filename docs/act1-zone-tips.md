@@ -256,13 +256,29 @@ in all four guide files):
 - **Confirmed (source added):** 71 lines, among them most of Angormus's Acts 2–4.
 
 Not taken: his split into league start and later runs, vendor checks, Pounce and wolf-form
-skips, a new Mausoleum instance for item level, Lachlann's ring (ours is left), the
-Dreadnought at level 28 to 29 (Angormus: 27, kept). Where the two differ, ours stays and 1.0
-decides: Risu's skill gem (ours: Rudja's), Rathbreaker's gem (ours: Zarka's), "+2 weapon set
-points" for the Crowbell, the lute, Kabala, Shambrin, Silverfist, the heart, Tujen and Navali
-(ours: "2 Passive Points"), the Volcanic Warrens' lava upstream (Angormus: with the flow), the
-Azak Bog arena up-left or up-right (ours: top right), the waterfall chest's gem (ours: spirit
-gem; Angormus: a level 12 skill gem). His Rotten Druid with a support gem is our Ervig.
+skips, a new Mausoleum instance for item level, Lachlann's ring (ours is left). His Rotten
+Druid with a support gem is our Ervig.
+
+Where he and ours differed, decided in v0.1.128 (owner: "decide yourself of those
+disagrees"); 1.0 settles them for good:
+
+- **"2 Weapon Set Points"**, not "2 Passive Points", for the Crowbell, the lute, Kabala,
+  Shambrin, Silverfist, the heart, Tujen and Navali: his reading, and Angormus says weapon set
+  points for Tujen and Navali.
+- **Risu's town talk gives the skill gem**, not Rudja; **Rathbreaker drops one** besides
+  Zarka's; **the waterfall chest is a skill gem**, not a spirit gem (Angormus: "a level 12
+  skill gem"): ours had no evidence for any of them.
+- **The Azak Bog's arena is at the top**, up-left or up-right when the zone is mirrored, not
+  "always top right".
+- **The Dreadnought at level 28** (his "28 to 29"), not Angormus's speedrun 27: a league start
+  is safer there.
+- **Kept ours:** the Volcanic Warrens' lava followed with its flow (Angormus walks through it
+  in detail; his "upstream" is one line).
+
+The rewards show his icons, one per kind before the name, in the kind's colour
+(`src/rewards.ts`; skill, support and spirit gems, ring, amulet, flask, charm, rune, jewel,
+currency, a lasting boon, a town upgrade, rare gear, a quest item). The kind is read from the
+reward's own words; `scripts/rewards.test.mjs` fails on a reward with no icon.
 
 ## Not confirmed for 0.5.5 (check in 1.0)
 

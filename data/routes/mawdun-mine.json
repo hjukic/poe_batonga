@@ -14,7 +14,7 @@
       "kind": "objective",
       "screen": [{ "quest": "OpenTheDesertGates", "past": "Defeat Rudja, Dread Engineer" }],
       "navigationTarget": { "area": "G2_10_2", "label": "Rudja", "tag": "bossman" },
-      "parts": [{ "text": "Kill " }, { "text": "Rudja", "style": "boss" }, { "text": "Skill Gem", "style": "reward" }],
+      "parts": [{ "text": "Kill " }, { "text": "Rudja", "style": "boss" }],
       "trigger": {
         "type": "npcLine",
         "area": "G2_10_2",

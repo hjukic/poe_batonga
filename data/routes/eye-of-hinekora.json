@@ -14,7 +14,7 @@
       "id": "waterfall-chest",
       "kind": "objective",
       "optional": true,
-      "parts": [{ "text": "Chest behind waterfall" }, { "text": "Spirit Gem", "style": "reward" }],
+      "parts": [{ "text": "Chest behind waterfall" }, { "text": "Skill Gem", "style": "reward" }],
       "trigger": null,
       "evidence": "No log line known. Tick by hand."
     },

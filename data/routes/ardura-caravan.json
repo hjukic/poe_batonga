@@ -44,7 +44,7 @@
       "id": "caravan-risu",
       "kind": "objective",
       "screen": [{ "quest": "OpenTheDesertGates", "past": "Use the Desert Map to travel to the Halani Gates" }],
-      "parts": [{ "text": "Talk to " }, { "text": "Risu", "style": "npc" }]
+      "parts": [{ "text": "Talk to " }, { "text": "Risu", "style": "npc" }, { "text": "Skill Gem", "style": "reward" }]
     },
     {
       "id": "caravan-asala-risu",
@@ -173,7 +173,7 @@
       "id": "deliver-lihl-lima-letter",
       "kind": "objective",
       "screen": [{ "quest": "FindTheSuicideNote", "past": "Return the Final Letter to Shambrin" }],
-      "parts": [{ "text": "Letter to " }, { "text": "Shambrin", "style": "npc" }, { "text": "2 Passive Points", "style": "reward" }],
+      "parts": [{ "text": "Letter to " }, { "text": "Shambrin", "style": "npc" }, { "text": "2 Weapon Set Points", "style": "reward" }],
       "trigger": null,
       "evidence": "The guide's Deshar tip: Lihl Lima's letter goes to Shambrin. A route row with the 2 points: Tradition's Toll (FindTheSuicideNote) pays them when the letter is returned ('Return the Final Letter to Shambrin', then 'Use the Book of Specialisation'); maxroll names this step for the points. No log line known. Tick by hand."
     },

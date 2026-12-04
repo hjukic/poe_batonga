@@ -38,11 +38,11 @@
      ]
     },
     "travel-dreadnought": {
-     "text": "Level 27 first.",
+     "text": "Level 28 first.",
      "kind": "level",
-     "below": 27,
+     "below": 28,
      "src": [
-      "angormus"
+      "celteron"
      ]
     }
    },

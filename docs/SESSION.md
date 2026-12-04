@@ -1,5 +1,12 @@
 # Where we stopped — 2026-11-13
 
+> **v0.1.128 (2026-12-04): reward icons.** Each reward on a row has an icon and colour by
+> kind (skill gem teal, support gem blue, spirit gem violet, currency and lasting boons gold,
+> flasks red, quest items blue-violet, …; `src/rewards.ts`). The disagreements with Celteron
+> are decided: "2 Weapon Set Points", Risu's skill gem, Rathbreaker's gem, the waterfall's
+> skill gem, the Azak Bog's arena at the top, the Dreadnought at level 28
+> (`docs/act1-zone-tips.md`, "From Celteron"). **Test:** the icons over the game.
+
 > **v0.1.127 (2026-12-04): Celteron's campaign route merged in.** Every row says what it
 > gives again (Beira's cold res, Lachlann's and the Executioner's support gems, Zarka's gems,
 > Ketzuli's skill gem and more); 50 new lines across Acts 1–4, 71 confirmed, Rathbreaker's

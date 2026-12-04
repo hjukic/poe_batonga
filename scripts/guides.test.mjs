@@ -94,7 +94,7 @@ test('the guide text keeps the mechanical text rules', () => {
 // their level targets (docs/act1-zone-tips.md, "Acts 2-4 from Angormus").
 const later = await Promise.all([2, 3, 4].map(async (n) => JSON.parse(await readFile(new URL(`data/guides/act${n}.json`, root), 'utf8'))));
 const LATER_LEVELS = [
-  ['G2_town', 'travel-dreadnought', 27],
+  ['G2_town', 'travel-dreadnought', 28],
   ['G3_10_Airlock', 'enter-trial-of-chaos', 32],
   ['G3_14', 'enter-aggorat', 39],
 ];

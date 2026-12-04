@@ -2,6 +2,7 @@ import { guideFor, setPreviewGuide, type ZoneGuide } from './zone-guides';
 import { drawable, guideSvg, type Drawing } from './guide-svg';
 import { kindOf, shownHints, unmetLevelTarget, type Hint, type HintContext } from './hints';
 import { confirmedClick, twoStep } from './two-step';
+import { rewardNodes } from './rewards';
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import { emit, listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
@@ -248,10 +249,14 @@ function stepRow(step: StepView) {
   const side = document.createElement('span');
   side.className = 'side';
   for (const part of step.parts) {
+    if (part.style === 'reward') {
+      side.append(...rewardNodes(part.text));
+      continue;
+    }
     const span = document.createElement('span');
     span.textContent = part.text;
     if (part.style) span.className = part.style;
-    (part.style === 'reward' ? side : text).append(span);
+    text.append(span);
   }
   if (likely) {
     side.replaceChildren(tag('done?', 'unsure'));

@@ -1854,9 +1854,9 @@ mod tests {
         let reward = |id: &str| step(id).unwrap().parts.iter().find(|p| p.style.as_deref() == Some("reward")).map(|p| p.text.clone());
         let pickups = [
             ("abandoned-stash", "Skill Gem"), ("kill-areagne", "Support Gem"), ("kill-ervig", "Support Gem"),
-            ("ancient-ruins", "Ring"), ("haunted-treasure", "Support Gem"), ("kill-crowbell", "2 Passive Points"),
+            ("ancient-ruins", "Ring"), ("haunted-treasure", "Support Gem"), ("kill-crowbell", "2 Weapon Set Points"),
             ("small-ritual", "Support Gem"), ("kill-king-in-the-mists", "+30 Spirit"), ("finn-charm", "Charm"),
-            ("crop-circle", "Skill Gem"), ("deliver-unas-lute", "2 Passive Points"), ("smithing-tools", "Salvage Bench"),
+            ("crop-circle", "Skill Gem"), ("deliver-unas-lute", "2 Weapon Set Points"), ("smithing-tools", "Salvage Bench"),
             ("blacksmiths-chest", "Rune + Orb"), ("leitis-gem", "Skill Gem"), ("gallows-secret", "Support Gem"),
             ("kill-candlemass", "+20 Max Life"),
         ];
@@ -1885,7 +1885,7 @@ mod tests {
             assert_eq!(reward(id).as_deref(), Some(gives), "{id}");
         }
         // Outside Act 1: the letter pays the points, and the heart for Aggorat is a route row.
-        assert_eq!(reward("deliver-lihl-lima-letter").as_deref(), Some("2 Passive Points"));
+        assert_eq!(reward("deliver-lihl-lima-letter").as_deref(), Some("2 Weapon Set Points"));
         assert!(!step("deliver-lihl-lima-letter").unwrap().optional);
         assert_eq!(reward("fallen-dekhara"), None);
         assert!(!step("sacrificial-heart").unwrap().optional);

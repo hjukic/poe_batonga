@@ -75,7 +75,7 @@
       "id": "deliver-unas-lute",
       "kind": "objective",
       "screen": [{ "quest": "UnaLute", "past": "Speak to Una for a reward" }],
-      "parts": [{ "text": "Give the Lute to " }, { "text": "Una", "style": "npc" }, { "text": "2 Passive Points", "style": "reward" }]
+      "parts": [{ "text": "Give the Lute to " }, { "text": "Una", "style": "npc" }, { "text": "2 Weapon Set Points", "style": "reward" }]
     },
     {
       "id": "leitis-gem",
