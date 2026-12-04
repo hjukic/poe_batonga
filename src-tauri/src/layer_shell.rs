@@ -3,7 +3,7 @@
 //! Compositors such as Hyprland stack normal windows under a fullscreen game and send
 //! every click over a fullscreen game to the game. A layer surface on the overlay layer
 //! draws above fullscreen windows and gets input only inside its input region, so the
-//! locked overlay passes clicks to the game while its header buttons still work. It
+//! locked overlay passes clicks to the game while the areas the page sends still work. It
 //! never takes keyboard focus while locked. The layer surface is placed by margins from
 //! the top-left of the output, because a client can't drag a layer surface the way it
 //! drags a normal window.
