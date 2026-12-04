@@ -117,7 +117,8 @@ button.line:enabled:hover { background: rgb(239 235 255 / .06); }
 .step.done .boss, .step.done .npc, .step.done .side { color: inherit; }
 .step.done:not(.likely) .reward { color: inherit; }
 /* "Probably done" (a boss quiet for 30 s): not struck out, its tick in the accent colour (not the
-   grey of a confirmed one), the reward kept and "done?" after it until a click confirms it. */
+   grey of a confirmed one), "done?" in place of the reward's name, the reward's icon kept in its
+   kind's colour, until a click confirms it. */
 .step.done.likely { color: #b9b3c8; opacity: .85; }
 .step.done.likely .text { text-decoration: none; }
 .step.likely .mark, .step.likely .unsure { color: var(--accent); }

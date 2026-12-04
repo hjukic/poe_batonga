@@ -315,11 +315,18 @@ function stepRow(step: StepView) {
     if (part.style) span.className = part.style;
     text.append(span);
   }
-  // "Probably done" and optional rows say so after their reward.
-  const label = likely ? tag('done?', 'unsure') : step.optional ? tag('optional', 'opt') : null;
-  if (label) {
+  if (likely) {
+    // "Probably done": "done?" in place of the reward's name, its kind's icon kept, so the row
+    // keeps its lines (the rows below do not move when a boss goes quiet).
+    const icons = Array.from(side.querySelectorAll('.reward')).map((piece) => {
+      piece.replaceChildren(...Array.from(piece.querySelectorAll('svg')));
+      return piece;
+    });
+    side.replaceChildren(...icons, tag('done?', 'unsure'));
+  } else if (step.optional) {
+    // Optional rows say so, after their reward.
     if (side.childElementCount) side.append(' · ');
-    side.append(label);
+    side.append(tag('optional', 'opt'));
   }
   line.append(marker, text);
   if (side.textContent) line.append(side);

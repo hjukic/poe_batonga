@@ -93,7 +93,8 @@ Tests: `tracker.rs`, the Act 1 replays (S1–S8) and `no_log_event_ticks_two_ste
   visit's way is not known, so a later tick proves nothing; a carried click-only row stays in the
   now block (an amber ring) until it is ticked.
 - **Probably done** (a boss quiet for 30 s, source "likely"): a tick in the accent colour,
-  not struck out, the reward kept and "done?" after it; a click confirms it.
+  not struck out, "done?" in place of the reward's name with its kind's icon kept (the row
+  keeps its lines); a click confirms it.
 - **The schematic after a return** (`enteredElsewhere`): each entrance of
   `data/guides/act1-drawings.json` names the area it comes from (`from`; null where the
   character starts). When the tracker's `cameFrom` is known and differs, the entrance and the
