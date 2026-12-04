@@ -7,7 +7,7 @@
     {
       "id": "trial-of-ngakanu",
       "kind": "objective",
-      "parts": [{ "text": "Trial of Ngakanu: Tattoos" }, { "text": "Tattoo buff", "style": "reward" }],
+      "parts": [{ "text": "Trial of Ngakanu: Tattoos" }, { "text": "Stats or Res", "style": "reward" }],
       "trigger": null,
       "evidence": "Three tests; the tattoo is a choice of +5% resistance or +5 attribute. No log line known. Tick by hand."
     },

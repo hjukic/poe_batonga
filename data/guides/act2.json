@@ -2,15 +2,17 @@
  "act": 2,
  "about": "How to cross each Act 2 zone: a short line under each checklist row (by step id) and a line or two for the whole zone, as in act1.json. From Angormus's campaign guide (0.5.5); to be checked against 1.0. Evidence in docs/act1-zone-tips.md, \"Acts 2-4 from Angormus\".",
  "sources": {
-  "angormus": "Angormus (speedrunner), \"A TOP SPEEDRUNNER Explains Path of Exile 2 | Complete Campaign Guide\", YouTube tm2qTidRc2E, 2026-12-01 (0.5.5, Acts 1-4): zone by zone, read from its auto-captions."
+  "angormus": "Angormus (speedrunner), \"A TOP SPEEDRUNNER Explains Path of Exile 2 | Complete Campaign Guide\", YouTube tm2qTidRc2E, 2026-12-01 (0.5.5, Acts 1-4): zone by zone, read from its auto-captions.",
+  "celteron": "Celteron, \"PoE2 Campaign Route\" (celteron.github.io/poe2-campaign-route, github.com/Celteron/poe2-campaign-route; route 0.1.0, Acts 1-4, read 2026-12-04): a zone-by-zone route with each step's reward and short hints, written for 0.5 ahead of 1.0."
  },
  "zones": {
   "G2_1": {
    "hints": {
     "kill-rathbreaker": {
-     "text": "Head the way the thrown spheres came from.",
+     "text": "Head the way the thrown spears came from.",
      "src": [
-      "angormus"
+      "angormus",
+      "celteron"
      ]
     }
    },
@@ -20,7 +22,8 @@
      "kind": "tip",
      "until": "enter-ardura-caravan",
      "src": [
-      "angormus"
+      "angormus",
+      "celteron"
      ]
     }
    ]
@@ -51,6 +54,13 @@
      "src": [
       "angormus"
      ]
+    },
+    {
+     "text": "Ctrl+click the Hooded One: identify all.",
+     "kind": "tip",
+     "src": [
+      "celteron"
+     ]
     }
    ]
   },
@@ -59,20 +69,36 @@
     "faridun-war-cache": {
      "text": "Hug the wall: it is in an open area.",
      "src": [
-      "angormus"
+      "angormus",
+      "celteron"
+     ]
+    },
+    "enter-mawdun-mine": {
+     "text": "After bridges: cross open areas diagonally.",
+     "src": [
+      "celteron"
      ]
     }
    }
   },
   "G2_10_2": {
    "hints": {
-    "kill-rudja": {
-     "text": "Stay out of her flamethrower.",
-     "kind": "boss",
-     "src": [
-      "angormus"
-     ]
-    }
+    "kill-rudja": [
+     {
+      "text": "Stay out of her flamethrower.",
+      "kind": "boss",
+      "src": [
+       "angormus"
+      ]
+     },
+     {
+      "text": "Bring fire resistance.",
+      "kind": "tip",
+      "src": [
+       "celteron"
+      ]
+     }
+    ]
    },
    "general": [
     {
@@ -80,7 +106,8 @@
      "kind": "tip",
      "until": "kill-rudja",
      "src": [
-      "angormus"
+      "angormus",
+      "celteron"
      ]
     }
    ]
@@ -90,7 +117,8 @@
     "enter-halani-gates": {
      "text": "Stairs: always up, toward the exit.",
      "src": [
-      "angormus"
+      "angormus",
+      "celteron"
      ]
     }
    }
@@ -101,7 +129,15 @@
      "text": "Roll out of his big lightning slam.",
      "kind": "boss",
      "src": [
-      "angormus"
+      "angormus",
+      "celteron"
+     ]
+    },
+    "summon-asala-gates": {
+     "text": "Respawn at the gate's checkpoint: Asala comes.",
+     "kind": "tip",
+     "src": [
+      "celteron"
      ]
     }
    },
@@ -111,7 +147,8 @@
      "kind": "tip",
      "until": "kill-jamanra-halani",
      "src": [
-      "angormus"
+      "angormus",
+      "celteron"
      ]
     }
    ]
@@ -124,7 +161,8 @@
      "kind": "tip",
      "after": "trial-waypoint",
      "src": [
-      "angormus"
+      "angormus",
+      "celteron"
      ]
     }
    ]
@@ -135,7 +173,8 @@
     {
      "text": "Hug the outside wall: you pass everything.",
      "src": [
-      "angormus"
+      "angormus",
+      "celteron"
      ]
     }
    ]
@@ -146,7 +185,8 @@
      {
       "text": "Green fires light up as you pass: right path.",
       "src": [
-       "angormus"
+       "angormus",
+       "celteron"
       ]
      },
      {
@@ -156,7 +196,14 @@
        "angormus"
       ]
      }
-    ]
+    ],
+    "sun-clan-relic": {
+     "text": "Only hyenas drop it; don't respawn meanwhile.",
+     "kind": "tip",
+     "src": [
+      "celteron"
+     ]
+    }
    }
   },
   "G2_4_1": {
@@ -165,7 +212,8 @@
      {
       "text": "Snakes mean you are on her way.",
       "src": [
-       "angormus"
+       "angormus",
+       "celteron"
       ]
      },
      {
@@ -173,8 +221,20 @@
       "src": [
        "angormus"
       ]
+     },
+     {
+      "text": "First half, by a head-shaped tile with ears.",
+      "src": [
+       "celteron"
+      ]
      }
-    ]
+    ],
+    "enter-lost-city": {
+     "text": "Red brick floor marks the exit.",
+     "src": [
+      "celteron"
+     ]
+    }
    }
   },
   "G2_4_2": {
@@ -193,16 +253,27 @@
      "text": "Take the resistance you lack.",
      "kind": "tip",
      "src": [
-      "angormus"
+      "angormus",
+      "celteron"
      ]
     },
-    "ignite-water-goddess": {
-     "text": "Press Esc twice to skip her talk.",
-     "kind": "tip",
-     "src": [
-      "angormus"
-     ]
-    }
+    "ignite-water-goddess": [
+     {
+      "text": "Press Esc twice to skip her talk.",
+      "kind": "tip",
+      "src": [
+       "angormus",
+       "celteron"
+      ]
+     },
+     {
+      "text": "Walk to the far edge of her bed first.",
+      "kind": "tip",
+      "src": [
+       "celteron"
+      ]
+     }
+    ]
    },
    "general": [
     {
@@ -221,17 +292,32 @@
      "src": [
       "angormus"
      ]
+    },
+    "enter-titan-grotto": {
+     "text": "Go the way the first titan face looks.",
+     "src": [
+      "celteron"
+     ]
     }
    }
   },
   "G2_7": {
    "hints": {
-    "kill-zalmarath": {
-     "text": "Cross the middle bridge; stairs lead to him.",
-     "src": [
-      "angormus"
-     ]
-    }
+    "kill-zalmarath": [
+     {
+      "text": "Cross the middle bridge; stairs lead to him.",
+      "src": [
+       "angormus"
+      ]
+     },
+     {
+      "text": "Stand in his armpit; his cold ghosts freeze.",
+      "kind": "boss",
+      "src": [
+       "celteron"
+      ]
+     }
+    ]
    }
   },
   "G2_8": {
@@ -239,28 +325,32 @@
     "fallen-dekhara": {
      "text": "Follow the lanterns along the road.",
      "src": [
-      "angormus"
+      "angormus",
+      "celteron"
      ]
     },
     "kill-vultures": [
      {
       "text": "Look for green, rotten ground.",
       "src": [
-       "angormus"
+       "angormus",
+       "celteron"
       ]
      },
      {
       "text": "Hug the edge: pull them one at a time.",
       "kind": "boss",
       "src": [
-       "angormus"
+       "angormus",
+       "celteron"
       ]
      }
     ],
     "the-unremembered": {
      "text": "Hug the walls near the start.",
      "src": [
-      "angormus"
+      "angormus",
+      "celteron"
      ]
     }
    }
@@ -278,7 +368,8 @@
       "text": "Never stand in his flame breath.",
       "kind": "boss",
       "src": [
-       "angormus"
+       "angormus",
+       "celteron"
       ]
      }
     ]
@@ -290,7 +381,25 @@
      "text": "Or log out and back in: you land in town.",
      "kind": "tip",
      "src": [
-      "angormus"
+      "angormus",
+      "celteron"
+     ]
+    },
+    "kill-jamanra-abomination": {
+     "text": "Raise a shield or roll through his big hit.",
+     "kind": "boss",
+     "src": [
+      "celteron"
+     ]
+    }
+   }
+  },
+  "G2_9_1": {
+   "hints": {
+    "enter-spires-of-deshar": {
+     "text": "The Spires are in line with the start.",
+     "src": [
+      "celteron"
      ]
     }
    }

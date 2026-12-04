@@ -256,7 +256,7 @@ function stepRow(step: StepView) {
   if (likely) {
     side.replaceChildren(tag('done?', 'unsure'));
   } else if (step.optional) {
-    // Optional rows say so, with their reward too (the reward is the reason for the row).
+    // Optional rows say so, after their reward.
     if (side.childElementCount) side.append(' · ');
     side.append(tag('optional', 'opt'));
   }

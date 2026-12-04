@@ -12,7 +12,8 @@
   "gtd": "GuyThatDies, \"I Spent One Month Making This Campaign Guide\", YouTube UdIsZHbhXOY, 2026-04-23 (0.5): the fastest route, zone by zone.",
   "maxroll-ls": "ZiggyD, \"The Comprehensive League Start Leveling Guide\", Maxroll, for 0.5.5, updated 2026-09-08: gear and flask checkpoints by level.",
   "maxroll-secrets": "ZiggyD, \"Act 1 Campaign Secrets Guide\", Maxroll, updated 2025-08-27 (0.3.0): where each Act 1 secret is.",
-  "angormus": "Angormus (speedrunner), \"A TOP SPEEDRUNNER Explains Path of Exile 2 | Complete Campaign Guide\", YouTube tm2qTidRc2E, 2026-12-01 (0.5.5, Acts 1-4): zone by zone, read from its auto-captions."
+  "angormus": "Angormus (speedrunner), \"A TOP SPEEDRUNNER Explains Path of Exile 2 | Complete Campaign Guide\", YouTube tm2qTidRc2E, 2026-12-01 (0.5.5, Acts 1-4): zone by zone, read from its auto-captions.",
+  "celteron": "Celteron, \"PoE2 Campaign Route\" (celteron.github.io/poe2-campaign-route, github.com/Celteron/poe2-campaign-route; route 0.1.0, Acts 1-4, read 2026-12-04): a zone-by-zone route with each step's reward and short hints, written for 0.5 ahead of 1.0."
  },
  "zones": {
   "G1_1": {
@@ -31,8 +32,22 @@
        "gtd"
       ],
       "kind": "tip"
+     },
+     {
+      "text": "Drink a flask for his big slam.",
+      "kind": "boss",
+      "src": [
+       "celteron"
+      ]
      }
-    ]
+    ],
+    "talk-wounded-man": {
+     "text": "Respawn by him: a second starter weapon.",
+     "kind": "tip",
+     "src": [
+      "celteron"
+     ]
+    }
    }
   },
   "G1_2": {
@@ -171,6 +186,12 @@
        "angormus"
       ],
       "kind": "tip"
+     },
+     {
+      "text": "Obelisks hum off-screen: follow the sound.",
+      "src": [
+       "celteron"
+      ]
      }
     ],
     "kill-rust-king": {
@@ -215,16 +236,26 @@
       "src": [
        "codex",
        "poe2way",
-       "angormus"
+       "angormus",
+       "celteron"
       ]
      }
     ],
-    "kill-ervig": {
-     "text": "Off to one side near the end.",
-     "src": [
-      "data"
-     ]
-    }
+    "kill-ervig": [
+     {
+      "text": "Off to one side near the end.",
+      "src": [
+       "data",
+       "celteron"
+      ]
+     },
+     {
+      "text": "His room has a checkpoint, by the exit.",
+      "src": [
+       "celteron"
+      ]
+     }
+    ]
    }
   },
   "G1_7": {
@@ -236,14 +267,23 @@
       "angormus"
      ]
     },
-    "ancient-ruins": {
-     "text": "Far wall, by a checkpoint.",
-     "src": [
-      "codex",
-      "maxroll",
-      "maxroll-secrets"
-     ]
-    },
+    "ancient-ruins": [
+     {
+      "text": "Far wall, by a checkpoint.",
+      "src": [
+       "codex",
+       "maxroll",
+       "maxroll-secrets"
+      ]
+     },
+     {
+      "text": "Use a Transmutation Orb on the ring at once.",
+      "kind": "tip",
+      "src": [
+       "celteron"
+      ]
+     }
+    ],
     "enter-mausoleum": [
      {
       "text": "Level 7 first.",
@@ -273,17 +313,27 @@
      "src": [
       "poe2way",
       "codex",
-      "angormus"
+      "angormus",
+      "celteron"
      ],
      "kind": "tip"
     },
-    "kill-lachlann": {
-     "text": "Skips a long cutscene; Hooded One comes later.",
-     "src": [
-      "gtd"
-     ],
-     "kind": "tip"
-    }
+    "kill-lachlann": [
+     {
+      "text": "Skips a long cutscene; Hooded One comes later.",
+      "src": [
+       "gtd"
+      ],
+      "kind": "tip"
+     },
+     {
+      "text": "Stand between him and the arena's centre.",
+      "kind": "boss",
+      "src": [
+       "celteron"
+      ]
+     }
+    ]
    },
    "general": [
     {
@@ -291,7 +341,8 @@
      "kind": "tip",
      "until": "enter-mausoleum",
      "src": [
-      "angormus"
+      "angormus",
+      "celteron"
      ]
     },
     {
@@ -302,18 +353,33 @@
       "maxroll-ls",
       "angormus"
      ]
+    },
+    {
+     "text": "Hug the wall to find all three gates.",
+     "src": [
+      "celteron"
+     ]
     }
    ]
   },
   "G1_8": {
    "hints": {
-    "kill-draven": {
-     "text": "Opposite corner, past the wheel tile.",
-     "src": [
-      "codex",
-      "angormus"
-     ]
-    },
+    "kill-draven": [
+     {
+      "text": "Opposite corner, past the wheel tile.",
+      "src": [
+       "codex",
+       "angormus",
+       "celteron"
+      ]
+     },
+     {
+      "text": "Big ribs mark his arena.",
+      "src": [
+       "celteron"
+      ]
+     }
+    ],
     "forgotten-riches": {
      "text": "By a checkpoint; switch on a pillar nearby.",
      "src": [
@@ -325,12 +391,21 @@
   },
   "G1_9": {
    "hints": {
-    "haunted-treasure": {
-     "text": "At the junction: check both sides.",
-     "src": [
-      "angormus"
-     ]
-    },
+    "haunted-treasure": [
+     {
+      "text": "At the junction: check both sides.",
+      "src": [
+       "angormus"
+      ]
+     },
+     {
+      "text": "Kill the ghost before you open it.",
+      "kind": "tip",
+      "src": [
+       "celteron"
+      ]
+     }
+    ],
     "kill-asinia": [
      {
       "text": "Through the middle, far side.",
@@ -356,7 +431,8 @@
       "src": [
        "codex",
        "poe2way",
-       "angormus"
+       "angormus",
+       "celteron"
       ]
      },
      {
@@ -366,6 +442,13 @@
        "poevault"
       ],
       "kind": "boss"
+     },
+     {
+      "text": "Stun him into the bell: a shorter bell phase.",
+      "kind": "boss",
+      "src": [
+       "celteron"
+      ]
      }
     ],
     "small-ritual": {
@@ -397,7 +480,8 @@
      "src": [
       "codex",
       "poe2way",
-      "angormus"
+      "angormus",
+      "celteron"
      ]
     }
    },
@@ -417,7 +501,8 @@
      "text": "Follow altar smoke; locusts point to the next.",
      "src": [
       "codex",
-      "poe2way"
+      "poe2way",
+      "celteron"
      ]
     },
     "kill-king-in-the-mists": [
@@ -445,7 +530,8 @@
      "text": "Close, behind a long hut with carts.",
      "src": [
       "codex",
-      "data"
+      "data",
+      "celteron"
      ]
     },
     "crop-circle": {
@@ -454,13 +540,21 @@
       "angormus"
      ]
     },
-    "enter-ogham-village": {
-     "text": "Straight on, far wall.",
-     "src": [
-      "codex",
-      "data"
-     ]
-    }
+    "enter-ogham-village": [
+     {
+      "text": "Straight on, far wall.",
+      "src": [
+       "codex",
+       "data"
+      ]
+     },
+     {
+      "text": "One blockade per layout: go around it.",
+      "src": [
+       "celteron"
+      ]
+     }
+    ]
    }
   },
   "G1_13_2": {
@@ -468,7 +562,8 @@
     "smithing-tools": {
      "text": "Cobble road; the room with a checkpoint.",
      "src": [
-      "codex"
+      "codex",
+      "celteron"
      ]
     },
     "kill-executioner": {
@@ -481,7 +576,8 @@
     "lever-leitis": {
      "text": "Pull it while his loot is still dropping.",
      "src": [
-      "angormus"
+      "angormus",
+      "celteron"
      ],
      "kind": "tip"
     },
@@ -491,12 +587,21 @@
       "data"
      ]
     },
-    "blacksmiths-chest": {
-     "text": "In the workshop with the smithing tools.",
-     "src": [
-      "maxroll-secrets"
-     ]
-    }
+    "blacksmiths-chest": [
+     {
+      "text": "In the workshop with the smithing tools.",
+      "src": [
+       "maxroll-secrets"
+      ]
+     },
+     {
+      "text": "Keep the orb and rune for your next weapon.",
+      "kind": "tip",
+      "src": [
+       "celteron"
+      ]
+     }
+    ]
    }
   },
   "G1_14": {
@@ -516,15 +621,30 @@
        "codex",
        "data"
       ]
+     },
+     {
+      "text": "One way from the start is a dead end.",
+      "src": [
+       "celteron"
+      ]
      }
     ],
-    "gallows-secret": {
-     "text": "Midway, by a checkpoint: up to the hanged man.",
-     "src": [
-      "maxroll-secrets",
-      "codex"
-     ]
-    }
+    "gallows-secret": [
+     {
+      "text": "Midway, by a checkpoint: up to the hanged man.",
+      "src": [
+       "maxroll-secrets",
+       "codex"
+      ]
+     },
+     {
+      "text": "Click the rope from below.",
+      "kind": "tip",
+      "src": [
+       "celteron"
+      ]
+     }
+    ]
    }
   },
   "G1_15": {
@@ -534,7 +654,8 @@
       "text": "First floor, far wall: read the Psalm.",
       "src": [
        "codex",
-       "maxroll-secrets"
+       "maxroll-secrets",
+       "celteron"
       ]
      },
      {
@@ -576,6 +697,13 @@
        "poevault"
       ],
       "kind": "boss"
+     },
+     {
+      "text": "Roll behind his swings; keep him mid-arena.",
+      "kind": "boss",
+      "src": [
+       "celteron"
+      ]
      }
     ]
    }
@@ -614,7 +742,8 @@
     {
      "text": "Level 10: greater flasks from Una, if needed.",
      "src": [
-      "maxroll-ls"
+      "maxroll-ls",
+      "celteron"
      ],
      "kind": "tip",
      "after": "town-to-grim-tangle",
@@ -624,7 +753,8 @@
     {
      "text": "A cold-resistance ring for Geonor.",
      "src": [
-      "maxroll-ls"
+      "maxroll-ls",
+      "celteron"
      ],
      "kind": "tip",
      "after": "town-to-grim-tangle",

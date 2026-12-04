@@ -1,5 +1,12 @@
 # Where we stopped — 2026-11-13
 
+> **v0.1.127 (2026-12-04): Celteron's campaign route merged in.** Every row says what it
+> gives again (Beira's cold res, Lachlann's and the Executioner's support gems, Zarka's gems,
+> Ketzuli's skill gem and more); 50 new lines across Acts 1–4, 71 confirmed, Rathbreaker's
+> "spheres" fixed to spears. Where it disagrees with ours: `docs/act1-zone-tips.md`, "From
+> Celteron". **Test:** a boss with a reward that the log does not see die stays listed on a
+> return visit until ticked; the Executioner is new among them (Ogham Village's second visit).
+
 > **v0.1.125 (2026-12-04): Angormus's Acts 2–4 in the guide.** 100 lines from the
 > same video (`data/guides/act2.json` to `act4.json`: ways, boss lines, tips, levels 27, 32
 > and 39); the rows he skips are optional now (Act 2: the Vastiri Hooded One, the first

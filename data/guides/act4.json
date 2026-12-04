@@ -2,16 +2,18 @@
  "act": 4,
  "about": "How to cross each Act 4 zone: a short line under each checklist row (by step id) and a line or two for the whole zone, as in act1.json. From Angormus's campaign guide (0.5.5); he expects 1.0 to move Act 4's rewards between islands, so check every line against 1.0. Evidence in docs/act1-zone-tips.md, \"Acts 2-4 from Angormus\".",
  "sources": {
-  "angormus": "Angormus (speedrunner), \"A TOP SPEEDRUNNER Explains Path of Exile 2 | Complete Campaign Guide\", YouTube tm2qTidRc2E, 2026-12-01 (0.5.5, Acts 1-4): zone by zone, read from its auto-captions."
+  "angormus": "Angormus (speedrunner), \"A TOP SPEEDRUNNER Explains Path of Exile 2 | Complete Campaign Guide\", YouTube tm2qTidRc2E, 2026-12-01 (0.5.5, Acts 1-4): zone by zone, read from its auto-captions.",
+  "celteron": "Celteron, \"PoE2 Campaign Route\" (celteron.github.io/poe2-campaign-route, github.com/Celteron/poe2-campaign-route; route 0.1.0, Acts 1-4, read 2026-12-04): a zone-by-zone route with each step's reward and short hints, written for 0.5 ahead of 1.0."
  },
  "zones": {
   "G4_town": {
    "hints": {
     "sail-arastas": {
-     "text": "First talk to the Hooded One in town.",
+     "text": "First talk to the Hooded One and Makoru.",
      "kind": "tip",
      "src": [
-      "angormus"
+      "angormus",
+      "celteron"
      ]
     }
    },
@@ -21,7 +23,15 @@
      "kind": "tip",
      "until": "sail-whakapanu",
      "src": [
-      "angormus"
+      "angormus",
+      "celteron"
+     ]
+    },
+    {
+     "text": "Resistances drop here: check your caps.",
+     "kind": "tip",
+     "src": [
+      "celteron"
      ]
     }
    ]
@@ -31,7 +41,8 @@
     "enter-journeys-end": {
      "text": "Hug the coastline to the exit.",
      "src": [
-      "angormus"
+      "angormus",
+      "celteron"
      ]
     }
    }
@@ -50,7 +61,8 @@
      "text": "Stay off the boat that explodes: it can kill.",
      "kind": "tip",
      "src": [
-      "angormus"
+      "angormus",
+      "celteron"
      ]
     }
    ]
@@ -61,14 +73,16 @@
      {
       "text": "Only necromancers drop it.",
       "src": [
-       "angormus"
+       "angormus",
+       "celteron"
       ]
      },
      {
       "text": "Leaving or respawning loses the key.",
       "kind": "tip",
       "src": [
-       "angormus"
+       "angormus",
+       "celteron"
       ]
      }
     ],
@@ -76,7 +90,8 @@
      {
       "text": "Hug the outside wall to the chapel door.",
       "src": [
-       "angormus"
+       "angormus",
+       "celteron"
       ]
      },
      {
@@ -86,7 +101,13 @@
        "angormus"
       ]
      }
-    ]
+    ],
+    "enter-solitary-confinement": {
+     "text": "From the chapel: hug the inner edge.",
+     "src": [
+      "celteron"
+     ]
+    }
    }
   },
   "G4_5_2": {
@@ -95,14 +116,16 @@
      {
       "text": "Hug the outside wall.",
       "src": [
-       "angormus"
+       "angormus",
+       "celteron"
       ]
      },
      {
       "text": "Use the ballista fast, or his life comes back.",
       "kind": "boss",
       "src": [
-       "angormus"
+       "angormus",
+       "celteron"
       ]
      }
     ]
@@ -128,9 +151,10 @@
     },
     "kill-scourge-of-the-skies": [
      {
-      "text": "Follow the zone's spiral to him.",
+      "text": "Follow the counter-clockwise spiral to him.",
       "src": [
-       "angormus"
+       "angormus",
+       "celteron"
       ]
      },
      {
@@ -138,6 +162,13 @@
       "kind": "boss",
       "src": [
        "angormus"
+      ]
+     },
+     {
+      "text": "Found him? Respawn to the shrine first.",
+      "kind": "tip",
+      "src": [
+       "celteron"
       ]
      }
     ]
@@ -149,6 +180,12 @@
      "text": "In the first part of the zone.",
      "src": [
       "angormus"
+     ]
+    },
+    "kill-blind-beast": {
+     "text": "Small cages: boss side; big cage: exit.",
+     "src": [
+      "celteron"
      ]
     }
    },
@@ -163,7 +200,8 @@
      "text": "Click the spire by a checkpoint: speed buff.",
      "kind": "tip",
      "src": [
-      "angormus"
+      "angormus",
+      "celteron"
      ]
     }
    ]
@@ -174,7 +212,8 @@
      "text": "Fire golem last: ruby; lightning last: topaz.",
      "kind": "tip",
      "src": [
-      "angormus"
+      "angormus",
+      "celteron"
      ]
     },
     "kill-krutog": {
@@ -187,17 +226,26 @@
   },
   "G4_3_1": {
    "hints": {
-    "kill-great-white-one": {
-     "text": "Walk up to the water's edge to call it.",
-     "src": [
-      "angormus"
-     ]
-    },
+    "kill-great-white-one": [
+     {
+      "text": "Walk up to the water's edge to call it.",
+      "src": [
+       "angormus"
+      ]
+     },
+     {
+      "text": "In the north of the island.",
+      "src": [
+       "celteron"
+      ]
+     }
+    ],
     "kill-clawcrunch": {
      "text": "One chance: dying or respawning loses him.",
      "kind": "tip",
      "src": [
-      "angormus"
+      "angormus",
+      "celteron"
      ]
     },
     "enter-singing-caverns": {
@@ -213,20 +261,30 @@
     "beckoning-clam": {
      "text": "Hug the outside wall.",
      "src": [
-      "angormus"
+      "angormus",
+      "celteron"
      ]
     },
-    "kill-diamora": {
-     "text": "Follow her singing: louder is closer.",
-     "src": [
-      "angormus"
-     ]
-    },
+    "kill-diamora": [
+     {
+      "text": "Follow her singing: louder is closer.",
+      "src": [
+       "angormus"
+      ]
+     },
+     {
+      "text": "Deepest section; statues line the way.",
+      "src": [
+       "celteron"
+      ]
+     }
+    ],
     "caverns-portal-town": {
      "text": "Talk to Matiki first, or he stays behind.",
      "kind": "tip",
      "src": [
-      "angormus"
+      "angormus",
+      "celteron"
      ]
     }
    }
@@ -242,7 +300,14 @@
     "silent-hall": {
      "text": "After the third test: hug the outer wall.",
      "src": [
-      "angormus"
+      "angormus",
+      "celteron"
+     ]
+    },
+    "waterfall-chest": {
+     "text": "Between the second and third test.",
+     "src": [
+      "celteron"
      ]
     }
    }
@@ -252,13 +317,15 @@
     "trial-of-ngakanu": {
      "text": "Hug the outside wall: all three trials.",
      "src": [
-      "angormus"
+      "angormus",
+      "celteron"
      ]
     },
     "kill-yama": {
      "text": "After the third trial: hug the inner wall.",
      "src": [
-      "angormus"
+      "angormus",
+      "celteron"
      ]
     }
    }
@@ -279,7 +346,8 @@
     "arastas-bells": {
      "text": "Cliff edge: exalts; deep inside: regals.",
      "src": [
-      "angormus"
+      "angormus",
+      "celteron"
      ]
     },
     "kill-torvian": [
@@ -293,7 +361,8 @@
       "text": "Make his rocks hit the casters: buffs gone.",
       "kind": "boss",
       "src": [
-       "angormus"
+       "angormus",
+       "celteron"
       ]
      }
     ]
@@ -304,7 +373,8 @@
      "kind": "tip",
      "until": "kill-torvian",
      "src": [
-      "angormus"
+      "angormus",
+      "celteron"
      ]
     }
    ]
@@ -314,7 +384,8 @@
     "enter-heart-of-the-tribe": {
      "text": "Hug the outside wall.",
      "src": [
-      "angormus"
+      "angormus",
+      "celteron"
      ]
     }
    }
@@ -323,16 +394,44 @@
    "hints": {
     "kill-tavakai": [
      {
-      "text": "A checkpoint mid-zone means wrong way.",
+      "text": "Go uphill; a mid-zone checkpoint: wrong way.",
       "src": [
-       "angormus"
+       "angormus",
+       "celteron"
       ]
      },
      {
       "text": "Stay on top of him; dodge phase two's shots.",
       "kind": "boss",
       "src": [
-       "angormus"
+       "angormus",
+       "celteron"
+      ]
+     },
+     {
+      "text": "Sun blast: hug the edge of the arena.",
+      "kind": "boss",
+      "src": [
+       "celteron"
+      ]
+     }
+    ]
+   }
+  },
+  "G4_10": {
+   "hints": {
+    "kill-benedictus": [
+     {
+      "text": "The exit is opposite the entrance.",
+      "src": [
+       "celteron"
+      ]
+     },
+     {
+      "text": "Respawn only before the fight.",
+      "kind": "tip",
+      "src": [
+       "celteron"
       ]
      }
     ]

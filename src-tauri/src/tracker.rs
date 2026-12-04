@@ -1850,7 +1850,7 @@ mod tests {
     fn act_one_is_the_fast_route() {
         let routes = load_routes();
         let step = |id: &str| routes.iter().flat_map(|r| &r.steps).find(|s| s.id == id);
-        let text = |id: &str| step(id).unwrap().parts.iter().map(|p| p.text.as_str()).collect::<String>();
+        let text = |id: &str| step(id).unwrap().parts.iter().filter(|p| p.style.as_deref() != Some("reward")).map(|p| p.text.as_str()).collect::<String>();
         let reward = |id: &str| step(id).unwrap().parts.iter().find(|p| p.style.as_deref() == Some("reward")).map(|p| p.text.clone());
         let pickups = [
             ("abandoned-stash", "Skill Gem"), ("kill-areagne", "Support Gem"), ("kill-ervig", "Support Gem"),
@@ -1876,9 +1876,13 @@ mod tests {
             assert!(step(id).is_none(), "{id} is dropped");
         }
         assert_eq!(text("kill-lachlann"), "Kill Lachlann, leave his ring");
-        // Bosses killed on the way carry no reward (decision 5).
-        for id in ["kill-beira", "kill-rust-king", "kill-lachlann", "kill-draven", "kill-asinia", "kill-executioner", "kill-geonor"] {
-            assert_eq!(reward(id), None, "{id}");
+        // Bosses killed on the way say what they give again (owner, 2026-12-04, after
+        // Celteron's route: "it also says about skill gems, support gems"; decision 5 undone).
+        for (id, gives) in [
+            ("kill-beira", "+10% Cold Res"), ("kill-rust-king", "Skill Gem"), ("kill-lachlann", "Support Gem"),
+            ("kill-draven", "Key Piece"), ("kill-asinia", "Key Piece"), ("kill-executioner", "Support Gem"),
+        ] {
+            assert_eq!(reward(id).as_deref(), Some(gives), "{id}");
         }
         // Outside Act 1: the letter pays the points, and the heart for Aggorat is a route row.
         assert_eq!(reward("deliver-lihl-lima-letter").as_deref(), Some("2 Passive Points"));
@@ -2830,6 +2834,8 @@ mod tests {
         shows(&mut inner, "G1_11", &["kill-crowbell", "enter-ogham-farmlands"], &[]);
         shows(&mut inner, "G1_13_1", &["unas-lute", "crop-circle", "enter-ogham-village"], &[]);
         shows(&mut inner, "G1_13_2", &["smithing-tools", "blacksmiths-chest", "kill-executioner", "lever-leitis", "village-portal-town"], &[]);
+        // Killed on the way, ticked as a click would: a reward boss left alive is listed on return.
+        toggle(&inner.routes.clone(), &mut inner.progress, "kill-executioner").unwrap();
         shows(&mut inner, "G1_town", &["deliver-unas-lute", "leitis-gem", "town-to-ogham-village"], &[]);
         shows(&mut inner, "G1_13_2", &["enter-manor-ramparts"], &[]);
         shows(&mut inner, "G1_14", &["gallows-secret", "enter-ogham-manor"], &[]);
@@ -2942,6 +2948,7 @@ mod tests {
         play(&mut inner, &[enter("G1_12")]);
         shows(&mut inner, "G1_11", &["kill-crowbell", "enter-ogham-farmlands"], &[]);
         play(&mut inner, &[enter("G1_13_1"), enter("G1_13_2")]);
+        toggle(&inner.routes.clone(), &mut inner.progress, "kill-executioner").unwrap();
         shows(&mut inner, "G1_town", &["finn-charm", "deliver-unas-lute", "leitis-gem", "town-to-ogham-village"], &[]);
         assert_eq!(inner.view().visit, 4);
         shows(&mut inner, "G1_13_2", &["enter-manor-ramparts"], &[]);
@@ -3237,7 +3244,7 @@ mod tests {
             ("G1_town", &[]),
         ];
         // The reward bosses the log does not name are killed on the way: ticked as a click would.
-        let kills: &[(usize, &str)] = &[(4, "kill-areagne"), (17, "kill-crowbell")];
+        let kills: &[(usize, &str)] = &[(4, "kill-areagne"), (17, "kill-crowbell"), (22, "kill-executioner")];
         for (n, (area, spoken)) in said.iter().enumerate() {
             let zone = inner.routes.iter().find(|r| r.zone.id == *area).map_or(1, |r| r.zone.level);
             let own = if *area == "G1_town" { inner.progress.level.unwrap_or(1) } else { zone.saturating_sub(1).max(1) };

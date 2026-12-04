@@ -74,7 +74,7 @@
         { "quest": "AscentToPower", "past": "Return to the Ardura Caravan and speak to Zarka" },
         { "quest": "OpenTheDesertGates", "past": "Return to the Caravan and speak to Zarka" }
       ],
-      "parts": [{ "text": "Talk to " }, { "text": "Zarka", "style": "npc" }]
+      "parts": [{ "text": "Talk to " }, { "text": "Zarka", "style": "npc" }, { "text": "Skill Gem", "style": "reward" }]
     },
     {
       "id": "caravan-asala-trial",
@@ -101,7 +101,7 @@
       "id": "caravan-zarka-relic",
       "kind": "objective",
       "screen": [{ "quest": "StealTheMastodonTusks", "past": "Return to the Ardura Caravan and talk to Zarka" }],
-      "parts": [{ "text": "Talk to " }, { "text": "Zarka", "style": "npc" }]
+      "parts": [{ "text": "Talk to " }, { "text": "Zarka", "style": "npc" }, { "text": "Support Gem", "style": "reward" }]
     },
     {
       "id": "travel-keth",
@@ -114,7 +114,7 @@
       "id": "caravan-zarka-keth",
       "kind": "objective",
       "screen": [{ "quest": "BurnTheWaterGoddess", "past": "Return to the Ardura Caravan and talk to Zarka" }],
-      "parts": [{ "text": "Talk to " }, { "text": "Zarka", "style": "npc" }]
+      "parts": [{ "text": "Talk to " }, { "text": "Zarka", "style": "npc" }, { "text": "Support Gem", "style": "reward" }]
     },
     {
       "id": "travel-valley-titans",
@@ -127,7 +127,7 @@
       "id": "caravan-zarka-grotto",
       "kind": "objective",
       "screen": [{ "quest": "PryTheFlameRuby", "past": "Give the Flame Ruby to Zarka" }],
-      "parts": [{ "text": "Talk to " }, { "text": "Zarka", "style": "npc" }]
+      "parts": [{ "text": "Talk to " }, { "text": "Zarka", "style": "npc" }, { "text": "Support Gem", "style": "reward" }]
     },
     {
       "id": "caravan-asala-grotto",

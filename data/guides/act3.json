@@ -2,7 +2,8 @@
  "act": 3,
  "about": "How to cross each Act 3 zone: a short line under each checklist row (by step id) and a line or two for the whole zone, as in act1.json. From Angormus's campaign guide (0.5.5); to be checked against 1.0. Evidence in docs/act1-zone-tips.md, \"Acts 2-4 from Angormus\".",
  "sources": {
-  "angormus": "Angormus (speedrunner), \"A TOP SPEEDRUNNER Explains Path of Exile 2 | Complete Campaign Guide\", YouTube tm2qTidRc2E, 2026-12-01 (0.5.5, Acts 1-4): zone by zone, read from its auto-captions."
+  "angormus": "Angormus (speedrunner), \"A TOP SPEEDRUNNER Explains Path of Exile 2 | Complete Campaign Guide\", YouTube tm2qTidRc2E, 2026-12-01 (0.5.5, Acts 1-4): zone by zone, read from its auto-captions.",
+  "celteron": "Celteron, \"PoE2 Campaign Route\" (celteron.github.io/poe2-campaign-route, github.com/Celteron/poe2-campaign-route; route 0.1.0, Acts 1-4, read 2026-12-04): a zone-by-zone route with each step's reward and short hints, written for 0.5 ahead of 1.0."
  },
  "zones": {
   "G3_1": {
@@ -10,19 +11,22 @@
     "kill-rootdredge": {
      "text": "Through the middle of the zone.",
      "src": [
-      "angormus"
+      "angormus",
+      "celteron"
      ]
     },
     "orok-campsite-basket": {
      "text": "At the very edge; kill both rares first.",
      "src": [
-      "angormus"
+      "angormus",
+      "celteron"
      ]
     },
     "enter-ziggurat-encampment": {
      "text": "Along the edge, often over a bridge.",
      "src": [
-      "angormus"
+      "angormus",
+      "celteron"
      ]
     }
    }
@@ -33,14 +37,16 @@
      "text": "Log out and in: he walks over meanwhile.",
      "kind": "tip",
      "src": [
-      "angormus"
+      "angormus",
+      "celteron"
      ]
     },
     "spear-to-servi": {
      "text": "No thawing charm yet? Take that one.",
      "kind": "tip",
      "src": [
-      "angormus"
+      "angormus",
+      "celteron"
      ]
     },
     "ziggurat-alva-idol": {
@@ -48,6 +54,20 @@
      "kind": "tip",
      "src": [
       "angormus"
+     ]
+    },
+    "orok-poison-servi": {
+     "text": "Your pick here is permanent.",
+     "kind": "tip",
+     "src": [
+      "celteron"
+     ]
+    },
+    "ziggurat-doryani": {
+     "text": "Log out after the cutscene: skips the sleep.",
+     "kind": "tip",
+     "src": [
+      "celteron"
      ]
     }
    }
@@ -65,7 +85,8 @@
       "text": "Cornered? Respawn at checkpoint to reset him.",
       "kind": "boss",
       "src": [
-       "angormus"
+       "angormus",
+       "celteron"
       ]
      }
     ],
@@ -85,7 +106,14 @@
     "enter-venom-crypts": {
      "text": "Follow the snakes on the ground.",
      "src": [
-      "angormus"
+      "angormus",
+      "celteron"
+     ]
+    },
+    "enter-infested-barrens": {
+     "text": "Close to the Venom Crypts' exit.",
+     "src": [
+      "celteron"
      ]
     }
    }
@@ -102,7 +130,8 @@
     "enter-chimeral-wetlands": {
      "text": "Hug a wall; where sand turns to jungle.",
      "src": [
-      "angormus"
+      "angormus",
+      "celteron"
      ]
     }
    }
@@ -113,7 +142,14 @@
      "text": "On a pillar? Hit the pillar to drop him.",
      "kind": "boss",
      "src": [
-      "angormus"
+      "angormus",
+      "celteron"
+     ]
+    },
+    "enter-machinarium": {
+     "text": "The world map shows the Machinarium side.",
+     "src": [
+      "celteron"
      ]
     }
    },
@@ -139,7 +175,24 @@
    }
   },
   "G3_10": {
-   "hints": {},
+   "hints": {
+    "chaos-trial-complete": [
+     {
+      "text": "Kill rares: they lower the timer.",
+      "kind": "tip",
+      "src": [
+       "celteron"
+      ]
+     },
+     {
+      "text": "Click the altar before you leave.",
+      "kind": "tip",
+      "src": [
+       "celteron"
+      ]
+     }
+    ]
+   },
    "general": [
     {
      "text": "Last monsters? Look at the minimap.",
@@ -156,13 +209,15 @@
      "text": "Respawn, death or leaving drops the cores.",
      "kind": "tip",
      "src": [
-      "angormus"
+      "angormus",
+      "celteron"
      ]
     },
     "kill-blackjaw": {
      "text": "Often near the end, by the exit.",
      "src": [
-      "angormus"
+      "angormus",
+      "celteron"
      ]
     }
    }
@@ -180,7 +235,8 @@
       "text": "No core? Respawn at checkpoint: they move.",
       "kind": "tip",
       "src": [
-       "angormus"
+       "angormus",
+       "celteron"
       ]
      }
     ]
@@ -191,7 +247,8 @@
     "molten-vault-wp": {
      "text": "Bottom path, straight out; up when forced.",
      "src": [
-      "angormus"
+      "angormus",
+      "celteron"
      ]
     }
    }
@@ -209,21 +266,40 @@
       "text": "Keep out of the molten gold; kite him off it.",
       "kind": "boss",
       "src": [
-       "angormus"
+       "angormus",
+       "celteron"
       ]
      }
     ]
-   }
+   },
+   "general": [
+    {
+     "text": "Frost Cores open altars: a gem and a ring.",
+     "kind": "tip",
+     "src": [
+      "celteron"
+     ]
+    }
+   ]
   },
   "G3_11": {
    "hints": {
-    "kill-queen-of-filth": {
-     "text": "Stay close: far away she rolls at you again.",
-     "kind": "boss",
-     "src": [
-      "angormus"
-     ]
-    }
+    "kill-queen-of-filth": [
+     {
+      "text": "Stay close: far away she rolls at you again.",
+      "kind": "boss",
+      "src": [
+       "angormus",
+       "celteron"
+      ]
+     },
+     {
+      "text": "At the far end.",
+      "src": [
+       "celteron"
+      ]
+     }
+    ]
    }
   },
   "G3_12": {
@@ -239,7 +315,8 @@
      "text": "Portal out once she starts: skip the lore.",
      "kind": "tip",
      "src": [
-      "angormus"
+      "angormus",
+      "celteron"
      ]
     }
    }
@@ -250,15 +327,24 @@
      "text": "Sell all four idols together: lots of gold.",
      "kind": "tip",
      "src": [
-      "angormus"
+      "angormus",
+      "celteron"
      ]
     },
-    "kill-viper-napuatzi": {
-     "text": "Cross water whenever you can.",
-     "src": [
-      "angormus"
-     ]
-    },
+    "kill-viper-napuatzi": [
+     {
+      "text": "Cross water whenever you can.",
+      "src": [
+       "angormus"
+      ]
+     },
+     {
+      "text": "Road splits: take the right, else down.",
+      "src": [
+       "celteron"
+      ]
+     }
+    ],
     "enter-aggorat": {
      "text": "Level 39 first.",
      "kind": "level",
@@ -266,26 +352,61 @@
      "src": [
       "angormus"
      ]
+    },
+    "sacrificial-heart": {
+     "text": "Only Vaal Goliaths drop it.",
+     "kind": "tip",
+     "src": [
+      "celteron"
+     ]
     }
    }
   },
   "G3_16": {
    "hints": {
-    "enter-black-chambers": {
-     "text": "After the altar: checkpoint back to the exit.",
-     "kind": "tip",
-     "src": [
-      "angormus"
-     ]
-    }
+    "enter-black-chambers": [
+     {
+      "text": "After the altar: checkpoint back to the exit.",
+      "kind": "tip",
+      "src": [
+       "angormus"
+      ]
+     },
+     {
+      "text": "Follow the red canal.",
+      "src": [
+       "celteron"
+      ]
+     }
+    ]
    }
   },
   "G3_17": {
    "hints": {
-    "kill-doryani": {
-     "text": "Two crossings, then to the middle.",
+    "kill-doryani": [
+     {
+      "text": "Two crossings, then to the middle.",
+      "src": [
+       "angormus",
+       "celteron"
+      ]
+     },
+     {
+      "text": "Bring lightning res; circle in phase two.",
+      "kind": "boss",
+      "src": [
+       "celteron"
+      ]
+     }
+    ]
+   }
+  },
+  "G3_2_2": {
+   "hints": {
+    "enter-azak-bog": {
+     "text": "Lever at the far end, then checkpoint back.",
      "src": [
-      "angormus"
+      "celteron"
      ]
     }
    }

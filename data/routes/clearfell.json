@@ -14,7 +14,7 @@
     {
       "id": "kill-beira",
       "kind": "objective",
-      "parts": [{ "text": "Kill " }, { "text": "Beira", "style": "boss" }],
+      "parts": [{ "text": "Kill " }, { "text": "Beira", "style": "boss" }, { "text": "+10% Cold Res", "style": "reward" }],
       "trigger": null,
       "evidence": "No kill line captured yet. Tick by hand. Her +10% cold resistance is not shown: the kill is on the way (decision 5, 2026-11-13)."
     },

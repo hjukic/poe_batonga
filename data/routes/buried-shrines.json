@@ -16,7 +16,7 @@
       "id": "choose-offering",
       "kind": "objective",
       "optional": true,
-      "parts": [{ "text": "Choose an Offering" }, { "text": "Resist Ring", "style": "reward" }],
+      "parts": [{ "text": "Choose an Offering" }, { "text": "Res Ring + Rune", "style": "reward" }],
       "trigger": null,
       "evidence": "No log line known. Tick by hand."
     },

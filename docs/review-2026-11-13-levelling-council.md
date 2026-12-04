@@ -33,7 +33,10 @@ current visit alone is enough in town.
 3. The panel shows the character's level next to the zone's, and a level target only while the
    character is under it.
 4. A boss quiet for 30 s is marked "probably done": the arrow moves on, a click confirms.
-5. A reward shows on a row only where it is the reason for the row.
+5. A reward shows on a row only where it is the reason for the row. *Undone 2026-12-04 by the
+   owner, after Celteron's route ("i like the style of that it also says about skill gems,
+   support gems"): every row says what it gives again (`docs/act1-zone-tips.md`, "From
+   Celteron").*
 
 Order of work: visits (F2), the Act 1 route (F1), the level and its targets (F3), the arrow
 (F4, F8), town errands (F5), the schematic and the rows (F6, F10, F11), boss lines (F7). Guide

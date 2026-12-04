@@ -34,7 +34,7 @@
       "kind": "objective",
       "silent": true,
       "screen": [{ "quest": "SearchForTheVaalRepository", "past": "Defeat Zicoatl, Warden of the Core" }],
-      "parts": [{ "text": "Kill " }, { "text": "Zicoatl", "style": "boss" }, { "text": "Soul Core", "style": "reward" }],
+      "parts": [{ "text": "Kill " }, { "text": "Zicoatl", "style": "boss" }, { "text": "Soul Core + Gem", "style": "reward" }],
       "trigger": null,
       "evidence": "Back at the start, click the Large Soul Core; loot it after the kill. No kill line known. Tick by hand."
     },

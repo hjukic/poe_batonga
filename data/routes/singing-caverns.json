@@ -8,7 +8,7 @@
       "id": "beckoning-clam",
       "kind": "objective",
       "optional": true,
-      "parts": [{ "text": "Beckoning Clam: Pearl" }],
+      "parts": [{ "text": "Beckoning Clam: Pearl" }, { "text": "Res Amulet", "style": "reward" }],
       "trigger": null,
       "evidence": "No log line known. Tick by hand."
     },

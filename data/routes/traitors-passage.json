@@ -36,7 +36,7 @@
       "id": "bell-chest",
       "kind": "objective",
       "optional": true,
-      "parts": [{ "text": "Bell Chest in dead end" }],
+      "parts": [{ "text": "Bell Chest in dead end" }, { "text": "Skill Gem", "style": "reward" }],
       "trigger": null,
       "evidence": "No log line known. Tick by hand."
     },

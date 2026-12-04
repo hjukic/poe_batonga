@@ -72,6 +72,7 @@ Freythorn, 13 before Ogham Manor, 14 before Geonor; 10 is the town's weapon base
 |---|---|---|
 | gtd | GuyThatDies, *I Spent One Month Making This Campaign Guide* (YouTube `UdIsZHbhXOY`): the fastest route, zone by zone; level targets, the Miller's corner, the Red Vale's weapon racks, the ring left, per-trip errands. Read through the council's benchmark summary. | 2026-04-23, 0.5 |
 | angormus | Angormus (speedrunner), *A TOP SPEEDRUNNER Explains Path of Exile 2 \| Complete Campaign Guide* (YouTube `tm2qTidRc2E`, 3:44 h, Acts 1–4, played as a Warrior). Act 1 read in full from its auto-captions (2026-12-04), then Acts 2–4 the same day; see "From Angormus" and "Acts 2–4 from Angormus" below. | 2026-12-01, 0.5.5 |
+| celteron | Celteron, *PoE2 Campaign Route* (celteron.github.io/poe2-campaign-route; text source on GitHub, MIT). Acts 1–4, each step with its reward and hints, for league starts and later runs. Read in full 2026-12-04; see "From Celteron" below. | route 0.1.0, 0.5 |
 | maxroll-ls | ZiggyD, *The Comprehensive League Start Leveling Guide* (Maxroll): gear and flask checkpoints by level (medium flasks from Areagne's cauldron, greater at 10 from Una, a cold-resistance ring for the Count). | 0.5.5, updated 2026-09-08 |
 | maxroll-secrets | ZiggyD, *Act 1 Campaign Secrets Guide* (Maxroll): where each secret is (sarcophagus, workshop chest, gallows, Candlemass's psalm, Forgotten Riches). | 0.3.0, updated 2025-08-27 |
 | domistae | Domistae `poe2-leveling`, `poe2_act1_guide.html` at `f682e2b`: the route files' source; its boss notes (Crowbell's slam, the King in the Mists' curses). | 0.5.5 |
@@ -226,6 +227,42 @@ Bay first; he says the order does not matter and 1.0 moves the rewards; the visi
 either order); league-mechanic rewards per zone (Expedition, delve, abyss: they change with
 the league); the Excavation's sections by clock direction (the captions are unclear);
 Kaimana's and the pearl amulet's trips; skipping Alva in Jiquani's Sanctum (her row stays).
+
+## From Celteron (2026-12-04)
+
+The owner liked Celteron's route ("i like the style of that it also says about skill gems,
+support gems, etc"): a zone-by-zone list of Acts 1–4 where each step names what it gives, with
+short hints under it. Compared row by row with ours and taken in v0.1.127 (source `celteron`,
+in all four guide files):
+
+- **Rewards on every row again** (the council's decision 5 undone): Beira's +10% cold res, the
+  Rust King's skill gem, Lachlann's and the Executioner's support gems, Draven's and Asinia's
+  key pieces (ours from before 2026-11-13; Lachlann's was a skill gem, Celteron's newer route
+  says support gem); Zarka's skill gem and three support gems in the Ardura Caravan, the bell
+  chest's skill gem, Ketzuli's skill gem, a gem with Xyclucian's Ultimatum and Zicoatl's core,
+  the offering's ring and rune, the clam's resistance amulet, the totems' stats or resistances.
+- **New lines (50)**, e.g. a second starter weapon by respawning at the Wounded Man, the
+  Miller's slam, the Rust King's obelisks humming, the ring transmuted at once, the Crowbell
+  stunned into his bell, Geonor's swings, identify everything with Ctrl+click on the Hooded
+  One, Asala summoned by a respawn at the Halani gate, hyenas only for the relic, Kabala's tile
+  with ears, the first titan face, Zalmarath's armpit, the Spires in line with the start, the
+  Trial of Chaos' rares and altar, Frost Cores' altars, Vaal Goliaths only for the heart, the
+  red canal to the Black Chambers, Doryani's lightning, Act 4's resistance drop, the Blind
+  Beast's cages, the Great White in the north, Diamora's statues, the waterfall chest between
+  the second and third test, the Excavation's exit opposite the entrance, Tavakai's sun blast.
+- **Changed:** Rathbreaker's thrown "spheres" were the captions mishearing spears; Arastas
+  needs the Hooded One and Makoru first; Shrike Island's spiral is counter-clockwise; Heart of
+  the Tribe: always uphill.
+- **Confirmed (source added):** 71 lines, among them most of Angormus's Acts 2–4.
+
+Not taken: his split into league start and later runs, vendor checks, Pounce and wolf-form
+skips, a new Mausoleum instance for item level, Lachlann's ring (ours is left), the
+Dreadnought at level 28 to 29 (Angormus: 27, kept). Where the two differ, ours stays and 1.0
+decides: Risu's skill gem (ours: Rudja's), Rathbreaker's gem (ours: Zarka's), "+2 weapon set
+points" for the Crowbell, the lute, Kabala, Shambrin, Silverfist, the heart, Tujen and Navali
+(ours: "2 Passive Points"), the Volcanic Warrens' lava upstream (Angormus: with the flow), the
+Azak Bog arena up-left or up-right (ours: top right), the waterfall chest's gem (ours: spirit
+gem; Angormus: a level 12 skill gem). His Rotten Druid with a support gem is our Ervig.
 
 ## Not confirmed for 0.5.5 (check in 1.0)
 

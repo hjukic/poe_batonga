@@ -25,7 +25,7 @@
       "id": "kill-executioner",
       "kind": "objective",
       "screen": [{ "quest": "TheExecutioner", "past": "Kill the Executioner" }],
-      "parts": [{ "text": "Kill " }, { "text": "The Executioner", "style": "boss" }],
+      "parts": [{ "text": "Kill " }, { "text": "The Executioner", "style": "boss" }, { "text": "Support Gem", "style": "reward" }],
       "trigger": null,
       "evidence": "No kill line known. Tick by hand."
     },
