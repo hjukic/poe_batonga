@@ -147,8 +147,9 @@ Its states and their page checks: `scripts/panel-states.mjs`, run by `scripts/re
   character (the field, "Use character", the previous-progress option, "Always show character
   name"); Reset progress, Update and restart, Quit. No tooltip explains how the app works.
 - **The levels** (`levelState`, `headerLevels`): the area's level, muted, then the character's
-  in a chip coloured by its state, next to the lock: amber `under` (below the level target on
-  show, `unmetLevelTarget`, or below the area's level by more than the game's full-XP band,
+  in a chip coloured by its state, next to the lock: amber `under` (below a level target of
+  the zone's lines, `unmetLevelTarget`, read from the zone's guide whether or not "Zone guide"
+  shows its lines, or below the area's level by more than the game's full-XP band,
   `3 + floor(level / 16)` levels, `xpBand`), green `good` (within the band), blue `over`
   (above it by more than the band). No state: the level unknown ("you ?", muted), or no area
   level and no unmet target (a town shows no area level). Hovered, one line drawn by the page

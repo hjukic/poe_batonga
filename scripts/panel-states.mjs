@@ -151,10 +151,16 @@ export function panelStates(views) {
         previewInputAreas(true);
         const box = document.querySelector('#levels').getBoundingClientRect();
         if (areas().some((a) => hits(a, box))) fail('locked, the levels take the mouse with nothing to say');` },
-    { name: '07-level-target', note: 'Ogham Manor at level 12 (by hand: the level; the replay has 14), under the level target of its level line. Check: the level under by the target',
+    { name: '07-level-target', note: 'Ogham Manor at level 12 (by hand: the level; the replay has 14), under the level target of its level line. Check: the level under by the target, the same with "Zone guide" off',
       view: view('26-G1_15', (v) => { v.level = 12; return v; }), status: 'locked', settings: defaults, backdrop: 'dark',
       check: `${fail}
-        levelIs('under', /^Reach level \\d+ first$/);` },
+        levelIs('under', /^Reach level \\d+ first$/);
+        const note = document.querySelector('#level-note').textContent;
+        const toggle = document.querySelector('#zone-guide-enabled');
+        toggle.click();
+        if (toggle.checked || document.querySelector('#route .hint')) fail('"Zone guide" did not go off');
+        levelIs('under', new RegExp('^' + note + '$'));
+        toggle.click();` },
     { name: '08-zone-done', note: 'The Red Vale with every row done (by hand)',
       view: view('07-G1_5', allDone), status: 'locked', settings: defaults, backdrop: 'dark' },
     { name: '09-zone-done-unfolded', note: 'The same after a click on "quests completed"',

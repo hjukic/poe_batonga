@@ -419,12 +419,16 @@ function summaryRow(text: string, done: boolean, onClick = () => { unfolded = !u
 /** The guide of the zone on show (`zone-guides.ts`): the zone's own lines and the lines
  *  `stepRow` puts under the checklist rows. Null when "Zone guide" is off. */
 let guide: ZoneGuide | null = null;
+/** The same guide whether or not its lines are shown: the level's state reads its level targets
+ *  (`renderHeader`), so the "Zone guide" switch does not change it. */
+let guideData: ZoneGuide | null = null;
 /** The zone's schematic. Null when "Layout guide" is off: the two are switched apart. */
 let layout: Drawing | null = null;
 /** What the guide's conditions are evaluated against (hints.ts). */
 let hintContext: HintContext | null = null;
 function renderGuide(view: TrackerView) {
   const found = view.inZone ? guideFor(view.zone?.id) : null;
+  guideData = found;
   guide = zoneGuide.checked ? found : null;
   layout = layoutGuide.checked ? found?.drawing ?? null : null;
   hintContext = { level: view.level ?? null, steps: view.steps };
@@ -492,8 +496,9 @@ function renderTracker(view: TrackerView) {
   // Only this visit's steps (owner, 2026-11-13: the count of other visits' steps is noise).
   const steps = wanted.filter((step) => step.visit === view.visit);
   passedIds = new Set(mode === 'checklist' ? passedSteps(steps) : []);
-  const target = mode === 'checklist' && guide && hintContext
-    ? unmetLevelTarget(steps.filter((step) => step.state !== 'done').map((step) => guide?.hints[step.id]), guide.general, hintContext)
+  // The level targets come from the zone's guide whether or not its lines are shown.
+  const target = mode === 'checklist' && guideData && hintContext
+    ? unmetLevelTarget(steps.filter((step) => step.state !== 'done').map((step) => guideData?.hints[step.id]), guideData.general, hintContext)
     : null;
   renderHeader(view, target);
   // The zone's lines and schematic go with the rows: none for a finished zone (its rows fold
