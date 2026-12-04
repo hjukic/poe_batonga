@@ -11,7 +11,8 @@
   "poevault": "poe-vault.com, Act 1 Boss Guide: each boss's attacks and phases (no date or version given; read 2026-11-13).",
   "gtd": "GuyThatDies, \"I Spent One Month Making This Campaign Guide\", YouTube UdIsZHbhXOY, 2026-04-23 (0.5): the fastest route, zone by zone.",
   "maxroll-ls": "ZiggyD, \"The Comprehensive League Start Leveling Guide\", Maxroll, for 0.5.5, updated 2026-09-08: gear and flask checkpoints by level.",
-  "maxroll-secrets": "ZiggyD, \"Act 1 Campaign Secrets Guide\", Maxroll, updated 2025-08-27 (0.3.0): where each Act 1 secret is."
+  "maxroll-secrets": "ZiggyD, \"Act 1 Campaign Secrets Guide\", Maxroll, updated 2025-08-27 (0.3.0): where each Act 1 secret is.",
+  "angormus": "Angormus (speedrunner), \"A TOP SPEEDRUNNER Explains Path of Exile 2 | Complete Campaign Guide\", YouTube tm2qTidRc2E, 2026-12-01 (0.5.5, Acts 1-4): zone by zone, read from its auto-captions."
  },
  "zones": {
   "G1_1": {
@@ -91,26 +92,45 @@
       "data"
      ]
     },
-    "kill-areagne": {
-     "text": "Her hut, halfway in.",
-     "src": [
-      "data"
-     ]
-    },
+    "kill-areagne": [
+     {
+      "text": "Her hut, halfway in.",
+      "src": [
+       "data"
+      ]
+     },
+     {
+      "text": "Step into the hut: she appears as you leave.",
+      "src": [
+       "angormus"
+      ],
+      "kind": "tip"
+     }
+    ],
     "enter-red-vale": {
      "text": "River upstream, far end.",
      "src": [
       "poe2way",
       "codex",
-      "data"
+      "data",
+      "angormus"
      ]
     },
-    "runic-seals": {
-     "text": "At the Tree of Souls.",
-     "src": [
-      "maxroll"
-     ]
-    }
+    "runic-seals": [
+     {
+      "text": "At the Tree of Souls.",
+      "src": [
+       "maxroll"
+      ]
+     },
+     {
+      "text": "Then portal out: talk to Una in town.",
+      "src": [
+       "angormus"
+      ],
+      "kind": "tip"
+     }
+    ]
    },
    "general": [
     {
@@ -128,7 +148,8 @@
      "until": "enter-red-vale",
      "src": [
       "maxroll-secrets",
-      "maxroll-ls"
+      "maxroll-ls",
+      "angormus"
      ]
     }
    ]
@@ -146,7 +167,8 @@
      {
       "text": "Open weapon racks on the way: better weapons.",
       "src": [
-       "gtd"
+       "gtd",
+       "angormus"
       ],
       "kind": "tip"
      }
@@ -157,7 +179,17 @@
       "maxroll"
      ]
     }
-   }
+   },
+   "general": [
+    {
+     "text": "Checkpoints refill flasks: respawn at one.",
+     "kind": "tip",
+     "until": "kill-rust-king",
+     "src": [
+      "angormus"
+     ]
+    }
+   ]
   },
   "G1_6": {
    "hints": {
@@ -182,7 +214,8 @@
       "kind": "tip",
       "src": [
        "codex",
-       "poe2way"
+       "poe2way",
+       "angormus"
       ]
      }
     ],
@@ -199,7 +232,8 @@
     "talk-lachlann": {
      "text": "Near the entrance.",
      "src": [
-      "data"
+      "data",
+      "angormus"
      ]
     },
     "ancient-ruins": {
@@ -238,7 +272,8 @@
      "text": "Then respawn at checkpoint to skip the talk.",
      "src": [
       "poe2way",
-      "codex"
+      "codex",
+      "angormus"
      ],
      "kind": "tip"
     },
@@ -252,11 +287,20 @@
    },
    "general": [
     {
+     "text": "Click the waypoint at the entrance.",
+     "kind": "tip",
+     "until": "enter-mausoleum",
+     "src": [
+      "angormus"
+     ]
+    },
+    {
      "text": "Click a checkpoint to travel to another.",
      "kind": "tip",
      "src": [
       "gtd",
-      "maxroll-ls"
+      "maxroll-ls",
+      "angormus"
      ]
     }
    ]
@@ -264,9 +308,10 @@
   "G1_8": {
    "hints": {
     "kill-draven": {
-     "text": "Wheel tile, then far end; else the long wall.",
+     "text": "Opposite corner, past the wheel tile.",
      "src": [
-      "codex"
+      "codex",
+      "angormus"
      ]
     },
     "forgotten-riches": {
@@ -280,6 +325,12 @@
   },
   "G1_9": {
    "hints": {
+    "haunted-treasure": {
+     "text": "At the junction: check both sides.",
+     "src": [
+      "angormus"
+     ]
+    },
     "kill-asinia": [
      {
       "text": "Through the middle, far side.",
@@ -304,7 +355,8 @@
       "text": "Follow the blood trails.",
       "src": [
        "codex",
-       "poe2way"
+       "poe2way",
+       "angormus"
       ]
      },
      {
@@ -344,7 +396,8 @@
      "text": "Follow the signposts.",
      "src": [
       "codex",
-      "poe2way"
+      "poe2way",
+      "angormus"
      ]
     }
    },
@@ -352,7 +405,8 @@
     {
      "text": "Places sit in the corners: follow the edges.",
      "src": [
-      "codex"
+      "codex",
+      "angormus"
      ]
     }
    ]
@@ -394,6 +448,12 @@
       "data"
      ]
     },
+    "crop-circle": {
+     "text": "Cross its middle to make them appear.",
+     "src": [
+      "angormus"
+     ]
+    },
     "enter-ogham-village": {
      "text": "Straight on, far wall.",
      "src": [
@@ -414,8 +474,16 @@
     "kill-executioner": {
      "text": "Hug the right wall.",
      "src": [
-      "codex"
+      "codex",
+      "angormus"
      ]
+    },
+    "lever-leitis": {
+     "text": "Pull it while his loot is still dropping.",
+     "src": [
+      "angormus"
+     ],
+     "kind": "tip"
     },
     "enter-manor-ramparts": {
      "text": "Behind his arena.",
@@ -461,18 +529,28 @@
   },
   "G1_15": {
    "hints": {
-    "kill-candlemass": {
-     "text": "First floor, far wall: read the Psalm.",
-     "src": [
-      "codex",
-      "maxroll-secrets"
-     ]
-    },
+    "kill-candlemass": [
+     {
+      "text": "First floor, far wall: read the Psalm.",
+      "src": [
+       "codex",
+       "maxroll-secrets"
+      ]
+     },
+     {
+      "text": "Or after Geonor, while his loot drops.",
+      "src": [
+       "angormus"
+      ],
+      "kind": "tip"
+     }
+    ],
     "kill-geonor": [
      {
       "text": "Level 14 first.",
       "src": [
-       "gtd"
+       "gtd",
+       "angormus"
       ],
       "kind": "level",
       "below": 14
@@ -482,7 +560,14 @@
       "src": [
        "codex",
        "poe2way",
-       "data"
+       "data",
+       "angormus"
+      ]
+     },
+     {
+      "text": "Floor three: past the table; else dead end.",
+      "src": [
+       "angormus"
       ]
      },
      {

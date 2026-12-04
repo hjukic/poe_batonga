@@ -65,17 +65,11 @@
       "evidence": "No log line known. Tick by hand."
     },
     {
-      "id": "grelwood-una-seals",
-      "kind": "objective",
-      "screen": [{ "quest": "TreeOfSouls", "past": "Speak to Una about what you have just witnessed" }],
-      "parts": [{ "text": "Talk to " }, { "text": "Una", "style": "npc" }]
-    },
-    {
       "id": "grelwood-portal-town",
       "kind": "objective",
       "parts": [{ "text": "Portal to town" }],
       "trigger": { "type": "zoneEntered", "area": "G1_town", "after": "town-to-grelwood" },
-      "evidence": "Zone-generation line, counted only once town-to-grelwood is done (the waypoint trip back to The Grelwood): the log cannot see grelwood-una-seals, the step meant."
+      "evidence": "Zone-generation line, counted only once town-to-grelwood is done (the waypoint trip back to The Grelwood): the log cannot see the seals. Una is not talked to at the tree: the fast route talks to her in town (Angormus, 2026-12-01)."
     }
   ]
 }

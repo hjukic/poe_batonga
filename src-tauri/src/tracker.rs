@@ -2234,7 +2234,7 @@ mod tests {
     /// the Red Vale proves the Grelwood's way there was taken.
     #[test]
     fn coming_back_from_a_zone_proves_its_exit() {
-        let seals = ["kill-areagne", "runic-seals", "grelwood-una-seals", "grelwood-portal-town"]; // Areagne lives: rule 6
+        let seals = ["kill-areagne", "runic-seals", "grelwood-portal-town"]; // Areagne lives: rule 6
         let mut inner = playing();
         play(&mut inner, &[enter("G1_5")]);
         assert_eq!(inner.progress.completed["enter-red-vale"].source, "implied", "where from is not known");
@@ -2770,7 +2770,7 @@ mod tests {
     const GRELWOOD_FIRST_ALL: [&str; 6] =
         ["grelwood-talk-una", "grelwood-waypoint", "kill-areagne", "grelwood-grim-tangle-wp", "kill-gerung", "enter-red-vale"];
     /// The Grelwood's seals visit in a replay that never kills Areagne: she comes along (rule 6).
-    const SEALS: [&str; 4] = ["kill-areagne", "runic-seals", "grelwood-una-seals", "grelwood-portal-town"];
+    const SEALS: [&str; 3] = ["kill-areagne", "runic-seals", "grelwood-portal-town"];
     const HUNTING_FIRST: [&str; 4] = ["hunting-grounds-waypoint", "kill-crowbell", "small-ritual", "hunting-grounds-to-freythorn"];
     const HUNTING_FIRST_ALL: [&str; 5] =
         ["hunting-grounds-waypoint", "talk-delwyn", "kill-crowbell", "small-ritual", "hunting-grounds-to-freythorn"];
@@ -3062,9 +3062,9 @@ mod tests {
         let mut inner = playing();
         to_the_grelwood(&mut inner);
         play(&mut inner, &[enter("G1_5"), enter("G1_town"), enter("G1_4")]);
-        assert_eq!(rows(&inner, false), ["kill-areagne", "runic-seals", "grelwood-una-seals", "grelwood-portal-town"]);
+        assert_eq!(rows(&inner, false), ["kill-areagne", "runic-seals", "grelwood-portal-town"]);
         toggle(&inner.routes.clone(), &mut inner.progress, "kill-areagne").unwrap();
-        assert_eq!(rows(&inner, false), ["runic-seals", "grelwood-una-seals", "grelwood-portal-town"]);
+        assert_eq!(rows(&inner, false), ["runic-seals", "grelwood-portal-town"]);
     }
 
     /// Council round 2 (Opus's replays). Act 4: Kingsmarch reached from Journey's End is the
@@ -3108,7 +3108,7 @@ mod tests {
         let mut inner = playing();
         to_the_grelwood(&mut inner);
         play(&mut inner, &[enter("G1_5"), enter("G1_town"), enter("G1_4"), enter("G1_town")]);
-        for id in ["runic-seals", "grelwood-una-seals"] {
+        for id in ["runic-seals"] {
             assert!(!inner.progress.completed.contains_key(id), "{id}");
         }
         let mut inner = playing();

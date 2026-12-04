@@ -1,5 +1,12 @@
 # Where we stopped — 2026-11-13
 
+> **v0.1.124 (2026-12-04): Angormus's Act 1 in the guide.** The speedrunner's campaign
+> video (YouTube `tm2qTidRc2E`, 0.5.5) added nine lines and confirmed many others; the row
+> "Talk to Una" at the Tree of Souls is gone (talk to her in town). What was taken and what
+> not: `docs/act1-zone-tips.md`, "From Angormus". **Test:** an Act 1 run; the new lines are
+> under Areagne, the seals, the Red Vale, the Cemetery, Draven, the Haunted Treasure, the
+> crop circle, the lever, Candlemass and Geonor.
+
 > **v0.1.121 (Sue's side, 2026-11-13): the panel for a fast league start.** A council
 > reviewed the overlay against the fastest players' levelling guides
 > (`docs/review-2026-11-13-levelling-council.md`, `docs/levelling-benchmark.md`); this is

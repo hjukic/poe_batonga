@@ -931,7 +931,6 @@ const browserPreview: TrackerView = {
     {"id": "kill-gerung", "kind": "objective", "optional": true, "parts": [{"text": "Kill "}, {"style": "boss", "text": "Gerung"}, {"style": "reward", "text": "Skill Gem"}], "source": null, "state": "manual", "target": "Gerung", "tracked": true, "visit": 0},
     {"id": "enter-red-vale", "kind": "objective", "optional": false, "parts": [{"text": "Enter The Red Vale"}], "source": null, "state": "open", "target": "The Red Vale", "tracked": true, "visit": 0},
     {"id": "runic-seals", "kind": "objective", "optional": false, "parts": [{"text": "Activate 3 Runic Seals"}], "source": null, "state": "manual", "target": null, "tracked": false, "visit": 1},
-    {"id": "grelwood-una-seals", "kind": "objective", "optional": false, "parts": [{"text": "Talk to "}, {"style": "npc", "text": "Una"}], "source": null, "state": "manual", "target": null, "tracked": false, "visit": 1},
     {"id": "grelwood-portal-town", "kind": "objective", "optional": false, "parts": [{"text": "Portal to town"}], "source": null, "state": "open", "target": null, "tracked": true, "visit": 1},
   ],
 };

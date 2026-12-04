@@ -69,6 +69,7 @@ Freythorn, 13 before Ogham Manor, 14 before Geonor; 10 is the town's weapon base
 | Key | Source | Date / version |
 |---|---|---|
 | gtd | GuyThatDies, *I Spent One Month Making This Campaign Guide* (YouTube `UdIsZHbhXOY`): the fastest route, zone by zone; level targets, the Miller's corner, the Red Vale's weapon racks, the ring left, per-trip errands. Read through the council's benchmark summary. | 2026-04-23, 0.5 |
+| angormus | Angormus (speedrunner), *A TOP SPEEDRUNNER Explains Path of Exile 2 \| Complete Campaign Guide* (YouTube `tm2qTidRc2E`, 3:44 h, Acts 1–4, played as a Warrior). Act 1 read in full from its auto-captions (2026-12-04); see "From Angormus" below. | 2026-12-01, 0.5.5 |
 | maxroll-ls | ZiggyD, *The Comprehensive League Start Leveling Guide* (Maxroll): gear and flask checkpoints by level (medium flasks from Areagne's cauldron, greater at 10 from Una, a cold-resistance ring for the Count). | 0.5.5, updated 2026-09-08 |
 | maxroll-secrets | ZiggyD, *Act 1 Campaign Secrets Guide* (Maxroll): where each secret is (sarcophagus, workshop chest, gallows, Candlemass's psalm, Forgotten Riches). | 0.3.0, updated 2025-08-27 |
 | domistae | Domistae `poe2-leveling`, `poe2_act1_guide.html` at `f682e2b`: the route files' source; its boss notes (Crowbell's slam, the King in the Mists' curses). | 0.5.5 |
@@ -139,16 +140,42 @@ in v0.1.107. What the overlay showed went into them: the Brambleghast next to th
 exit, Una's lute in front of the Farmlands entrance, Lachlann's arena behind you as you come
 into the Cemetery.
 
+## From Angormus (2026-12-04)
+
+The owner asked to bring the speedrunner's Act 1 into the guide ("he is a profi speedrunner").
+Taken in v0.1.124:
+
+- New lines: Areagne appears as you leave her hut; checkpoints refill flasks (Red Vale, until
+  the Rust King); the Cemetery's waypoint is not taken automatically (until the Mausoleum);
+  Draven in the opposite corner (merged with the codex's wheel tile); the Haunted Treasure at
+  the Tomb's junction, both sides; the crop circle's rares appear when you cross its middle;
+  the lever pulled while the Executioner's loot drops; the Manor's third floor past the table;
+  Candlemass after Geonor, while his loot drops.
+- The row "Talk to Una" at the Tree of Souls is gone: he portals out after the seals and
+  talks to her in town (`town-una-roots`); the seals row says so.
+- Confirmed (source added): the Red Vale upstream, the weapon racks, Areagne's cauldron,
+  Una's song skipped, Lachlann near the entrance, the Memorial Gate respawn, checkpoint
+  travel, the Hunting Grounds' edges, blood trails and signposts, the Executioner's wall, the
+  Manor's floors, level 14 for Geonor.
+
+Not taken: his Warrior's weapon steps (a Forge Maul at item level 11, a new instance of the
+Mausoleum for item level, the Farmlands blockage jumped with Pounce: build-specific); his
+zone order (the Farmlands and Ogham Village before Freythorn, with Freythorn's waypoint
+grabbed early; the visits follow either order); "magic packs are worth three times the
+experience" (general play, not a place); the Forbidden Rites rituals (gone in 1.0). His
+Acts 2–4 wait with the rest of their guide text for 1.0.
+
 ## Not confirmed for 0.5.5 (check in 1.0)
 
 - Boss lines from poevault (Asinia's bone cage, Geonor's frost sigils, the King in the Mists'
   two curses): the page gives no version; the moves are old ones and may have changed.
 - Where-lines from maxroll-secrets (0.3.0): the workshop chest, the gallows by a checkpoint,
   Candlemass's psalm, Forgotten Riches' pillar switch.
-- The Miller's far corner and the Red Vale's weapon racks: gtd (0.5), read only through the
-  benchmark's summary, not the video.
-- Left without a way line: the Grim Tangle waypoint grab, the Tomb's Haunted Treasure and the
-  Farmlands' crop circle (no source says where they are).
+- The Miller's far corner: gtd (0.5), read only through the benchmark's summary, not the
+  video (Angormus fights him "in this nice little nook").
+- Angormus's lines come from auto-captions with gaps; the Haunted Treasure's junction and
+  the Manor's table are the least clear.
+- Left without a way line: the Grim Tangle waypoint grab (no source says where it is).
 
 ## Next
 

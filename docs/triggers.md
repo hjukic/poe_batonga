@@ -58,7 +58,7 @@ the log cannot tick; they now name the nearest earlier step it can.
 Two kinds, read by `src-tauri/src/tracker.rs`:
 
 ```json
-"trigger": { "type": "zoneEntered", "area": "G1_town", "after": "grelwood-una-seals" }
+"trigger": { "type": "zoneEntered", "area": "G1_town", "after": "town-to-grelwood" }
 
 "trigger": {
   "type": "npcLine",

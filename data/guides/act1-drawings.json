@@ -599,8 +599,7 @@
      "anchor": "start",
      "steps": [
       "grelwood-waypoint",
-      "runic-seals",
-      "grelwood-una-seals"
+      "runic-seals"
      ]
     },
     {

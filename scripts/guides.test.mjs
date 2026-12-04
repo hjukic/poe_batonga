@@ -238,7 +238,7 @@ test("the town's visits in the route file are contract 3's", () => {
 // Contract 3: rows dropped from the Act 1 route keep no hints; the rows that replace them do.
 const DROPPED = {
   G1_town: ['town-talk-finn', 'town-una-cemetery', 'town-hooded-one', 'town-talk-all'],
-  G1_4: ['grelwood-red-vale-wp'],
+  G1_4: ['grelwood-red-vale-wp', 'grelwood-una-seals'],
   G1_11: ['hunting-grounds-town', 'freythorn-wp', 'farmlands-wp'],
   G1_12: ['freythorn-to-farmlands'],
 };

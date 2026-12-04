@@ -24,7 +24,7 @@ const CONTRACT3 = {
   G1_2: ['abandoned-stash', 'kill-beira', 'enter-mud-burrow', 'enter-grelwood'],
   G1_3: ['kill-devourer', 'mud-burrow-back'],
   G1_4: ['grelwood-talk-una', 'grelwood-waypoint', 'kill-areagne', 'grelwood-grim-tangle-wp', 'kill-gerung', 'enter-red-vale',
-    'runic-seals', 'grelwood-una-seals', 'grelwood-portal-town'],
+    'runic-seals', 'grelwood-portal-town'],
   G1_5: ['obelisks-of-rust', 'kill-rust-king', 'red-vale-portal-town'],
   G1_6: ['grim-tangle-waypoint', 'kill-ervig', 'enter-cemetery'],
   G1_7: ['talk-lachlann', 'ancient-ruins', 'enter-mausoleum', 'enter-tomb', 'memorial-gate', 'kill-lachlann', 'enter-hunting-grounds'],
@@ -68,7 +68,7 @@ test('every place a row stands for is tagged; the changed routes are drawn per p
     }
     for (const line of drawing.route ?? []) assert.ok(tagsOf(line).length, `${zone}: a route line has no step`);
   }
-  assert.deepEqual(tagsIn('G1_4').sort(), ['enter-red-vale', 'grelwood-grim-tangle-wp', 'grelwood-talk-una', 'grelwood-una-seals', 'grelwood-waypoint', 'kill-areagne', 'kill-gerung', 'runic-seals']);
+  assert.deepEqual(tagsIn('G1_4').sort(), ['enter-red-vale', 'grelwood-grim-tangle-wp', 'grelwood-talk-una', 'grelwood-waypoint', 'kill-areagne', 'kill-gerung', 'runic-seals']);
   assert.ok(tagsIn('G1_11').includes('enter-ogham-farmlands') && tagsIn('G1_11').includes('kill-crowbell'));
   assert.ok(tagsIn('G1_7').includes('enter-hunting-grounds') && tagsIn('G1_7').includes('ancient-ruins'));
   const all = JSON.stringify(drawings);
@@ -129,7 +129,7 @@ const ways = (svg) => (svg.match(/<polyline[^>]*stroke="#ffd27a"/g) ?? []).lengt
 const litLabel = (svg, text) => new RegExp(`(^|[^"])<text[^>]*>${text}</text>`).test(svg.replace(/<g opacity="[0-9.]+"><text[^>]*>[^<]*<\/text><\/g>/g, ''));
 test('a return visit by waypoint or portal draws no first entrance and no way from it: only its target', () => {
   const returns = [
-    ['G1_4', ['runic-seals', 'grelwood-una-seals', 'grelwood-portal-town'], 'From Clearfell', 'Tree of Souls'],
+    ['G1_4', ['runic-seals', 'grelwood-portal-town'], 'From Clearfell', 'Tree of Souls'],
     ['G1_11', ['enter-ogham-farmlands'], 'From the Cemetery', 'Ogham Farmlands'],
     ['G1_13_2', ['enter-manor-ramparts'], 'From the Farmlands', 'Manor Ramparts'],
     ['G1_6', ['kill-ervig', 'enter-cemetery'], 'From the Grelwood', 'Ervig'],
@@ -167,6 +167,6 @@ test('no schematic when nothing in it is lit for the rows on show', () => {
   assert.equal(drawable(drawings.G1_1, visitState('G1_1', riverbank, ['kill-bloated-miller'])), true);
   assert.equal(drawable(drawings.G1_6, visitState('G1_6', ['grim-tangle-waypoint'])), false, 'the waypoint grab: no place known');
   assert.equal(drawable(drawings.G1_6, visitState('G1_6', ['kill-ervig', 'enter-cemetery'], ['kill-ervig'])), true);
-  assert.equal(drawable(drawings.G1_4, visitState('G1_4', ['runic-seals', 'grelwood-una-seals', 'grelwood-portal-town'])), true);
+  assert.equal(drawable(drawings.G1_4, visitState('G1_4', ['runic-seals', 'grelwood-portal-town'])), true);
   assert.equal(drawable(drawings.G1_2), true, 'without a state the whole pattern is drawn');
 });
