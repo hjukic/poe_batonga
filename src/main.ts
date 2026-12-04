@@ -418,10 +418,11 @@ function renderTracker(view: TrackerView) {
     ? unmetLevelTarget(steps.filter((step) => step.state !== 'done' && !passedIds.has(step.id)).map((step) => guide?.hints[step.id]), guide.general, hintContext)
     : null;
   renderHeader(view, target);
-  // A finished zone: its rows fold into one line, its guide goes.
-  if (mode === 'completed') $('#zone-guide').hidden = true;
-  const message = (mode === 'choose-character' || mode === 'idle') ? (logProblem(view.log) ? null : view.identityNote || null)
-    : mode === 'unknown-zone' ? 'No campaign checklist for this area.' : null;
+  // The zone's lines and schematic go with the rows: none for a finished zone (its rows fold
+  // into one line), outside a zone, or before the character is known (the character line
+  // says so; rows without a character's ticks would mislead).
+  if (mode !== 'checklist') $('#zone-guide').hidden = true;
+  const message = mode === 'unknown-zone' ? 'No campaign checklist for this area.' : null;
   if (mode === 'completed' && !unfolded) {
     rows.push(summaryRow(COMPLETED_MESSAGE, true, () => { unfolded = true; }));
   }
@@ -969,12 +970,21 @@ resetButton.addEventListener('click', confirmedClick(resetConfirm, () => {
 
 const characterInput = $<HTMLInputElement>('#character-name');
 let shownCharacter: string | null = null;
+/**
+ * The character line: "Character: Hero" in a zone (the setting "Always show character name"),
+ * "Recognized: Hero (awaiting zone)" before the zone binds it, and in a zone without a
+ * character one muted line in place of the rows. Outside a zone nothing else: how the
+ * character is found stays in Settings (`#character-hint`).
+ */
 function renderCharacter(view: TrackerView) {
   const nameDisplay = $('#character-display');
-  nameDisplay.hidden = !showCharacterName.checked;
-  nameDisplay.textContent = view.character ? `Character: ${view.character}`
+  const unknown = view.inZone && !view.character && !view.recognizedCharacter;
+  const text = view.character ? (view.inZone ? `Character: ${view.character}` : null)
     : view.recognizedCharacter ? `Recognized: ${view.recognizedCharacter} (awaiting zone)`
-    : 'Character: not recognized';
+    : unknown ? 'Character not known yet' : null;
+  nameDisplay.textContent = text ?? '';
+  nameDisplay.hidden = !text || (!unknown && !showCharacterName.checked);
+  nameDisplay.classList.toggle('unknown', unknown);
   if (view.character !== shownCharacter) {
     characterInput.value = view.character ?? '';
     shownCharacter = view.character;

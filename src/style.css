@@ -57,6 +57,8 @@ body:not([data-interactive="true"]) #settings-toggle { display: none; }
 .route-status { margin: 0; color: var(--muted); font-size: 13px; }
 .character-display { margin: 0; padding: 7px 14px 0; color: var(--accent); font-size: 12px; line-height: 17px; overflow-wrap: anywhere; }
 .character-display[hidden] { display: none; }
+/* In a zone before the character is known: in place of the rows, muted. */
+.character-display.unknown { padding-bottom: 6px; color: var(--muted); font-size: 13px; }
 body[data-in-zone="false"] .layout-pick, body[data-in-zone="false"] .minimap { display: none; }
 .character-form { display: grid; gap: 6px; padding: 8px; font-size: 13px; }
 .character-form input:not([type="checkbox"]) { width: 100%; min-width: 0; padding: 6px; background: rgb(0 0 0 / .25); border: 1px solid var(--menu-line); border-radius: 5px; user-select: text; }

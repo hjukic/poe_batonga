@@ -105,6 +105,10 @@ Tests: `tracker.rs`, the Act 1 replays (S1–S8) and `no_log_event_ticks_two_ste
   message stays in Settings), a failed action (`toggle_step`, `select_character`,
   `reset_progress`, `lastError`) until the next view or status, a failed restart until the
   next zone entry, a start error. Settings keeps only the shortcut's error.
+- **No character, outside a zone.** In a zone before the character is known: one muted line
+  "Character not known yet", no rows, no zone lines, no schematic. Outside a zone: the app's
+  name and nothing else (a problem line when one is true; "Recognized: X (awaiting zone)" when
+  the character screen was read). How the character is found stays in Settings.
 - **The header.** Locked: the zone's name, its levels and the lock. Unlocked: the gear appears
   left of the lock (the lock never moves). "Update and restart" and "Quit" are the last items
   of Settings; the restart's progress shows in the panel while it runs. The name is measured
