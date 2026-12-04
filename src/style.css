@@ -46,8 +46,10 @@ button.icon:hover, body[data-interactive="true"] button.icon { opacity: 1; }
 button.icon:hover { background: rgb(239 235 255 / .12); }
 .restart-status { margin: 0; padding: 6px 14px 0; font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
 /* Problems true now (the log not connected, a failed action, a failed restart, a start error):
-   lines under the header, one look, on the locked panel too. */
+   one look, on the locked panel too; under the header, but a failed action's line below the
+   list, above the version, so the row just clicked does not move. */
 .problem, .restart-status.problem { margin: 0; padding: 6px 14px 0; font-size: 12px; line-height: 16px; color: #ffb7a3; overflow-wrap: anywhere; }
+.problem.action-error { padding-bottom: 6px; }
 .problem[hidden], .restart-status[hidden] { display: none; }
 /* Locked: the header is the name, the levels and the lock; the gear appears left of the lock
    when unlocked (the lock never moves). Update and restart, and Quit, are in Settings. */

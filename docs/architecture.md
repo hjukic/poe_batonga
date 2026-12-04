@@ -124,11 +124,12 @@ Its states and their page checks: `scripts/panel-states.mjs`, run by `scripts/re
   the pointer takes no click, so the second click of a double click never reaches the game.
   Then it is released and the areas are sent again. In the browser preview
   `previewInputAreas(true)` outlines the areas (a shield dashed).
-- **Problems** are lines under the header, one look, shown only while true, locked too: the
+- **Problems** are lines in one look, shown only while true, locked too. Under the header: the
   log not connected ("Game log not found" / "Game log unreadable", `logProblem`; the full
-  message stays in Settings), a failed action (`toggle_step`, `select_character`,
-  `reset_progress`, `lastError`) until the next view or status, a failed restart until the
-  next zone entry, a start error. Settings keeps only the shortcut's error.
+  message stays in Settings), a failed restart until the next zone entry, a start error. Below
+  the list, above the version, so the row just clicked does not move: a failed action
+  (`toggle_step`, `select_character`, `reset_progress`, `lastError`) until the next view or
+  status. Settings keeps only the shortcut's error.
 - **No character, outside a zone.** In a zone before the character is known: one muted line
   "Character not known yet", no rows, no zone lines, no schematic. Outside a zone: the app's
   name and nothing else (a problem line when one is true; "Recognized: X (awaiting zone)" when

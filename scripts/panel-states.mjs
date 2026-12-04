@@ -207,12 +207,17 @@ export function panelStates(views) {
         if (shown('#settings')) fail('Settings open while locked');
         previewTracker(${js(idle)});
         if (shown('#log-problem')) fail('the line stays with the log back');` },
-    { name: 'n04-failed-tick-locked', note: 'The Grelwood, locked: a click on "Take the waypoint" failed (the preview\'s toggle_step fails). Check: the line shows, and goes with the next view',
+    { name: 'n04-failed-tick-locked', note: 'The Grelwood, locked: a click on "Take the waypoint" failed (the preview\'s toggle_step fails). Check: the line shows below the list, the clicked row does not move, and the line goes with the next view',
       view: view('04-G1_4'), status: 'locked', settings: defaults, backdrop: 'dark',
-      after: `previewToggle({ fail: 'toggle_step: could not save progress.json: permission denied' });
-        document.querySelector('#route .step[data-id="grelwood-waypoint"] .line').click();
+      after: `${fail}
+        previewToggle({ fail: 'toggle_step: could not save progress.json: permission denied' });
+        const line = rowOf('grelwood-waypoint').querySelector('.line');
+        window.clickedTop = line.getBoundingClientRect().top;
+        line.click();
         return new Promise((r) => setTimeout(r, 50))`,
       check: `${fail}
+        const top = rowOf('grelwood-waypoint').querySelector('.line').getBoundingClientRect().top;
+        if (Math.abs(top - window.clickedTop) > 0.5) fail('the clicked row moved ' + (top - window.clickedTop) + ' px when the line showed');
         if (!shown('#action-error') || !document.querySelector('#action-error').textContent.includes('permission denied')) fail('no line for the failed click');
         previewToggle({});
         previewTracker(${js(view('04-G1_4'))});

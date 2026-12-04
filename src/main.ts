@@ -147,7 +147,6 @@ document.querySelector<HTMLElement>('#app')!.innerHTML = `
     </header>
     <div class="problems">
       <p class="problem" id="log-problem" role="alert" hidden></p>
-      <p class="problem" id="action-error" role="alert" hidden></p>
       <p class="restart-status" id="restart-status" role="status" hidden></p>
       <p class="problem" id="start-error" role="alert" hidden></p>
     </div>
@@ -164,6 +163,8 @@ document.querySelector<HTMLElement>('#app')!.innerHTML = `
     <div class="minimap" id="minimap" hidden>
       <canvas id="minimap-canvas" width="300" height="260"></canvas>
     </div>
+    <!-- A failed action (a row click, Reset): below the list, so the row just clicked stays put. -->
+    <p class="problem action-error" id="action-error" role="alert" hidden></p>
     <div class="version" title="App version: goes up with every update">v${__APP_VERSION__}</div>
   </section>
   <!-- Settings, by use: what the list shows; look and keys; when it hides; the character;
