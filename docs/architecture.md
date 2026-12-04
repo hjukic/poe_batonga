@@ -91,6 +91,13 @@ Tests: `tracker.rs`, the Act 1 replays (S1–S8) and `no_log_event_ticks_two_ste
   (the Cemetery's Mausoleum after the Tomb keeps the arrow). Rows carried from an earlier visit
   (rules 5 and 6 above) come first in the list, so any app tick in the visit passes a carried
   click-only row.
+- **What takes a click** (`inputAreas`, sent as `set_input_rects`). Locked: the lock and the
+  first line (marker, text, reward) of each row that is open, "probably done", or ticked by hand
+  (`takesClickLocked`). Guide lines, rows the app ticked (a stray click would untick them for
+  good: `dismissed`), disabled rows and the fold's summary lines pass clicks to the game.
+  Unlocked: the top bar, the open Settings and the first line of every row and summary line.
+  A row click within 600 ms of the last is ignored (`clickGuard`): a double click ticks one
+  row. In the browser preview `previewInputAreas(true)` outlines the areas.
 
 ## Data flow
 

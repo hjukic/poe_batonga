@@ -7,7 +7,7 @@ import ts from 'typescript';
 
 const source = await readFile(new URL('../src/two-step.ts', import.meta.url), 'utf8');
 const { outputText } = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } });
-const { twoStep, confirmedClick } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
+const { twoStep, confirmedClick, clickGuard } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
 
 /** The reset button as main.ts wires it: its handler, the resets it sent, its label. */
 function resetButton() {
@@ -72,4 +72,16 @@ test('waiting 4 s or closing the menu disarms: the next click arms again', () =>
   } finally {
     mock.timers.reset();
   }
+});
+
+test('a double click on a row acts once: row clicks within 600 ms of the last are ignored', () => {
+  let t = 0;
+  const rowClick = clickGuard(600, () => t);
+  assert.equal(rowClick(), true, 'the first click ticks');
+  t = 180;
+  assert.equal(rowClick(), false, 'the second click of a double click, on the row that moved up, is ignored');
+  t = 599;
+  assert.equal(rowClick(), false);
+  t = 600;
+  assert.equal(rowClick(), true, 'a deliberate later click acts');
 });

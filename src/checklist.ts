@@ -83,3 +83,10 @@ export function nowSteps(listed: HeadingCandidate[], heading: string | null): st
   }
   return [];
 }
+
+/** Locked, a row takes a click only where a click may change it: open, "probably done" (a click
+ *  confirms it) or ticked by hand. A row the app ticked passes clicks to the game: a stray click
+ *  would untick it, and the app would never tick it again. */
+export function takesClickLocked(step: { state: string; source?: string | null }): boolean {
+  return step.state !== 'done' || step.source === 'likely' || step.source === 'manual';
+}

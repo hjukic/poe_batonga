@@ -5,7 +5,7 @@ import ts from 'typescript';
 
 const source = await readFile(new URL('../src/checklist.ts', import.meta.url), 'utf8');
 const { outputText } = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } });
-const { panelMode, headerLevels, headingStep, nowSteps, passedSteps } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
+const { panelMode, headerLevels, headingStep, nowSteps, passedSteps, takesClickLocked } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
 const task = (state, optional = false) => ({ kind: 'objective', state, optional });
 const view = (steps) => ({ inZone: true, character: 'First', zone: { id: 'G1_1' }, steps });
 
@@ -122,6 +122,16 @@ test('with Optional content on, optional rows count for the arrow (Traitor\'s Pa
   assert.equal(headingStep(listed(all, true), null, true), 'kill-balbala');
   assert.equal(headingStep(listed(all, false), null, false), 'enter-halani-gates', 'off: not listed, not led to');
   assert.equal(headingStep([row('a', 'open', { optional: true }), row('b')], null, true), 'a');
+});
+
+test('locked, a row takes a click only where a click may change it', () => {
+  assert.equal(takesClickLocked({ state: 'open', source: null }), true);
+  assert.equal(takesClickLocked({ state: 'manual', source: null }), true, 'open, only a click ticks it');
+  assert.equal(takesClickLocked({ state: 'done', source: 'likely' }), true, '"probably done": a click confirms');
+  assert.equal(takesClickLocked({ state: 'done', source: 'manual' }), true, 'ticked by hand: a click unticks');
+  for (const source of ['log', 'screen', 'implied', 'map']) {
+    assert.equal(takesClickLocked({ state: 'done', source }), false, `ticked by the app (${source}): clicks go to the game`);
+  }
 });
 
 test('the browser preview shows a real tracker view: the Grelwood\'s rows as the route has them, with level and tracked', async () => {

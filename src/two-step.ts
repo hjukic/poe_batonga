@@ -45,3 +45,15 @@ export function twoStep(ms: number, onChange: (armed: boolean) => void, { guard 
 export const confirmedClick = (step: TwoStep, act: () => void) => () => {
   if (step.click()) act();
 };
+
+/** True for a click to act on; false for one within `ms` of the last acted on (the second click
+ *  of a double click, or one on the row that moved up under the pointer after a tick). */
+export function clickGuard(ms: number, now: () => number = () => Date.now()): () => boolean {
+  let last = -Infinity;
+  return () => {
+    const at = now();
+    if (at - last < ms) return false;
+    last = at;
+    return true;
+  };
+}

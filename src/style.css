@@ -67,8 +67,9 @@ body[data-in-zone="false"] .layout-pick, body[data-in-zone="false"] .minimap { d
 .legacy-option { display: flex; gap: 5px; align-items: center; }
 .legacy-option[hidden] { display: none; }
 .route > .step + .step { margin-top: 3px; }
-/* A row: marker, text (wraps under itself), reward or "optional" on the right. */
-.step { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; column-gap: 7px; align-items: start; }
+/* A row's first line: marker, text (wraps under itself), reward or "optional" on the right. Only
+   this line is a button (the guide lines under it never take a click). */
+.step .line { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; column-gap: 7px; align-items: start; }
 .step .mark { display: grid; place-items: center; height: 20px; color: #a7a1b7; }
 .step .mark svg { display: block; width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; /* A tight dark halo before the soft shadow, as the text has: the markers hold over bright ground. */ filter: drop-shadow(0 0 .6px #000) drop-shadow(0 0 .6px #000) drop-shadow(0 1px 2px #000); }
 .step .text { min-width: 0; overflow-wrap: anywhere; }
@@ -105,9 +106,9 @@ body[data-in-zone="false"] .layout-pick, body[data-in-zone="false"] .minimap { d
 .rw-town { color: #8fd18f; }
 /* Finished steps stay in place, struck out and greyed, so the route keeps its shape. */
 .step { transition: color .3s, opacity .3s; }
-button.step { width: 100%; padding: 0; border: 0; background: transparent; text-align: left; font: inherit; color: inherit; line-height: inherit; text-shadow: inherit; }
-button.step:disabled { cursor: default; }
-button.step:enabled:hover { background: rgb(239 235 255 / .06); }
+button.line { width: 100%; padding: 0; border: 0; background: transparent; text-align: left; font: inherit; color: inherit; line-height: inherit; text-shadow: inherit; }
+button.line:disabled { cursor: default; }
+button.line:enabled:hover { background: rgb(239 235 255 / .06); }
 .step.done { color: #9a95a6; opacity: .65; }
 .step.done .text { color: inherit; text-decoration: line-through; text-decoration-thickness: 1px; }
 .step.done .boss, .step.done .npc, .step.done .reward, .step.done .side { color: inherit; }
@@ -152,7 +153,9 @@ button.step:enabled:hover { background: rgb(239 235 255 / .06); }
 .warning { margin: 2px 8px 6px; font-size: 11.5px; line-height: 1.4; color: #ffb7a3; overflow-wrap: anywhere; }
 .warning[hidden] { display: none; }
 
-/* How to tick a step the log can't tick. */
+/* Browser preview: the areas that take the mouse, outlined (previewInputAreas). */
+#input-areas { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
+#input-areas > div { position: absolute; outline: 1px solid #ff4fd8; background: rgb(255 79 216 / .14); }
 
 /* Version, bottom right of the panel: shows that an update has been applied. */
 .version { padding: 0 12px 6px; text-align: right; font-size: 10.5px; line-height: 1; color: var(--muted); opacity: .7; }
@@ -172,7 +175,7 @@ body[data-in-zone="false"] .zone-guide { display: none; }
 .guide-general li + li { margin-top: 2px; }
 /* The guide's lines, under a checklist row or for the zone: one quiet look per kind (hints.ts).
    The level line is the only warm one, as the bright arrow. */
-.step .hint { grid-column: 2 / -1; }
+.step .hint { display: block; padding-left: 21px; }
 .hint { font-size: 12px; line-height: 15px; font-style: italic; }
 .hint.kind-way { color: #8edce8; }
 .hint.kind-boss { color: #f0b4b8; }

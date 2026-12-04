@@ -1,13 +1,13 @@
 import { guideFor, setPreviewGuide, type ZoneGuide } from './zone-guides';
 import { drawable, guideSvg, type Drawing } from './guide-svg';
 import { kindOf, shownHints, unmetLevelTarget, type Hint, type HintContext } from './hints';
-import { confirmedClick, twoStep } from './two-step';
+import { clickGuard, confirmedClick, twoStep } from './two-step';
 import { rewardNodes } from './rewards';
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import { emit, listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import './style.css';
-import { headerLevels, headingStep, nowSteps, panelMode, passedSteps } from './checklist';
+import { headerLevels, headingStep, nowSteps, panelMode, passedSteps, takesClickLocked } from './checklist';
 import { recognizeScreen, learnKnownCharacters, matchKey, type OcrFrame, type KnownCharacter } from './character-screen.mjs';
 
 interface Status {
@@ -224,8 +224,25 @@ let listedSteps: StepView[] = [];
 /** Rows the player walked past (`passedSteps`): greyed, without their guide lines. */
 let passedIds = new Set<string>();
 
+/** A click on a row within this many ms of the last is the second half of a double click, or
+ *  lands on the row that moved up under the pointer: ignored. */
+const rowClick = clickGuard(600);
+/** Ticks or unticks a row (`toggle_step`). The browser preview, without the app, flips it
+ *  in the view on show, so a design check can click. */
+function toggleStep(id: string): Promise<TrackerView> {
+  if (isTauri() || !lastTracker) return invoke<TrackerView>('toggle_step', { id });
+  const view: TrackerView = structuredClone(lastTracker);
+  const step = view.steps.find((entry) => entry.id === id);
+  if (step) Object.assign(step, step.state === 'done' && step.source !== 'likely' ? { state: 'open', source: null } : { state: 'done', source: 'manual' });
+  return Promise.resolve(view);
+}
+
+/**
+ * A row: its first line (marker, text, reward) and under it the zone guide's lines. Only the
+ * first line is a button: the guide lines never take a click (`inputAreas`).
+ */
 function stepRow(step: StepView) {
-  const row = document.createElement(step.kind === 'objective' ? 'button' : 'div');
+  const row = document.createElement('div');
   // "Probably done" (a boss quiet for 30 s): ticked, not struck out, until a click confirms it.
   const likely = step.state === 'done' && step.source === 'likely';
   const passed = passedIds.has(step.id);
@@ -233,18 +250,23 @@ function stepRow(step: StepView) {
   row.dataset.id = step.id;
   if (step.tracked === false) row.dataset.tracked = 'false';
   if (step.target) row.dataset.target = step.target;
-  if (row instanceof HTMLButtonElement) {
-    row.type = 'button';
-    row.setAttribute('aria-pressed', String(step.state === 'done'));
-    row.addEventListener('click', () => {
-      row.disabled = true;
-      void invoke<TrackerView>('toggle_step', { id: step.id }).then(renderTracker).catch((error) => {
+  const line = document.createElement(step.kind === 'objective' ? 'button' : 'div');
+  line.className = 'line';
+  if (line instanceof HTMLButtonElement) {
+    line.type = 'button';
+    line.setAttribute('aria-pressed', String(step.state === 'done'));
+    // Locked, only a row a click may change takes the mouse: open, "probably done" or ticked by hand.
+    line.dataset.lockedClick = String(takesClickLocked(step));
+    line.addEventListener('click', () => {
+      if (!rowClick()) return;
+      line.disabled = true;
+      void toggleStep(step.id).then(renderTracker).catch((error) => {
         showMessage('#error', String(error));
         syncStepControls();
       });
     });
   }
-  // One row: marker, text (wraps under itself), reward and "optional" on the right.
+  // The first line: marker, text (wraps under itself), reward and "optional" on the right.
   const marker = document.createElement('span');
   marker.className = 'mark';
   if (step.kind === 'objective') marker.innerHTML = step.state === 'done' ? STEP_DONE : step.tracked === false ? STEP_HOLLOW : STEP_ARROW;
@@ -269,8 +291,9 @@ function stepRow(step: StepView) {
     if (side.childElementCount) side.append(' · ');
     side.append(tag('optional', 'opt'));
   }
-  row.append(marker, text);
-  if (side.textContent) row.append(side);
+  line.append(marker, text);
+  if (side.textContent) line.append(side);
+  row.append(line);
   // The zone guide's lines for this row (the way, the boss, a level target, a tip), under it
   // while it is open and not passed.
   if (step.state !== 'done' && !passed && guide && hintContext) {
@@ -296,17 +319,20 @@ function hintLine(hint: Hint, tag: 'span' | 'li') {
 
 /** A muted line that stands for folded steps; a click (unlocked) unfolds or folds the list. */
 function summaryRow(text: string, done: boolean, onClick = () => { unfolded = !unfolded; }) {
-  const row = document.createElement('button');
-  row.type = 'button';
+  const row = document.createElement('div');
   row.className = 'step summary';
+  const line = document.createElement('button');
+  line.type = 'button';
+  line.className = 'line';
   const marker = document.createElement('span');
   marker.className = 'mark';
   if (done) marker.innerHTML = STEP_DONE;
   const label = document.createElement('span');
   label.className = 'text';
   label.textContent = text;
-  row.append(marker, label);
-  row.addEventListener('click', () => {
+  line.append(marker, label);
+  row.append(line);
+  line.addEventListener('click', () => {
     onClick();
     if (lastTracker) renderTracker(lastTracker);
   });
@@ -482,11 +508,11 @@ function setGuideTarget(target: string | null) {
   markHeading();
 }
 
-/** A click on a step marks it done or not done, locked or not; the arrow then heads for
- *  the first step that is still open. */
+/** A click on a step marks it done or not done (locked: see `inputAreas`); the arrow then
+ *  heads for the first step that is still open. */
 function syncStepControls() {
-  document.querySelectorAll<HTMLButtonElement>('#route button.step').forEach((row) => {
-    row.disabled = !lastTracker?.inZone || !lastTracker.character;
+  document.querySelectorAll<HTMLButtonElement>('#route .step:not(.summary) button.line').forEach((line) => {
+    line.disabled = !lastTracker?.inZone || !lastTracker.character;
   });
   syncInput();
 }
@@ -789,22 +815,44 @@ const header = $('#drag');
 let lastSize = '';
 let lastRects = '';
 /**
- * Only these areas take the mouse; the rest of the panel is click-through to the game.
- * Locked: the lock button and the checklist's rows (a click ticks a step). Unlocked:
- * the whole top bar and the open menu as well.
+ * The elements that take the mouse; the rest of the panel is click-through to the game.
+ * Locked: the lock and the first line of each row a click may change (open, "probably done"
+ * or ticked by hand); guide lines, rows the app ticked, disabled rows and the fold's summary
+ * lines pass clicks to the game. Unlocked: the top bar, the open menu, and the first line of
+ * every row and summary line.
  */
+function inputAreas(interactive: boolean): HTMLElement[] {
+  const lines = Array.from(document.querySelectorAll<HTMLButtonElement>('#route .step button.line'))
+    .filter((line) => !line.disabled && (interactive || line.dataset.lockedClick === 'true'));
+  return [...(interactive ? [header, ...(settings.hidden ? [] : [settings])] : [lockButton]), ...lines];
+}
+/** Browser preview: the input areas outlined (`previewInputAreas(true)`), for a design check. */
+let outlineAreas = false;
 function syncInput() {
-  if (!isTauri() || !status) return;
-  const rows = Array.from(document.querySelectorAll<HTMLElement>('#route button.step'));
-  const areas = [...(status.interactive ? [header, ...(settings.hidden ? [] : [settings])] : [lockButton]), ...rows];
-  const rects = areas.map((element) => {
+  if (!status) return;
+  const rects = inputAreas(status.interactive).map((element) => {
     const box = element.getBoundingClientRect();
     return { x: box.left, y: box.top, width: box.width, height: box.height };
   });
+  if (outlineAreas) drawAreas(rects);
+  if (!isTauri()) return;
   const json = JSON.stringify(rects);
   if (json === lastRects) return;
   lastRects = json;
   void invoke('set_input_rects', { rects }).catch(console.error);
+}
+function drawAreas(rects: { x: number; y: number; width: number; height: number }[]) {
+  let layer = document.querySelector<HTMLElement>('#input-areas');
+  if (!layer) {
+    layer = document.createElement('div');
+    layer.id = 'input-areas';
+    document.body.append(layer);
+  }
+  layer.replaceChildren(...rects.map(({ x, y, width, height }) => {
+    const box = document.createElement('div');
+    Object.assign(box.style, { left: `${x + scrollX}px`, top: `${y + scrollY}px`, width: `${width}px`, height: `${height}px` });
+    return box;
+  }));
 }
 function fitWindow() {
   if (!isTauri()) return;
@@ -978,6 +1026,12 @@ async function start() {
     Object.assign(window, {
       previewTracker: renderTracker,
       previewStatus: render,
+      // Outlines the areas that take the mouse in the state on show (`inputAreas`).
+      previewInputAreas: (on = true) => {
+        outlineAreas = on;
+        document.querySelector('#input-areas')?.remove();
+        syncInput();
+      },
       previewGuide: (zone: string, sample: Parameters<typeof setPreviewGuide>[1]) => {
         setPreviewGuide(zone, sample);
         if (lastTracker) renderTracker(lastTracker);

@@ -195,7 +195,7 @@ Compare baseline and candidate in the same scene, with the same game settings:
 2. Record game frame times and presentation mode with
    [PresentMon](https://github.com/GameTechDev/PresentMon), without an additional
    visible metrics overlay. Compare frame-time spikes as well as average FPS.
-3. Verify transparency, checklist clicks, click-through outside the rows,
+3. Verify transparency, checklist clicks, click-through outside the rows' first lines,
    dragging, settings, Ctrl+Space, Alt+Tab and the compass if enabled.
 
 Keep the change only if it reduces the reported stutter without interaction or
