@@ -147,6 +147,8 @@ screen ──> minimap / bigmap ──> recorder ──> navigator ──> layou
   session's zone entries (`Trail`); the schematic draws that entrance. Null when unknown: the
   first zone after the app starts or after a login. Kept with the session, not in
   `progress.json`; a new instance of the same area keeps where it was entered from.
+- `Status.watchesGame`: the app can tell whether the game is on screen (Hyprland answers,
+  decided once at start). False elsewhere: "Hide when game is off screen" can do nothing there.
 
 ## What it writes
 

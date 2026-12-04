@@ -38,6 +38,9 @@ struct Status {
     last_error: Option<String>,
     /// Wayland layer-shell surface: moved by margins (move_overlay_by), not window dragging.
     layer_shell: bool,
+    /// The app can tell whether the game is on screen (`game_on_screen`: Hyprland answers), so
+    /// "Hide when game is off screen" works. Decided once at start.
+    watches_game: bool,
 }
 
 struct OverlayState(Mutex<Status>);
@@ -1022,6 +1025,7 @@ fn main() {
                 shortcut_error: None,
                 last_error: None,
                 layer_shell,
+                watches_game: game_on_screen().is_some(),
             })));
             // Before the tracker and minimap threads, which both feed it.
             let layouts = app.path().app_data_dir().ok().map(|dir| dir.join("layouts"));
@@ -1079,6 +1083,18 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// F13: every status the page gets says whether the app can watch the game.
+    #[test]
+    fn the_status_says_whether_the_game_is_watched() {
+        let status = Status {
+            visible: false, interactive: false, toggle_shortcut: String::new(), shortcut_error: None,
+            last_error: None, layer_shell: false, watches_game: true,
+        };
+        assert_eq!(serde_json::to_value(status).unwrap()["watchesGame"], serde_json::json!(true));
+        #[cfg(not(target_os = "linux"))]
+        assert!(game_on_screen().is_none(), "nothing watches the game here: watchesGame is false");
+    }
 
     #[test]
     fn legacy_capture_settings_do_not_disable_reading_or_change_other_preferences() {
