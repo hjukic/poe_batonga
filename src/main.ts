@@ -394,6 +394,7 @@ function renderTracker(view: TrackerView) {
     unfolded = false;
     renderLayout(null);
   }
+  const entered = view.inZone && view.currentArea !== lastTracker?.currentArea;
   lastTracker = view;
   document.body.dataset.inZone = String(view.inZone);
   // The log not connected: a short line on the panel, the full message (with the
@@ -402,7 +403,7 @@ function renderTracker(view: TrackerView) {
   showMessage('#log-warning', view.log.connected ? null : view.log.message);
   showMessage('#action-error', null);
   // A failed restart's line goes at the next zone entry.
-  if (restartFailed && view.inZone && view.currentArea !== lastTracker?.currentArea) renderRestart('', null);
+  if (restartFailed && entered) renderRestart('', null);
   renderCharacter(view);
   renderGuide(view);
   const rows: HTMLElement[] = [];
