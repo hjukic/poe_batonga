@@ -98,6 +98,11 @@ Tests: `tracker.rs`, the Act 1 replays (S1–S8) and `no_log_event_ticks_two_ste
   Unlocked: the top bar, the open Settings and the first line of every row and summary line.
   A row click within 600 ms of the last is ignored (`clickGuard`): a double click ticks one
   row. In the browser preview `previewInputAreas(true)` outlines the areas.
+- **Problems** are lines under the header, one look, shown only while true, locked too: the
+  log not connected ("Game log not found" / "Game log unreadable", `logProblem`; the full
+  message stays in Settings), a failed action (`toggle_step`, `select_character`,
+  `reset_progress`, `lastError`) until the next view or status, a failed restart until the
+  next zone entry, a start error. Settings keeps only the shortcut's error.
 
 ## Data flow
 

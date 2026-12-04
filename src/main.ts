@@ -7,7 +7,7 @@ import { invoke, isTauri } from '@tauri-apps/api/core';
 import { emit, listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import './style.css';
-import { headerLevels, headingStep, nowSteps, panelMode, passedSteps, takesClickLocked } from './checklist';
+import { headerLevels, headingStep, logProblem, nowSteps, panelMode, passedSteps, takesClickLocked } from './checklist';
 import { recognizeScreen, learnKnownCharacters, matchKey, type OcrFrame, type KnownCharacter } from './character-screen.mjs';
 
 interface Status {
@@ -132,9 +132,13 @@ document.querySelector<HTMLElement>('#app')!.innerHTML = `
         <button id="exit" class="icon" type="button" title="Quit" aria-label="Quit">${CLOSE}</button>
       </div>
     </header>
+    <div class="problems">
+      <p class="problem" id="log-problem" role="alert" hidden></p>
+      <p class="problem" id="action-error" role="alert" hidden></p>
+      <p class="restart-status" id="restart-status" role="status" hidden></p>
+      <p class="problem" id="start-error" role="alert" hidden></p>
+    </div>
     <p id="character-display" class="character-display" role="status" hidden></p>
-    <p class="restart-status" id="restart-status" role="status" hidden></p>
-    <p class="warning" id="start-error" role="alert" hidden></p>
     <div class="route" id="route"></div>
     <div class="zone-guide" id="zone-guide" hidden>
       <ul class="guide-general" id="guide-general"></ul>
@@ -173,7 +177,6 @@ document.querySelector<HTMLElement>('#app')!.innerHTML = `
     <hr />
     <button id="reset-progress" class="item" type="button">Reset progress</button>
     <p id="log-warning" class="warning" hidden></p>
-    <p id="error" class="warning" role="alert" hidden></p>
   </div>`;
 
 const $ = <T extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
@@ -206,7 +209,8 @@ function render(next: Status) {
   if (!next.interactive) setSettingsOpen(false);
   if (!recording) shortcutButton.textContent = shortcutLabel(next.toggleShortcut);
   showMessage('#shortcut-error', next.shortcutError);
-  showMessage('#error', next.lastError);
+  // A failed action shows until the next status or view arrives without one.
+  showMessage('#action-error', next.lastError);
   syncInput();
 }
 
@@ -229,8 +233,10 @@ let passedIds = new Set<string>();
 const rowClick = clickGuard(600);
 /** Ticks or unticks a row (`toggle_step`). The browser preview, without the app, flips it
  *  in the view on show, so a design check can click. */
+let previewToggleError: string | null = null;
 function toggleStep(id: string): Promise<TrackerView> {
   if (isTauri() || !lastTracker) return invoke<TrackerView>('toggle_step', { id });
+  if (previewToggleError) return Promise.reject(previewToggleError);
   const view: TrackerView = structuredClone(lastTracker);
   const step = view.steps.find((entry) => entry.id === id);
   if (step) Object.assign(step, step.state === 'done' && step.source !== 'likely' ? { state: 'open', source: null } : { state: 'done', source: 'manual' });
@@ -261,7 +267,7 @@ function stepRow(step: StepView) {
       if (!rowClick()) return;
       line.disabled = true;
       void toggleStep(step.id).then(renderTracker).catch((error) => {
-        showMessage('#error', String(error));
+        showMessage('#action-error', String(error));
         syncStepControls();
       });
     });
@@ -390,7 +396,13 @@ function renderTracker(view: TrackerView) {
   }
   lastTracker = view;
   document.body.dataset.inZone = String(view.inZone);
+  // The log not connected: a short line on the panel, the full message (with the
+  // POE2_CLIENT_LOG hint) in Settings. A failed action's line goes with a new view.
+  showMessage('#log-problem', logProblem(view.log));
   showMessage('#log-warning', view.log.connected ? null : view.log.message);
+  showMessage('#action-error', null);
+  // A failed restart's line goes at the next zone entry.
+  if (restartFailed && view.inZone && view.currentArea !== lastTracker?.currentArea) renderRestart('', null);
   renderCharacter(view);
   renderGuide(view);
   const rows: HTMLElement[] = [];
@@ -407,7 +419,7 @@ function renderTracker(view: TrackerView) {
   renderHeader(view, target);
   // A finished zone: its rows fold into one line, its guide goes.
   if (mode === 'completed') $('#zone-guide').hidden = true;
-  const message = (mode === 'choose-character' || mode === 'idle') ? (view.identityNote || null)
+  const message = (mode === 'choose-character' || mode === 'idle') ? (logProblem(view.log) ? null : view.identityNote || null)
     : mode === 'unknown-zone' ? 'No campaign checklist for this area.' : null;
   if (mode === 'completed' && !unfolded) {
     rows.push(summaryRow(COMPLETED_MESSAGE, true, () => { unfolded = true; }));
@@ -688,7 +700,7 @@ function setSettingsOpen(open: boolean) {
 
 async function call(command: string, args?: Record<string, unknown>) {
   try { render(await invoke<Status>(command, args)); }
-  catch (error) { showMessage('#error', String(error)); }
+  catch (error) { showMessage('#action-error', String(error)); }
 }
 
 // ---- Opacity ----
@@ -920,10 +932,13 @@ document.addEventListener('mousedown', (event) => {
 });
 // ---- Restart with the latest version (pull, build, replace this process) ----
 const restartButton = $<HTMLButtonElement>('#restart');
+/** A failed restart: its line stays until the next zone entry (`renderTracker`). */
+let restartFailed = false;
 function renderRestart(step: string, error: string | null) {
+  restartFailed = !!error;
   restartButton.classList.toggle('busy', !!step);
   const box = $('#restart-status');
-  box.classList.toggle('failed', !!error);
+  box.classList.toggle('problem', !!error);
   box.textContent = error ? `Restart failed: ${error}` : step;
   box.hidden = !step && !error;
 }
@@ -942,7 +957,7 @@ const resetConfirm = twoStep(4000, (armed) => {
   resetButton.classList.toggle('armed', armed);
 });
 resetButton.addEventListener('click', confirmedClick(resetConfirm, () => {
-  void invoke<TrackerView>('reset_progress').then(renderTracker).catch((error) => showMessage('#error', String(error)));
+  void invoke<TrackerView>('reset_progress').then(renderTracker).catch((error) => showMessage('#action-error', String(error)));
 }));
 
 const characterInput = $<HTMLInputElement>('#character-name');
@@ -977,9 +992,8 @@ $('#character-form').addEventListener('submit', (event) => {
     importLegacy: $<HTMLInputElement>('#import-legacy').checked,
   }).then((view) => {
     $<HTMLInputElement>('#import-legacy').checked = false;
-    showMessage('#error', null);
     renderTracker(view);
-  }).catch((error) => showMessage('#error', String(error)));
+  }).catch((error) => showMessage('#action-error', String(error)));
 });
 
 // Shown only in a plain browser (npm run dev without Tauri), where no log can be read: the
@@ -1026,6 +1040,8 @@ async function start() {
     Object.assign(window, {
       previewTracker: renderTracker,
       previewStatus: render,
+      // A row click fails with this message, as the app's `toggle_step` can (null: it works).
+      previewToggleFails: (message: string | null) => { previewToggleError = message; },
       // Outlines the areas that take the mouse in the state on show (`inputAreas`).
       previewInputAreas: (on = true) => {
         outlineAreas = on;

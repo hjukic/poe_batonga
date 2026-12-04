@@ -5,7 +5,7 @@ import ts from 'typescript';
 
 const source = await readFile(new URL('../src/checklist.ts', import.meta.url), 'utf8');
 const { outputText } = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } });
-const { panelMode, headerLevels, headingStep, nowSteps, passedSteps, takesClickLocked } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
+const { panelMode, headerLevels, headingStep, nowSteps, passedSteps, takesClickLocked, logProblem } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
 const task = (state, optional = false) => ({ kind: 'objective', state, optional });
 const view = (steps) => ({ inZone: true, character: 'First', zone: { id: 'G1_1' }, steps });
 
@@ -132,6 +132,13 @@ test('locked, a row takes a click only where a click may change it', () => {
   for (const source of ['log', 'screen', 'implied', 'map']) {
     assert.equal(takesClickLocked({ state: 'done', source }), false, `ticked by the app (${source}): clicks go to the game`);
   }
+});
+
+test('the log not connected is one short line: not found, or unreadable', () => {
+  assert.equal(logProblem({ connected: true, path: '/x/Client.txt', message: '' }), null);
+  assert.equal(logProblem({ connected: false, path: null, message: 'Client.txt not found. Set POE2_CLIENT_LOG to its path.' }), 'Game log not found');
+  assert.equal(logProblem({ connected: false, path: '/x/Client.txt', message: 'Log read error: denied' }), 'Game log unreadable');
+  assert.equal(logProblem({ connected: false, path: null, message: 'Looking for Client.txt' }), null, 'the app still starting: no problem yet');
 });
 
 test('the browser preview shows a real tracker view: the Grelwood\'s rows as the route has them, with level and tracked', async () => {

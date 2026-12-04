@@ -45,8 +45,10 @@ button.icon:hover { background: rgb(239 235 255 / .12); }
 #restart.busy svg { animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .restart-status { margin: 0; padding: 6px 14px 0; font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
-.restart-status.failed { color: #ffb7a3; }
-.restart-status[hidden] { display: none; }
+/* Problems true now (the log not connected, a failed action, a failed restart, a start error):
+   lines under the header, one look, on the locked panel too. */
+.problem, .restart-status.problem { margin: 0; padding: 6px 14px 0; font-size: 12px; line-height: 16px; color: #ffb7a3; overflow-wrap: anywhere; }
+.problem[hidden], .restart-status[hidden] { display: none; }
 #exit:hover { background: rgb(214 92 80 / .6); color: #fff; }
 /* Locked: only the lock takes clicks; restart, settings and close are click-through and look it. */
 body:not([data-interactive="true"]) #lock { opacity: .7; }

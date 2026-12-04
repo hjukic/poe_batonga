@@ -90,3 +90,12 @@ export function nowSteps(listed: HeadingCandidate[], heading: string | null): st
 export function takesClickLocked(step: { state: string; source?: string | null }): boolean {
   return step.state !== 'done' || step.source === 'likely' || step.source === 'manual';
 }
+
+/** The game log not connected, as one short line for the panel (the full message stays in
+ *  Settings): not found, or found but unreadable. Null while connected, and while the app is
+ *  still looking at its start. */
+export function logProblem(log: { connected: boolean; path: string | null; message: string }): string | null {
+  if (log.connected) return null;
+  if (log.path) return 'Game log unreadable';
+  return /not found/i.test(log.message) ? 'Game log not found' : null;
+}
