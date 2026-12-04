@@ -106,7 +106,7 @@ test('the Clearfell drawing: optional content off leaves out the Mud Burrow, the
 test('labels are at least 11 px on screen; bosses have one colour in the rows and the drawing', () => {
   const width = Number(css.match(/\.guide-drawing svg \{[^}]*width: (\d+(?:\.\d+)?)px/)[1]);
   for (const name of ['g-label', 'g-clue']) {
-    const size = Number(css.match(new RegExp(`\\.guide-svg \\.${name} \\{ font: [^;]*?(\\d+(?:\\.\\d+)?)px`))[1]);
+    const size = Number(css.match(new RegExp(`\\.guide-svg \\.${name} \\{[^}]*font-size: (\\d+(?:\\.\\d+)?)px`))[1]);
     assert.ok((size * width) / 100 >= 11, `${name}: ${((size * width) / 100).toFixed(1)} px`);
   }
   assert.equal(css.match(/\n\.boss \{ color: (#[0-9a-f]{6}); \}/)[1], BOSS_COLOR);
@@ -200,4 +200,45 @@ test('back from a detour: no entrance and no way from it, only the places', () =
   assert.ok(!cemetery.includes('From the Grim Tangle') && ways(cemetery) === 0, 'back from the Mausoleum: no entrance, no ways');
   const riverbank = guideSvg(drawings.G1_1, { ...visitState('G1_1', CONTRACT3.G1_1, ['kill-bloated-miller']), cameFrom: 'G1_town' });
   assert.ok(!riverbank.includes('You start'), 'back at the Riverbank by waypoint: not where the character starts');
+});
+
+// A label's width: its characters at 0.56 em each. The panel's font (Liberation Sans for "Segoe UI"
+// on Linux) measures 0.50 em per character on the mean of the drawings' labels, at weight 500;
+// Adwaita Sans, which system-ui gave the app's webview, about 7% more. 0.56 covers both.
+const EM_PER_CHAR = 0.56;
+const labelBoxes = (drawing, size) => {
+  const boxes = [];
+  for (const mark of drawing.marks.filter((m) => m.label)) {
+    const [x, y] = mark.at;
+    const anchor = mark.anchor ?? (x < 22 ? 'start' : x > 78 ? 'end' : 'middle');
+    const [tx, ty] = mark.labelAt ?? [x + (anchor === 'start' ? -2 : anchor === 'end' ? 2 : 0), mark.below ? y + 6.9 : y - 3.8];
+    boxes.push({ text: mark.label, tx, ty, anchor });
+  }
+  for (const clue of (drawing.clues ?? []).filter((c) => c.label)) {
+    const [tx, ty] = clue.at ?? clue.points[Math.floor(clue.points.length / 2)];
+    boxes.push({ text: clue.label, tx, ty, anchor: 'middle' });
+  }
+  return boxes.map((box) => {
+    const width = box.text.length * EM_PER_CHAR * size;
+    const left = box.anchor === 'start' ? box.tx : box.anchor === 'end' ? box.tx - width : box.tx - width / 2;
+    return { ...box, left, right: left + width, top: box.ty - 0.75 * size, bottom: box.ty + 0.25 * size };
+  });
+};
+test('the schematic labels use the panel\'s font and no two labels of a drawing overlap', () => {
+  for (const name of ['g-label', 'g-clue']) {
+    const rule = css.match(new RegExp(`\\.guide-svg \\.${name} \\{[^}]*\\}`))[0];
+    assert.match(rule, /font-family: inherit/, `${name}: inherits the panel's font`);
+    assert.doesNotMatch(rule, /system-ui/, `${name}: not system-ui (another, wider font in the app's webview on Linux)`);
+  }
+  const size = Number(css.match(/\.guide-svg \.g-label \{[^}]*font-size: (\d+(?:\.\d+)?)px/)[1]);
+  for (const [zone, drawing] of Object.entries(drawings)) {
+    const boxes = labelBoxes(drawing, size);
+    for (let i = 0; i < boxes.length; i++) {
+      for (let j = i + 1; j < boxes.length; j++) {
+        const [a, b] = [boxes[i], boxes[j]];
+        const overlap = a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+        assert.ok(!overlap, `${zone}: "${a.text}" and "${b.text}" overlap at ${EM_PER_CHAR} em per character`);
+      }
+    }
+  }
 });

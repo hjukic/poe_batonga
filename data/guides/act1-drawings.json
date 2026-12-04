@@ -474,8 +474,8 @@
      ],
      "label": "river",
      "at": [
-      80,
-      52
+      83,
+      47
      ],
      "step": "enter-red-vale"
     },
@@ -1990,7 +1990,7 @@
      ],
      "kind": "exit",
      "label": "Ogham Manor",
-     "anchor": "end",
+     "anchor": "middle",
      "step": "enter-ogham-manor"
     }
    ]
@@ -2080,7 +2080,7 @@
      ],
      "label": "bridge",
      "at": [
-      55,
+      52,
       6
      ],
      "step": "kill-geonor"
