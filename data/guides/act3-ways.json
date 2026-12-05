@@ -65,7 +65,8 @@
    "from": "G3_2_1",
    "entrance": "From the Barrens",
    "stops": [
-     {"steps": ["ravaged-camp-logbook"], "label": "Ravaged Camp", "depth": 0.4, "way": true, "node": "encampment", "note": "The encampment room is the ravaged camp (landmark_01: RavagedCampGlyph, RavagedCampLandmarkTitle). The landmark room is the toxic maze, no row's."},
+     {"steps": ["ravaged-camp-logbook"], "label": "Ravaged Camp", "depth": 0.4, "way": true, "node": "encampment", "note": "The encampment room is the ravaged camp (landmark_01: RavagedCampGlyph, RavagedCampLandmarkTitle). The landmark room is the Noxious Behemoth's."},
+     {"steps": ["kill-noxious-behemoth"], "label": "Noxious Behemoth", "depth": 0.51, "node": "landmark", "note": "unique/landmark_02, landmark_02_v2: the Toxic Bloom icon and The Noxious Behemoth (MushroomFungusPurple), the zone's only."},
      {"steps": ["temple-of-chaos-wp"], "label": "Temple of Chaos", "kind": "exit", "depth": 0.6, "node": "exit:G3_10_Airlock"},
      {"steps": ["kill-xyclucian", "enter-machinarium"], "label": {"kill-xyclucian": "Xyclucian", "enter-machinarium": "Machinarium"}, "kind": {"enter-machinarium": "exit"}, "depth": 0.75, "way": true, "node": "exit:G3_6_1", "note": "Xyclucian's arena holds the door to the Machinarium (exit_01: the boss's pillars, its force-field doors and Machinarium_AreaTransition; key teleport1disabled-Arena)."}
    ]
