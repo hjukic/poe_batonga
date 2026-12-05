@@ -27,11 +27,12 @@ type Kind = 'exit' | 'place';
 export interface Way { from: string | null; entrance: string; stops: Stop[] }
 /** The rows on show (`current`: listed in this visit), to do now, done, the style of the name a
  *  row names (a boss, a character); the row the game last saw the player at in this stay
- *  (`TrackerView.lastSeen`); the area the player came from. */
+ *  (`TrackerView.lastSeen`); whether a row of the zone changed since unseen
+ *  (`TrackerView.changedUnseen`); the area the player came from. */
 export interface WayState {
   current: (step: string) => boolean; lit: (step: string) => boolean; done: (step: string) => boolean;
   style: (step: string) => 'boss' | 'npc' | null;
-  seen?: string | null; cameFrom?: string | null;
+  seen?: string | null; unseen?: boolean; cameFrom?: string | null;
 }
 
 /** The names' colours of the rows (style.css `.boss`, `.npc`). */
@@ -83,10 +84,12 @@ function spread(ys: number[], bottom: number): number[] {
 }
 
 /** Where the player stands: the place of the row the game last saw them at in this stay (a log
- *  line or the quest tracker, by time; the tracker's `lastSeen`), else the door they came back
- *  through, else the entrance when they came in by it; null when unknown (a waypoint or portal
- *  in, or last seen at a row without a place). */
+ *  line or a watched change on the quest tracker, by time; the tracker's `lastSeen`), else the
+ *  door they came back through, else the entrance when they came in by it. Null when unknown: a
+ *  row of the zone changed since unseen (a click, a "likely" kill, a map tick, a catch-up
+ *  reading), a waypoint or portal in, or last seen at a row without a place. */
 export function youAt(way: Way, state: WayState): Stop | 'entrance' | null {
+  if (state.unseen) return null;
   const seen = state.seen ?? null;
   if (seen !== null) return way.stops.find((stop) => stop.steps.includes(seen)) ?? null;
   const came = state.cameFrom ?? null;

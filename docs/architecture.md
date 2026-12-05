@@ -124,11 +124,15 @@ Its states and their page checks: `scripts/panel-states.mjs`, run by `scripts/re
   grey rings; done rows a small dot without a name. Names of bosses and characters in the rows'
   colours. No clue words (the lines under the rows carry them), no glow.
   Where you stand, a white triangle, only where the app knows it: at the place of the row the
-  game last saw the player at in this stay (`lastSeen`: a log line or the quest tracker, by
-  time); before that, at the door of an area without a waypoint the player came back from (the
-  Mausoleum, the Tomb, the Mud Burrow), or at the entrance when `cameFrom` is the area the
-  entrance comes from. Otherwise (a waypoint or portal in, back from an area with a waypoint,
-  last seen at a row without a place) no triangle and no amber way.
+  game last saw the player at in this stay (`lastSeen`: a log line or a watched change on the
+  quest tracker, by time); before that, at the door of an area without a waypoint the player
+  came back from (the Mausoleum, the Tomb, the Mud Burrow), or at the entrance when `cameFrom`
+  is the area the entrance comes from. Once a row of the zone changes by anything that does not
+  show where the player is (a click, a "likely" kill, the map's grey icon, a catch-up reading of
+  the quest tracker, implied ticks alone: `changedUnseen`), no triangle and no amber way until
+  the next observation: the entrance or door counts only while nothing has changed since the
+  entry. Also none after a waypoint or portal in, back from an area with a waypoint, or last
+  seen at a row without a place.
   When it shows: where at least two places have rows listed in this visit, done or not, so one
   stay never shows it and then hides it (nothing jumps; `scripts/panel-states.mjs` checks every
   stay of the replay). One place would only say "at the far end". Five Act 1 zones have none,
@@ -212,14 +216,26 @@ screen ──> minimap / bigmap ──> recorder ──> navigator ──> layou
   first zone after the app starts or after a login. Kept with the session, not in
   `progress.json`; a new instance of the same area keeps where it was entered from.
 - `TrackerView.lastSeen`: the row the game last saw the player at in this stay: the last one
-  ticked, since the zone was entered, by an observation at that moment, a log line or the quest
-  tracker read on screen (`Inner::observe`, after each log line and each reading). Not an
-  implied tick (a later row was seen), a "likely" one (a boss quiet for 30 s), the map's grey
-  icon, a click, or a tick made by the entry itself. By time, not route order: ticks are
+  ticked, since the zone was entered, by an observation at that moment, a log line or a watched
+  change on the quest tracker (`Inner::look`, after each log line and each reading). A change
+  on the tracker is watched when the quest was confirmed at another state at most five turns of
+  the reading loop before (about 5 s; leaving the list: at its last state); the first
+  confirmation since a reset (an app start, a character switch) or one after a gap (the tracker
+  covered, the game not in front, reads failing) is a catch-up: it ticks the rows, but is no
+  observation (`quest_screen::Confirmed::watched`). Not an implied tick (a later row was seen),
+  a "likely" one (a boss quiet for 30 s), the map's grey icon, a click, or a tick made by the
+  entry itself. By time, not route order: ticks are
   applied as they happen, and the last one noted wins (one line ticking two rows: the later in
   the route). Null before the first such tick in the stay, after a login, a game start or a
   character switch in the zone, and when that row was unticked by hand since. The way puts the
   player there (`src/guide-way.ts`, `youAt`).
+- `TrackerView.changedUnseen`: a row of this zone changed in this stay since the player was
+  last seen there (or since the entry) by anything but an observation: a click, a "likely"
+  kill, a map tick, a catch-up reading, implied ticks without an observation. True until the
+  next observation; false again at the next entry. The way then shows no triangle and no amber
+  way (`youAt`). The tracker notes it at each look and compares the zone's rows with the ticks
+  as they stood after the last look, so a click between log lines counts at once; the tick map
+  is copied only when it changed.
 - `StepView.carried`: the row belongs to an earlier visit and is listed with the one on show
   because it is still to do ("Visits", rules 5 and 6: Areagne with the seals, Crowbell back
   in the Hunting Grounds). False for the visit's own rows, also when the player is back in a

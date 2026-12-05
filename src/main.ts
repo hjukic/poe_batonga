@@ -53,9 +53,14 @@ interface TrackerView {
   /** The area entered from (`G1_2`); null or missing when unknown (the first zone after a start
    *  or a login). */
   cameFrom?: string | null;
-  /** The row the game last saw the player at in this stay (a log line or the quest tracker, by
-   *  time); null or missing when none since the zone was entered. The way puts the player there. */
+  /** The row the game last saw the player at in this stay (a log line or a watched change on the
+   *  quest tracker, by time); null or missing when none since the zone was entered. The way puts
+   *  the player there. */
   lastSeen?: string | null;
+  /** A row of this zone changed in this stay since the player was last seen (or since the
+   *  entry) by something that does not show where they are (a click, a "likely" kill, a map
+   *  tick, a catch-up reading of the quest tracker): where they stand is not known. */
+  changedUnseen?: boolean;
   /** The character's level, from its last level-up line; null until one was seen. */
   level?: number | null;
   currentArea: string | null;
@@ -463,7 +468,7 @@ function renderDrawing(now: Set<string>) {
         const styles = byId.get(id)?.parts.map((part) => part.style) ?? [];
         return styles.includes('boss') ? 'boss' as const : styles.includes('npc') ? 'npc' as const : null;
       },
-      seen: view.lastSeen ?? null, cameFrom: view.cameFrom ?? null,
+      seen: view.lastSeen ?? null, unseen: view.changedUnseen === true, cameFrom: view.cameFrom ?? null,
     };
     box.hidden = !wayDrawable(way, wayState);
     hideEmpty();

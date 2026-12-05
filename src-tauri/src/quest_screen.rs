@@ -336,7 +336,18 @@ pub struct Confirmed {
     pub quest: String,
     pub orders: BTreeSet<u32>,
     pub evidence: String,
+    /// The change was watched: the quest was confirmed at another state at most `WATCHED` turns
+    /// before (it left the list: at its last state), so the player did it just now. False for a
+    /// catch-up: the first confirmation since a reset (an app start, a character switch) or one
+    /// after a gap (the tracker covered, the game not in front, reads failing); it ticks the
+    /// rows all the same, but says nothing about where the player is (`Inner::apply_screen`).
+    pub watched: bool,
 }
+
+/// Turns of the reading loop (about a second each) within which a quest's earlier confirmed
+/// state makes its change a watched one: a new state needs two reads, a quest gone
+/// `GONE_READS`; the rest is room for a misread.
+const WATCHED: u64 = 5;
 
 /// Reads in a row that must show a quest gone before it counts as complete.
 const GONE_READS: u32 = 3;
@@ -363,6 +374,10 @@ pub struct Watcher {
     below: BTreeMap<String, Vec<String>>,
     /// Reads of the tracker since the "Cycle Quest" prompt was last read; None: never.
     since_single: Option<u32>,
+    /// Turns of the reading loop since the reset (`frame`, `idle`), and the turn each quest was
+    /// last confirmed at (`Confirmed::watched`).
+    turn: u64,
+    confirmed_at: BTreeMap<String, u64>,
 }
 
 impl Watcher {
@@ -370,18 +385,37 @@ impl Watcher {
         *self = Self::default();
     }
 
+    /// A turn of the reading loop without a read: the game not in front, a capture or read that
+    /// failed, nothing open to the tracker. A change confirmed after a few of these is a
+    /// catch-up.
+    pub fn idle(&mut self) {
+        self.turn += 1;
+    }
+
+    /// Whether `quest`'s change is watched: it was last confirmed (at another state) at most
+    /// `WATCHED` turns ago.
+    fn watched(&self, quest: &str) -> bool {
+        self.confirmed_at.get(quest).is_some_and(|&at| self.turn - at <= WATCHED)
+    }
+
     pub fn frame(&mut self, reading: &Reading) -> Vec<Confirmed> {
+        self.turn += 1;
         let quests = quests();
         let mut out = Vec::new();
         for (quest, seen) in &reading.quests {
             if self.last.get(quest) == Some(&seen.orders) {
                 let name = quests.get(quest).map_or(quest.as_str(), |q| q.name.as_str());
+                // The same state again is no change; another one is watched if the last was
+                // confirmed just before.
+                let changed = self.confirmed.get(quest).is_some_and(|before| *before != seen.orders);
                 out.push(Confirmed {
                     quest: quest.clone(),
                     orders: seen.orders.clone(),
                     evidence: format!("Quest tracker: {name}: {}", seen.lines.join(" / ")),
+                    watched: changed && self.watched(quest),
                 });
                 self.confirmed.insert(quest.clone(), seen.orders.clone());
+                self.confirmed_at.insert(quest.clone(), self.turn);
             }
             self.missing.remove(quest);
         }
@@ -421,8 +455,10 @@ impl Watcher {
                         quest: quest.clone(),
                         orders,
                         evidence: format!("Quest tracker: {} left the list after its last step", data.name),
+                        watched: self.watched(&quest),
                     });
                     self.confirmed.remove(&quest);
+                    self.confirmed_at.remove(&quest);
                     self.missing.remove(&quest);
                     self.below.remove(&quest);
                 }
@@ -460,7 +496,7 @@ fn trace(lines: &[String], reading: &Reading, confirmed: &[Confirmed], last: &mu
         .iter()
         .map(|(q, s)| (q.clone(), serde_json::json!({ "orders": s.orders, "lines": s.lines })))
         .collect();
-    let confirmed: Vec<_> = confirmed.iter().map(|c| serde_json::json!({ "quest": c.quest, "orders": c.orders })).collect();
+    let confirmed: Vec<_> = confirmed.iter().map(|c| serde_json::json!({ "quest": c.quest, "orders": c.orders, "watched": c.watched })).collect();
     let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
     let entry = serde_json::json!({ "at": secs, "ocr": lines, "headers": reading.headers, "single": reading.single, "quests": quests, "confirmed": confirmed });
     let _ = std::fs::OpenOptions::new().create(true).append(true).open(path).and_then(|mut file| {
@@ -487,9 +523,13 @@ fn watch(app: tauri::AppHandle, mut column: impl Column) {
             }
             if watching.is_none() {
                 column.rest();
+                watcher.idle();
                 return;
             }
-            let Some(lines) = column.lines(&app) else { return };
+            let Some(lines) = column.lines(&app) else {
+                watcher.idle();
+                return;
+            };
             let reading = read(&lines);
             let confirmed = watcher.frame(&reading);
             trace(&lines, &reading, &confirmed, &mut traced);
@@ -505,7 +545,7 @@ fn watch(app: tauri::AppHandle, mut column: impl Column) {
             let fighting = inner.fight.is_some();
             let mut changed = false;
             for c in &confirmed {
-                changed |= inner.apply_screen(&c.quest, &c.orders, &c.evidence);
+                changed |= inner.apply_screen(&c.quest, &c.orders, &c.evidence, c.watched);
             }
             if !changed {
                 return;
@@ -596,6 +636,45 @@ mod tests {
         assert!(!shared.is_empty());
         let line = shared[0].clone();
         assert!(read(&[line.clone()]).quests.is_empty());
+    }
+
+    /// X5 (the way, fix pass 3): a change confirmed while the quest was watched is an
+    /// observation of the player; the first confirmation since a reset, or one after a gap (the
+    /// tracker covered, the game away), is a catch-up. Leaving the list follows the same rule.
+    #[test]
+    fn a_change_is_watched_only_when_the_quest_was_seen_just_before() {
+        let miller = |confirmed: &[Confirmed]| confirmed.iter().find(|c| c.quest == "TheMiller").map(|c| c.watched);
+        let kill = read(&lines(&["Reaching Clearfell", "Kill the Bloated Miller and end his rage"]));
+        let after = read(&lines(&["Reaching Clearfell", "Enter the logging encampment"]));
+        let mut watcher = Watcher::default();
+        watcher.frame(&kill);
+        assert_eq!(miller(&watcher.frame(&kill)), Some(false), "the first confirmation since a reset");
+        assert_eq!(miller(&watcher.frame(&kill)), Some(false), "the same state again: no change");
+        watcher.frame(&after);
+        assert_eq!(miller(&watcher.frame(&after)), Some(true), "watched");
+        // The same change after the tracker was covered for three reads and the game away for three.
+        let mut watcher = Watcher::default();
+        watcher.frame(&kill);
+        watcher.frame(&kill);
+        for _ in 0..3 {
+            watcher.frame(&Reading::default());
+            watcher.idle();
+        }
+        watcher.frame(&after);
+        assert_eq!(miller(&watcher.frame(&after)), Some(false), "a catch-up");
+        // Left the list: watched straight after its last state, a catch-up after a gap.
+        let reward = read(&lines(&["Reaching Clearfell", "Take Renly's reward", "Treacherous Ground", "Kill the Devourer"]));
+        let other = read(&lines(&["Treacherous Ground", "Kill the Devourer"]));
+        for (gap, watched) in [(0, true), (4, false)] {
+            let mut watcher = Watcher::default();
+            watcher.frame(&reward);
+            watcher.frame(&reward);
+            for _ in 0..gap {
+                watcher.idle();
+            }
+            let gone: Vec<Confirmed> = (0..GONE_READS).flat_map(|_| watcher.frame(&other)).collect();
+            assert_eq!(miller(&gone), Some(watched), "gone after {gap} turns without a read");
+        }
     }
 
     #[test]

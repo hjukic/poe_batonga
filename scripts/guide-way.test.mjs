@@ -95,12 +95,12 @@ test('every place names rows of its zone, each row at most one place; every row 
   }
 });
 
-const state = (zone, { now = [], done = [], seen = null, current, cameFrom } = {}) => {
+const state = (zone, { now = [], done = [], seen = null, unseen = false, current, cameFrom } = {}) => {
   const steps = ways[zone].stops.flatMap((stop) => stop.steps);
   const listed = new Set(current ?? steps);
   return {
     current: (id) => listed.has(id), lit: (id) => now.includes(id), done: (id) => done.includes(id),
-    style: (id) => (/^kill-/.test(id) ? 'boss' : /^(talk|lever)-/.test(id) ? 'npc' : null), seen, cameFrom: cameFrom === undefined ? ways[zone].from : cameFrom,
+    style: (id) => (/^kill-/.test(id) ? 'boss' : /^(talk|lever)-/.test(id) ? 'npc' : null), seen, unseen, cameFrom: cameFrom === undefined ? ways[zone].from : cameFrom,
   };
 };
 
@@ -133,7 +133,11 @@ test('the player stands at the entrance, at the door they came back through, or 
   // The tracker names the row last seen by time (src-tauri tracker.rs, last_seen): the Crowbell
   // after the ritual stands at the Crowbell, though the ritual comes later in the route.
   assert.equal(youAt(ways.G1_11, state('G1_11', { done: ['small-ritual', 'kill-crowbell'], seen: 'kill-crowbell' })).steps[0], 'kill-crowbell');
-  assert.equal(youAt(ways.G1_11, state('G1_11', { done: ['small-ritual', 'kill-crowbell'] })), 'entrance', 'ticks the game did not see (implied, likely, a click): still at the entrance');
+  assert.equal(youAt(ways.G1_11, state('G1_11')), 'entrance', 'nothing changed since the entry: at the entrance');
+  assert.equal(youAt(ways.G1_11, state('G1_11', { done: ['kill-crowbell'], unseen: true })), null, 'a row changed unseen (a click, a likely kill, a catch-up): not at the entrance any more');
+  assert.equal(youAt(ways.G1_7, state('G1_7', { cameFrom: 'G1_8', unseen: true })), null, 'nor at the door');
+  assert.equal(youAt(ways.G1_11, state('G1_11', { seen: 'kill-crowbell', unseen: true })), null, 'nor where last seen');
+  assert.ok(!/data-you|stroke="#ffd27a"/.test(waySvg(ways.G1_11, state('G1_11', { now: ['small-ritual'], done: ['kill-crowbell'], unseen: true }))), 'unknown: no triangle, no amber way');
   assert.equal(youAt(ways.G1_11, state('G1_11', { seen: 'talk-delwyn' })), null, 'seen at a row without a place: unknown');
   assert.ok(!/data-you/.test(waySvg(ways.G1_11, state('G1_11', { now: ['kill-crowbell'], seen: 'talk-delwyn' }))), 'unknown: no triangle');
   assert.equal(youAt(ways.G1_4, state('G1_4', { cameFrom: 'G1_6' })), null, 'back from an area with a waypoint: unknown');
