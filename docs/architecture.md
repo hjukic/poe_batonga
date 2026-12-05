@@ -248,13 +248,26 @@ Each look compares the open file with the one at the path:
 - **History and live** (`Tail::live`): what a file holds when it is first read is history, at
   the app's start and (T2b, 2026-12-05) in a file put in the path's place. Its ticks apply,
   but a zone entry in it is not where the player is, dialogue starts no fight and no event is
-  held for a character not known yet. When its end is reached (`Polled::CaughtUp`) the live
-  context is restored from it as at the start (`restore_live_context`: the last zone of its
-  last login, in a zone only while the game runs), and lines written after that are live. An
-  empty file in the path's place is live from its first line. Before T2b a replaced or cut
-  file was read as live play from 0: an old session copied or rotated into place showed its
-  zones and could start a fight. A line written into the new file before the first look at it
-  (half a second) is history; the restore at its end still takes its zone.
+  held for a character not known yet. When its end is reached (`Polled::CaughtUp`), lines
+  written after that are live. An empty file in the path's place is live from its first
+  line. Before T2b a replaced or cut file was read as live play from 0: an old session copied
+  or rotated into place showed its zones and could start a fight.
+- **Where the player is, at the end of the history** (`Tail::own`, `Polled::CaughtUp {
+  restore }`; T2c, 2026-12-06). Only the end of the game's own log says it: the file the app
+  found at its start, read on. There the live context is restored (`restore_live_context`,
+  `Inner::restore_live`: the last zone of its last login, in a zone only while the game runs).
+  The end of a file that took the path's place, or of one cut short, restores nothing: its
+  last zone is history too. The player is in no zone (as `set_in_zone(false)` left it at the
+  restart) until a zone entry written after that end; so a zone entered in the half second
+  before the new file was first looked at is not shown until the next entry. Before T2c such
+  a file's last zone was shown as the present one while the game ran.
+- **After an error** (a read that failed, the path gone for longer than `LOG_GONE`) the log
+  is looked for again and followed on from the tail of the try before (`Tail::again`): the
+  same file from where it was read to, what was written meanwhile as history, and its end
+  restores the zone as before the error; another file at the path from 0, as history, and
+  its end restores nothing. A file that took the path's place is the game's log again once a
+  line written after its end was read. Before T2c every new try was read from the saved
+  offset and restored, whatever stood at the path.
 - **Which file it is:** on Unix the device and inode. On Windows the creation time, which is
   what stable Rust gives (the file index is not); a file made within seconds under a name
   just freed can inherit the old one's, so on every system the path's file being longer than
@@ -262,7 +275,8 @@ Each look compares the open file with the one at the path:
   is type-checked from Linux, not yet run.
 - **The path missing** is no problem line for 5 s (`LOG_GONE`: a file being replaced is gone
   for a moment); after that it is "Log read error", and the log is looked for again every 3 s.
-- Tests: `a_replaced_log_is_read_from_its_start_once`, `a_replaced_log_is_history_until_its_end`.
+- Tests: `a_replaced_log_is_read_from_its_start_once`, `a_replaced_log_is_history_until_its_end`,
+  `only_the_games_own_log_says_where_the_player_is`.
 
 ## What the page gets beside the checklist
 

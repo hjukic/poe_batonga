@@ -1025,6 +1025,42 @@ impl Inner {
         true
     }
 
+    /// The live context as the end of the game's own log gives it (`current_zone`): the login,
+    /// who the log named in it, the zone entered last and whether the player is in it
+    /// (`in_zone`: the last game start led into a zone; `running`: the game's process is
+    /// there). Only for the game's own log (`Tail::own`): the last zone of a file put in its
+    /// place is history.
+    fn restore_live(&mut self, zone: Option<&LogEvent>, in_zone: bool, session: Option<String>, named: Option<&str>, running: bool) {
+        let Inner { progress, characters, .. } = self;
+        let new_session = characters.new_session(progress, session);
+        characters.keep_chosen(progress);
+        if let Some(name) = named {
+            characters.bind_from_log(progress, name);
+        }
+        if new_session {
+            self.identity.invalidate();
+        }
+        if let Some(event @ LogEvent::ZoneEntered { area, level, .. }) = zone {
+            let Inner { routes, progress, .. } = self;
+            // Restoring an already-read entry is not another visit. In particular,
+            // do not satisfy a later town-return trigger merely by restarting the app.
+            if progress.current_area.as_deref() != Some(area.as_str()) {
+                apply(routes, progress, "on start", event);
+            } else {
+                progress.area_level = Some(*level);
+            }
+            // The zone the player is in now: where the next one is entered from (kept when the
+            // lines just read entered it), and no tick of the lines read before counts as made here.
+            self.entered_zone(area.clone());
+        }
+        self.in_zone = running && in_zone && zone.is_some();
+        if !running {
+            let Inner { progress, characters, .. } = self;
+            characters.new_session(progress, None);
+            characters.keep_chosen(progress);
+        }
+    }
+
     /// Follows one log line, after its ticks are applied: a login or game start forgets the
     /// session, a zone entry is noted (`entered_zone`).
     pub fn follow_session(&mut self, line: &str) {
@@ -1724,17 +1760,21 @@ fn set_log_status(app: &AppHandle, connected: bool, path: Option<&Path>, message
 }
 
 pub fn spawn(app: AppHandle) {
-    std::thread::spawn(move || loop {
-        let Some(path) = find_log() else {
-            set_in_zone(&app, false);
-            set_log_status(&app, false, None, "Client.txt not found. Set POE2_CLIENT_LOG to its path.");
-            std::thread::sleep(Duration::from_secs(3));
-            continue;
-        };
-        if let Err(error) = follow(&app, &path) {
-            set_in_zone(&app, false);
-            set_log_status(&app, false, Some(&path), &format!("Log read error: {error}"));
-            std::thread::sleep(Duration::from_secs(3));
+    std::thread::spawn(move || {
+        // The log as it was followed before an error: the next try goes on from it (`Tail::again`).
+        let mut tail = None;
+        loop {
+            let Some(path) = find_log() else {
+                set_in_zone(&app, false);
+                set_log_status(&app, false, None, "Client.txt not found. Set POE2_CLIENT_LOG to its path.");
+                std::thread::sleep(Duration::from_secs(3));
+                continue;
+            };
+            if let Err(error) = follow(&app, &path, &mut tail) {
+                set_in_zone(&app, false);
+                set_log_status(&app, false, Some(&path), &format!("Log read error: {error}"));
+                std::thread::sleep(Duration::from_secs(3));
+            }
         }
     });
 }
@@ -1755,6 +1795,12 @@ struct Tail {
     /// put in the path's place, which was read as live play (an old zone entry shown as the
     /// zone, old dialogue starting a fight or held for an unknown character).
     live: bool,
+    /// Whether the end of this file says where the player is now: the game's own log, as the
+    /// app found it at its start and read it on. Not a file that took the path's place or was
+    /// cut short (T2c, 2026-12-06): what such a file holds when it is first read is history up
+    /// to its end, its last zone too, which was restored as the present while the game ran.
+    /// It is the game's log again once a line written after its end was read.
+    own: bool,
 }
 
 /// What one look at the log gave (`Tail::poll`).
@@ -1768,8 +1814,10 @@ enum Polled {
     /// history until its end is reached.
     Restarted,
     /// The end of the file as it was found is reached, once after the open and after each
-    /// `Restarted`: the live context is restored from it, and lines from here on are live.
-    CaughtUp,
+    /// `Restarted`: lines from here on are live. `restore`: the file is the game's own log
+    /// (`Tail::own`), so its end says where the player is (`restore_live_context`); not so
+    /// after `Restarted`, where that stays unknown until a line written after this says it.
+    CaughtUp { restore: bool },
     /// Nothing new; also while the path is missing for a moment (`LOG_GONE`).
     Idle,
 }
@@ -1797,7 +1845,20 @@ fn replaced(open: &std::fs::Metadata, at_path: &std::fs::Metadata) -> bool {
 
 impl Tail {
     fn open(path: &Path) -> std::io::Result<Self> {
-        Ok(Self { path: path.to_path_buf(), file: File::open(path)?, pos: 0, pending: Vec::new(), gone: None, live: false })
+        Ok(Self { path: path.to_path_buf(), file: File::open(path)?, pos: 0, pending: Vec::new(), gone: None, live: false, own: true })
+    }
+
+    /// After an error ended the following (a read that failed, the path gone for longer than
+    /// `LOG_GONE`): the path opened again. The same file is read on from where it was read to;
+    /// what was written meanwhile is history, and its end restores where the player is, as
+    /// before the error. Another file at the path, or the same one cut short, is read from 0
+    /// like one `poll` finds there: history, and its end restores nothing (`own`).
+    fn again(&self) -> std::io::Result<Self> {
+        let file = File::open(&self.path)?;
+        let at_path = file.metadata()?;
+        let same = at_path.len() >= self.pos && self.file.metadata().is_ok_and(|open| !replaced(&open, &at_path));
+        let (pos, pending, own) = if same { (self.pos, self.pending.clone(), self.own) } else { (0, Vec::new(), false) };
+        Ok(Self { path: self.path.clone(), file, pos, pending, gone: None, live: false, own })
     }
 
     /// The offset just after the last complete line read.
@@ -1826,6 +1887,7 @@ impl Tail {
             self.pos = 0;
             self.pending.clear();
             self.live = false;
+            self.own = false;
             return Ok(Polled::Restarted);
         }
         if len == self.pos {
@@ -1833,7 +1895,7 @@ impl Tail {
                 return Ok(Polled::Idle);
             }
             self.live = true;
-            return Ok(Polled::CaughtUp);
+            return Ok(Polled::CaughtUp { restore: self.own });
         }
         self.file.seek(SeekFrom::Start(self.pos))?;
         let mut chunk = Vec::new();
@@ -1842,6 +1904,8 @@ impl Tail {
         self.pending.extend_from_slice(&chunk);
         let Some(last_newline) = self.pending.iter().rposition(|&b| b == b'\n') else { return Ok(Polled::Partial) };
         let complete: Vec<u8> = self.pending.drain(..=last_newline).collect();
+        // Written while it is followed: the game's log from here on.
+        self.own |= self.live;
         Ok(Polled::Lines(complete, self.read_through(), self.live))
     }
 
@@ -1852,25 +1916,35 @@ impl Tail {
 }
 
 /// Follows one log file until an I/O error. Lines read before the file's end is first reached
-/// are history, not live play; at its end the live context is restored from it. A file cut
-/// short or replaced at its path is read again from 0, the same way (`Tail`).
-fn follow(app: &AppHandle, path: &Path) -> std::io::Result<()> {
-    let mut tail = Tail::open(path)?;
+/// are history, not live play. At the end of the game's own log (the file found at the app's
+/// start, read on) the live context is restored from it. A file cut short or replaced at its
+/// path is read again from 0 as history, and its end restores nothing: where the player is
+/// stays unknown until a line written after that says it (`Tail`). `kept`: the tail of the
+/// try before, which an error ended; the same path is followed on from it (`Tail::again`).
+fn follow(app: &AppHandle, path: &Path, kept: &mut Option<Tail>) -> std::io::Result<()> {
     let path_text = path.display().to_string();
-    tail.pos = {
-        let tracker = app.state::<Tracker>();
-        let saved = {
-            let inner = crate::relock(&tracker.0);
-            (inner.progress.log_path.as_deref() == Some(path_text.as_str()))
-                .then_some(inner.progress.log_offset)
-                .flatten()
-        };
-        let len = tail.file.metadata()?.len();
-        match saved {
-            Some(offset) if offset <= len => offset,
-            _ => first_run_offset(&mut tail.file, len)?,
+    let next = match kept.as_ref().filter(|before| before.path == path) {
+        Some(before) => before.again()?,
+        None => {
+            let mut tail = Tail::open(path)?;
+            tail.pos = {
+                let tracker = app.state::<Tracker>();
+                let saved = {
+                    let inner = crate::relock(&tracker.0);
+                    (inner.progress.log_path.as_deref() == Some(path_text.as_str()))
+                        .then_some(inner.progress.log_offset)
+                        .flatten()
+                };
+                let len = tail.file.metadata()?.len();
+                match saved {
+                    Some(offset) if offset <= len => offset,
+                    _ => first_run_offset(&mut tail.file, len)?,
+                }
+            };
+            tail
         }
     };
+    let tail = kept.insert(next);
     // Replay the saved cursor before publishing live context. The saved zone may
     // belong to an earlier login, even though a game process is running now.
     set_log_status(app, true, Some(path), "Reading game log (read-only)");
@@ -1891,11 +1965,11 @@ fn follow(app: &AppHandle, path: &Path) -> std::io::Result<()> {
                 std::thread::sleep(POLL);
                 continue;
             }
-            Polled::CaughtUp => {
+            Polled::CaughtUp { restore: true } => {
                 let read_through = tail.read_through();
                 restore_live_context(app, &mut tail.file, read_through)?;
             }
-            Polled::Idle => {}
+            Polled::CaughtUp { restore: false } | Polled::Idle => {}
         }
         crate::guarded("Tracker: between log lines", || {
             if crate::game::running() == Some(false) {
@@ -1912,40 +1986,17 @@ fn follow(app: &AppHandle, path: &Path) -> std::io::Result<()> {
     }
 }
 
+/// The live context from the end of the game's own log (`Tail::own`), for the tracker and the
+/// page. `Inner::restore_live` is the tracker's part.
 fn restore_live_context(app: &AppHandle, file: &mut File, pos: u64) -> std::io::Result<()> {
     let (zone, in_zone, session, named) = current_zone(file, pos)?;
     let running = crate::game::running() == Some(true);
     let tracker = app.state::<Tracker>();
     let mut inner = crate::relock(&tracker.0);
-    let Inner { progress, characters, .. } = &mut *inner;
-    let new_session = characters.new_session(progress, session);
-    characters.keep_chosen(progress);
-    if let Some(name) = &named {
-        characters.bind_from_log(progress, name);
-    }
-    if new_session { inner.identity.invalidate(); }
-    if let Some(event @ LogEvent::ZoneEntered { ref area, .. }) = zone.as_ref() {
-        let Inner { routes, progress, .. } = &mut *inner;
-        // Restoring an already-read entry is not another visit. In particular,
-        // do not satisfy a later town-return trigger merely by restarting the app.
-        if progress.current_area.as_deref() != Some(area.as_str()) {
-            apply(routes, progress, "on start", event);
-        } else if let LogEvent::ZoneEntered { level, .. } = event {
-            progress.area_level = Some(*level);
-        }
-        // The zone the player is in now: where the next one is entered from (kept when the
-        // lines just read entered it), and no tick of the lines read before counts as made here.
-        inner.entered_zone(area.clone());
-        if crate::RADAR {
-            crate::minimap::set_label_candidates(exit_names(area));
-            app.state::<crate::layout::Recorder>().on_log(event, false);
-        }
-    }
-    inner.in_zone = running && in_zone && zone.is_some();
-    if !running {
-        let Inner { progress, characters, .. } = &mut *inner;
-        characters.new_session(progress, None);
-        characters.keep_chosen(progress);
+    inner.restore_live(zone.as_ref(), in_zone, session, named.as_deref(), running);
+    if let (true, Some(event @ LogEvent::ZoneEntered { area, .. })) = (crate::RADAR, zone.as_ref()) {
+        crate::minimap::set_label_candidates(exit_names(area));
+        app.state::<crate::layout::Recorder>().on_log(event, false);
     }
     inner.save();
     crate::identity::set_context(inner.in_zone, inner.characters.active.is_some());
@@ -3469,7 +3520,7 @@ mod tests {
                 match tail.poll().unwrap() {
                     Polled::Lines(bytes, ..) => lines.extend(String::from_utf8(bytes).unwrap().lines().map(str::to_string)),
                     Polled::Restarted => restarts += 1,
-                    Polled::CaughtUp => {}
+                    Polled::CaughtUp { .. } => {}
                     Polled::Partial | Polled::Idle => return (lines, restarts),
                 }
             }
@@ -3569,7 +3620,7 @@ mod tests {
                         characters.new_session(progress, None);
                         characters.keep_chosen(progress);
                     }
-                    Polled::CaughtUp => caught_up += 1,
+                    Polled::CaughtUp { .. } => caught_up += 1,
                     Polled::Partial | Polled::Idle => return caught_up,
                 }
             }
@@ -3637,6 +3688,123 @@ mod tests {
         std::fs::write(&path, text(&[enter("G1_town")])).unwrap();
         assert_eq!(follow_to_end(&mut tail, &mut inner), 1);
         assert!(!inner.in_zone);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// T2c (follow-up of 2026-12-06): only the end of the game's own log says where the player
+    /// is. The app's start restores the zone from it; the end of a file put in the log's place,
+    /// or of one cut short, restores nothing, also while the game runs: the player is in no
+    /// zone until a line written after that says so. After an error the same file restores as
+    /// before, another one does not. Runs `follow`'s loop with the game running: the tail's
+    /// decision (`Polled::CaughtUp`), the lines through `Inner::read_line`, the restore through
+    /// `current_zone` and `Inner::restore_live` (`restore_live_context` without the page).
+    #[test]
+    fn only_the_games_own_log_says_where_the_player_is() {
+        /// `set_in_zone(app, false)`: at `Polled::Restarted`, and when an error ends the following.
+        fn out_of_zone(inner: &mut Inner) {
+            inner.in_zone = false;
+            inner.fight = None;
+            let Inner { characters, progress, .. } = inner;
+            characters.new_session(progress, None);
+            characters.keep_chosen(progress);
+        }
+        /// Until nothing more is there. Returns, for each time the file's end was first
+        /// reached, whether the live context was restored from it.
+        fn follow_to_end(tail: &mut Tail, inner: &mut Inner) -> Vec<bool> {
+            let mut caught_up = Vec::new();
+            loop {
+                match tail.poll().unwrap() {
+                    Polled::Lines(bytes, _, live) => {
+                        for l in String::from_utf8(bytes).unwrap().lines() {
+                            inner.read_line(l, live, true);
+                        }
+                    }
+                    Polled::Restarted => out_of_zone(inner),
+                    Polled::CaughtUp { restore } => {
+                        if restore {
+                            let read_through = tail.read_through();
+                            let (zone, in_zone, session, named) = current_zone(&mut tail.file, read_through).unwrap();
+                            inner.restore_live(zone.as_ref(), in_zone, session, named.as_deref(), true);
+                        }
+                        caught_up.push(restore);
+                    }
+                    Polled::Partial | Polled::Idle => return caught_up,
+                }
+            }
+        }
+        let text = |lines: &[String]| lines.iter().map(|l| format!("{l}\n")).collect::<String>();
+        let append = |path: &Path, lines: &[String]| {
+            use std::io::Write;
+            File::options().append(true).open(path).unwrap().write_all(text(lines).as_bytes()).unwrap();
+        };
+        let area = |inner: &Inner| inner.progress.current_area.clone().unwrap();
+        let dir = std::env::temp_dir().join(format!("batonga-tail-own-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("Client.txt");
+
+        // The app's start, the game running: the end of the game's log is where the player is.
+        let mut inner = old_kept();
+        inner.in_zone = false;
+        std::fs::write(&path, text(&[login(), enter("G1_town"), enter("G1_2")])).unwrap();
+        let mut tail = Tail::open(&path).unwrap();
+        assert_eq!(follow_to_end(&mut tail, &mut inner), [true]);
+        assert!(inner.in_zone);
+        assert_eq!(inner.view().zone.unwrap().id, "G1_2");
+
+        // Another file in its place that holds an earlier session, the game still running: at
+        // its end the player is in no zone. Its last zone is history.
+        std::fs::rename(&path, dir.join("Client.old.txt")).unwrap();
+        std::fs::write(&path, text(&[login(), enter("G1_town"), enter("G1_4"), npc("Una", "Hello.")])).unwrap();
+        assert_eq!(follow_to_end(&mut tail, &mut inner), [false], "its end restores nothing");
+        assert!(!inner.in_zone && !inner.view().in_zone);
+        assert_eq!(area(&inner), "G1_4", "its lines were read, as history");
+        // A zone entry written after its end: in that zone.
+        append(&path, &[enter("G1_5")]);
+        assert_eq!(follow_to_end(&mut tail, &mut inner), [] as [bool; 0]);
+        assert!(inner.in_zone);
+        assert_eq!(area(&inner), "G1_5");
+
+        // Cut short in place with lines in it: the same.
+        std::fs::write(&path, text(&[enter("G1_town")])).unwrap();
+        assert_eq!(follow_to_end(&mut tail, &mut inner), [false]);
+        assert!(!inner.in_zone);
+        // An error ends the following before anything was written to it (a read that failed):
+        // the same file again, and its end still restores nothing.
+        out_of_zone(&mut inner);
+        let mut tail = tail.again().unwrap();
+        assert_eq!(follow_to_end(&mut tail, &mut inner), [false]);
+        assert!(!inner.in_zone);
+
+        // Written to while followed, it is the game's log: after an error the same file is
+        // read on (what was written meanwhile as history) and its end is where the player is.
+        append(&path, &[enter("G1_2")]);
+        follow_to_end(&mut tail, &mut inner);
+        assert!(inner.in_zone);
+        out_of_zone(&mut inner);
+        append(&path, &[enter("G1_4")]);
+        let read_to = tail.pos;
+        let mut tail = tail.again().unwrap();
+        assert_eq!(tail.pos, read_to, "read on from where it was read to");
+        assert_eq!(follow_to_end(&mut tail, &mut inner), [true]);
+        assert!(inner.in_zone);
+        assert_eq!(area(&inner), "G1_4");
+
+        // The path gone for longer than a moment, then another file there (an earlier
+        // session): read from its start, and its end restores nothing.
+        std::fs::remove_file(&path).unwrap();
+        assert_eq!(tail.again().err().map(|e| e.kind()), Some(std::io::ErrorKind::NotFound));
+        out_of_zone(&mut inner);
+        std::fs::write(&path, text(&[login(), enter("G1_town"), enter("G1_7")])).unwrap();
+        let mut tail = tail.again().unwrap();
+        assert_eq!(tail.pos, 0);
+        assert_eq!(follow_to_end(&mut tail, &mut inner), [false]);
+        assert!(!inner.in_zone);
+        assert_eq!(area(&inner), "G1_7");
+        append(&path, &[enter("G1_8")]);
+        follow_to_end(&mut tail, &mut inner);
+        assert!(inner.in_zone);
+        assert_eq!(area(&inner), "G1_8");
         let _ = std::fs::remove_dir_all(&dir);
     }
 
