@@ -1,6 +1,6 @@
 {
  "act": 3,
- "about": "The way through each Act 3 zone: the fields are those of act1-ways.json (its about). Beyond Act 1: what a tag stands for was checked in the game's own room files (read with poe_data_tools: the room the graphs' tag is filled with and the objects in it), not taken from the tag's name; a stop's note names the room where that decided it. Several rows sit in the room the player comes in by, which the graphs keep as one node: node entrance (or Entrance) is that room, depth 0 (the Jungle Ruins' waypoint, Stone Altar and Waterways door; the Machinarium's and the Sanctum's Alva; Zicoatl, whose arena is the Sanctum's entrance). A node of two tags (a|b) is a room the game shuffles between two spots (the Apex of Filth's filth pools). Where the route's target tag is not the row's place, the stop has the place's node and its note says why (the Apex's boss tag is the cauldron). measure: far is the exit the campaign takes last, except the Jungle Ruins, whose last exit (the Matlan Waterways) is in its entrance room: there the way runs to the Infested Barrens (to_outskirts: two layouts name no area on it); null where the far place is in no graph (the Temple of Chaos's door to the Trial) or where the zone is a dead end back to its entrance (Jiquani's Sanctum). Every zone here is entered first from where measure's from says; a later visit by waypoint or portal shows no triangle.",
+ "about": "The way through each Act 3 zone: the fields are those of act1-ways.json (its about). Beyond Act 1: what a tag stands for was checked in the game's own room files (read with poe_data_tools: the room the graphs' tag is filled with and the objects in it), not taken from the tag's name; a stop's note names the room where that decided it. Several rows sit in the room the player comes in by, which the graphs keep as one node: node entrance (or Entrance) is that room, depth 0 (the Jungle Ruins' waypoint, Stone Altar and Waterways door; the Machinarium's and the Sanctum's Alva; Zicoatl, whose arena is the Sanctum's entrance). A node of two tags (a|b) is a room the game may put at either of two spots: the Apex of Filth's Queen arena (filth_pools) and an empty room (filth_pools_fake) share the key shuffle1, read from its name as swapped. Where the route's target tag is not the row's place, the stop has the place's node and its note says why (the Apex's boss tag is the cauldron). measure: far is the exit the campaign takes last, except the Matlan Waterways, where the walk goes to the final lever at the far end (boss) and back to the Azak Bog's door (off that way), and the Jungle Ruins, whose last exit (the Matlan Waterways) is in its entrance room: there the way runs to the Infested Barrens (to_outskirts: two layouts name no area on it); null where the far place is in no graph (the Temple of Chaos's door to the Trial) or where the zone is a dead end back to its entrance (Jiquani's Sanctum). Every zone here is entered first from where measure's from says; a later visit by waypoint or portal shows no triangle.",
  "measure": {
   "G3_1": {"from": "G2_town", "far": "exit:G3_town"},
   "G3_3": {"from": "G3_town", "far": "to_outskirts"},
@@ -11,7 +11,7 @@
   "G3_10": {"from": "G3_10_Airlock", "far": "trialmaster"},
   "G3_6_1": {"from": "G3_5", "far": "exit:G3_6_2"},
   "G3_6_2": {"from": "G3_6_1", "far": null},
-  "G3_2_2": {"from": "G3_3", "far": "exit:G3_7"},
+  "G3_2_2": {"from": "G3_3", "far": "boss"},
   "G3_7": {"from": "G3_2_2", "far": "boss"},
   "G3_8": {"from": "G3_town", "far": "exit:G3_9"},
   "G3_9": {"from": "G3_8", "far": "boss"},
@@ -93,7 +93,8 @@
    "entrance": "From the Ruins",
    "stops": [
      {"steps": ["kill-narag"], "label": "Narag", "depth": 0.15, "way": true, "node": "waterways_lake", "note": "waterways_lake_01 to 04: the Shaman's Hut icon and Narag of the Vile Word, the zone's only."},
-     {"steps": ["bog-corpse-servi", "enter-azak-bog"], "label": {"bog-corpse-servi": "Corpse", "enter-azak-bog": "Azak Bog"}, "kind": {"enter-azak-bog": "exit"}, "depth": 0.42, "way": true, "node": "exit:G3_7", "note": "exit_carverbog_01, 02: the door to the Azak Bog with Servi's son's grave (the Jungle Grave icon, ServiSonGraveTitle) and the waypoint. The pressure pads (VaalPressurePlate icons) are in three rooms: no mark."}
+     {"steps": ["pressure-pads"], "label": "Lever", "depth": 0.91, "way": true, "node": "boss", "note": "boss_01: the final lever (WaterLevelLever_FinalLever, the zone's only WaterwaysLever icon) ends the row. The pressure pads before it (WaterLevelLever objects) are in three rooms on the way here: waterways_lake 0.15 (three), waterways_abyss 0.31 (three), waterways_final 0.56 (one)."},
+     {"steps": ["bog-corpse-servi", "enter-azak-bog"], "label": {"bog-corpse-servi": "Corpse", "enter-azak-bog": "Azak Bog"}, "kind": {"enter-azak-bog": "exit"}, "depth": 0.42, "node": "exit:G3_7", "note": "exit_carverbog_01, 02: the door to the Azak Bog with Servi's son's grave (the Jungle Grave icon, ServiSonGraveTitle) and the waypoint; off the way to the lever (0%)."}
    ]
   },
   "G3_7": {
@@ -109,7 +110,7 @@
    "entrance": "From the Drowned City",
    "stops": [
      {"steps": ["apex-cauldron"], "label": "Cauldron", "depth": 0.33, "node": "boss", "note": "The node tagged boss is the cauldron keeper's room (boss_01: LandmarkCauldron, CauldronKeeperTitle), not the Queen's."},
-     {"steps": ["kill-queen-of-filth"], "label": "Queen of Filth", "depth": 0.55, "way": true, "node": "filth_pools|filth_pools_fake", "note": "The Queen's arena is the filth pools room (filth_pools_01: QueenOfFilthArenaEntranceTitle, BossRoomMinimapIcon); both pool nodes carry shuffle1, so it is either of the two."}
+     {"steps": ["kill-queen-of-filth"], "label": "Queen of Filth", "depth": 0.55, "way": true, "node": "filth_pools|filth_pools_fake", "note": "unique/filth_pools_01 is the Queen's arena (QueenOfFilthArenaEntranceTitle, the boss's wave spawners and loot); filth_pools_fake_01 holds no object. Both nodes carry the key shuffle1: read from the key's name (and from where else it stands: the Molten Vault's landmark1/landmark2, the Ruins' clearings) as two spots the game swaps the rooms between, so the mark is measured over both (0.55 either way). The route's tag boss is the cauldron."}
    ]
   },
   "G3_16": {
