@@ -1,6 +1,6 @@
 {
   "act": 4,
-  "about": "The way through Act 4 islands, from Kingsmarch by ship or from each island’s outer zone. Fields, measurement, and drawing rules are defined in act1-ways.json (about). First entries from Kingsmarch use G4_town; a return by waypoint or portal has no known entrance position. The Eye and Halls have graph connections without explicit exit nodes: their far boss/arena anchors measurement, while the named exit can only be placed with a source.",
+  "about": "The way through Act 4 islands, from Kingsmarch by ship or from each island’s outer zone. Fields, measurement, and drawing rules are defined in act1-ways.json (about). First entries from Kingsmarch use G4_town; a return by waypoint or portal has no known entrance position. The Eye’s sinkhole room holds the transition to the Halls, though the graph does not mark it as an exit; the Halls have no explicit exit node to the Trial.",
   "measure": {
     "G4_3_1": {
       "from": "G4_town",
@@ -32,7 +32,7 @@
     },
     "G4_4_1": {
       "from": "G4_town",
-      "far": "boss"
+      "far": "sinkhole"
     },
     "G4_4_2": {
       "from": "G4_4_1",
@@ -82,7 +82,8 @@
           ],
           "label": "Clawcrunch",
           "depth": 0.54,
-          "node": "CrabCave"
+          "node": "CrabCave",
+          "note": "crabcave_01.arm holds GiantCrabSpawner and the Crabshell Cavern icon."
         },
         {
           "steps": [
@@ -90,7 +91,8 @@
           ],
           "label": "Great White One",
           "depth": 0.76,
-          "node": "boss"
+          "node": "boss",
+          "note": "boss_02.arm holds the Shark Pit icon and shark boss arena."
         },
         {
           "steps": [
@@ -100,7 +102,8 @@
           "depth": 0.87,
           "node": "exit:G4_3_2",
           "way": true,
-          "kind": "exit"
+          "kind": "exit",
+          "note": "exit_01/02.arm hold the transition to the Singing Caverns."
         }
       ]
     },
@@ -115,7 +118,7 @@
           "label": "Forael",
           "depth": 0.54,
           "node": "prison_chapel",
-          "note": "The chapel target is one prison_chapel node per layout; Forael is the chapel boss in the route evidence."
+          "note": "chapel_01.arm holds ChapelKeyDrop and GoddessOfJusticeUI; the route names Forael at the Chapel."
         },
         {
           "steps": [
@@ -123,7 +126,8 @@
           ],
           "label": "Armoury",
           "depth": 0.77,
-          "node": "armoury"
+          "node": "armoury",
+          "note": "armoury_01.arm holds the Armoury icon and weapon racks. The same row also names Forgotten Cells: boss_01/02.arm hold its icon and torture encounter, a second place at boss depth 0.74, not drawn."
         },
         {
           "steps": [
@@ -133,7 +137,8 @@
           "depth": 0.82,
           "node": "exit:G4_5_2",
           "way": true,
-          "kind": "exit"
+          "kind": "exit",
+          "note": "exit_01/02.arm hold the transition to Solitary Confinement."
         }
       ]
     },
@@ -147,7 +152,8 @@
           ],
           "label": "Flayed Sailor",
           "depth": 0.5,
-          "node": "map_piece"
+          "node": "map_piece",
+          "note": "map_piece_01.arm holds IslandMapFragment01 at the wrecked boat."
         },
         {
           "steps": [
@@ -155,7 +161,22 @@
           ],
           "label": "Doomed Mine",
           "depth": 0.56,
-          "node": "delve"
+          "node": "delve",
+          "note": "delve_01.arm has the Abandoned Delving Site minimap icon."
+        },
+        {
+          "steps": [
+            "beast-pen",
+            "kill-mimok"
+          ],
+          "label": {
+            "beast-pen": "Beast Pen",
+            "kill-mimok": "Mimok"
+          },
+          "depth": 0.79,
+          "node": "rhoacamp_small_st",
+          "way": true,
+          "note": "rhoacamp_2_01.arm holds the Beast Pen icon and BeastEncounterSpawner; large rhoacamp rooms do not."
         },
         {
           "steps": [
@@ -163,7 +184,8 @@
           ],
           "label": "Blind Beast",
           "depth": 1.0,
-          "node": "arena"
+          "node": "arena",
+          "note": "arena_01–04.arm hold the boss arena controller."
         },
         {
           "steps": [
@@ -173,7 +195,8 @@
           "depth": 1.0,
           "node": "exit:G4_1_2",
           "way": true,
-          "kind": "exit"
+          "kind": "exit",
+          "note": "exit_01/02.arm hold the area transition to the Warrens."
         }
       ]
     },
@@ -188,7 +211,7 @@
           "label": "Magma Twins",
           "depth": 0.5,
           "node": "miniboss",
-          "note": "One miniboss node per layout; the Magma Twins are the only other fight in this route, before Krutog."
+          "note": "miniboss_01.arm spawns both Salt Golem twins and holds their encounter controller."
         },
         {
           "steps": [
@@ -197,7 +220,8 @@
           "label": "Krutog",
           "depth": 0.96,
           "node": "boss",
-          "way": true
+          "way": true,
+          "note": "boss.arm holds Krutog’s boss room."
         }
       ]
     },
@@ -207,20 +231,32 @@
       "stops": [
         {
           "steps": [
+            "kill-tombgrowl"
+          ],
+          "label": "Tombgrowl",
+          "depth": 0.6,
+          "node": "boss",
+          "way": true,
+          "note": "boss_02.arm holds TidalArenaBossSpawner and the Tidal Cay minimap icon."
+        },
+        {
+          "steps": [
             "abandoned-ship"
           ],
           "label": "Abandoned Ship",
           "depth": 0.65,
           "node": "shipwreck_feature",
-          "way": true
+          "way": true,
+          "note": "shipwreck_feature.arm holds the Abandoned Ship minimap icon and chest."
         },
         {
           "steps": [
             "dead-mans-chest"
           ],
-          "label": "Torn Map",
+          "label": "Dead Man's Chest",
           "depth": 0.7,
-          "node": "map_piece"
+          "node": "map_piece",
+          "note": "map_piece_01.arm holds IslandMapFragment02, named Dead Man’s Chest in the Chests table."
         },
         {
           "steps": [
@@ -230,7 +266,8 @@
           "depth": 0.96,
           "node": "exit:G4_2_2",
           "way": true,
-          "kind": "exit"
+          "kind": "exit",
+          "note": "exit_01/02.arm hold the transition to Journey’s End."
         }
       ]
     },
@@ -246,7 +283,7 @@
           "depth": 0.63,
           "node": "boss",
           "way": true,
-          "note": "The one boss node in each layout fits the only named boss row, Mad Butcher; the Abyssal Depths have no area connection."
+          "note": "tohunga.arm holds ButcherEncounterSpawner in the boss room."
         },
         {
           "steps": [
@@ -256,22 +293,121 @@
           "depth": 0.81,
           "node": "exit:G4_11_2",
           "way": true,
-          "kind": "exit"
+          "kind": "exit",
+          "note": "exit_01.arm holds the transition to Heart of the Tribe."
+        }
+      ]
+    },
+    "G4_3_2": {
+      "from": "G4_3_1",
+      "entrance": "From Whakapanu",
+      "stops": [
+        {
+          "steps": [
+            "kill-diamora"
+          ],
+          "label": "Diamora",
+          "depth": 0.76,
+          "node": "bossman_new",
+          "way": true,
+          "note": "The bossman_new arena holds Diamora."
+        },
+        {
+          "steps": [
+            "beckoning-clam"
+          ],
+          "label": "Beckoning Clam",
+          "depth": 0.82,
+          "node": "treasure",
+          "note": "landmark_01.arm holds SirenCaveShellChest and the Beckoning Clam minimap icon."
+        }
+      ]
+    },
+    "G4_11_2": {
+      "from": "G4_11_1b",
+      "entrance": "From Ngakanu",
+      "stops": [
+        {
+          "steps": [
+            "meeting-house-chests"
+          ],
+          "label": "Meeting House",
+          "depth": 0.24,
+          "node": "PaHoldout",
+          "way": true,
+          "note": "paholdout_01.arm holds two chests and the Meeting House minimap icon."
+        },
+        {
+          "steps": [
+            "kill-tavakai"
+          ],
+          "label": "Tavakai",
+          "depth": 0.71,
+          "node": "boss",
+          "way": true,
+          "note": "boss_01/02.arm hold the Sacred Interior icon and Tavakai boss fight controller."
+        }
+      ]
+    },
+    "G4_10": {
+      "from": "G4_8b",
+      "entrance": "From Arastas",
+      "stops": [
+        {
+          "steps": [
+            "excavated-cache"
+          ],
+          "label": "Excavated Cache",
+          "depth": 0.85,
+          "node": "dig",
+          "note": "dig_1_01/02.arm hold PrecursorLandmarkChest, named Excavated Cache in the Chests table."
+        },
+        {
+          "steps": [
+            "kill-benedictus"
+          ],
+          "label": "Benedictus",
+          "depth": 0.91,
+          "node": "boss",
+          "way": true,
+          "note": "exit_01/02.arm hold the boss arena and Karui chieftain encounter."
+        }
+      ]
+    },
+    "G4_4_1": {
+      "from": "G4_town",
+      "entrance": "From Kingsmarch",
+      "stops": [
+        {
+          "steps": [
+            "enter-halls-of-the-dead"
+          ],
+          "label": "Halls of the Dead",
+          "depth": 0.58,
+          "node": "sinkhole",
+          "way": true,
+          "kind": "exit",
+          "note": "sinkhole_01.arm holds the entrance2 area transition; the Halls arrival is also tagged sinkhole."
+        },
+        {
+          "steps": [
+            "silent-hall"
+          ],
+          "label": "Silent Hall",
+          "depth": 0.98,
+          "node": "boss",
+          "note": "boss_01.arm holds Navali and the minimap icon named The Silent Hall."
         }
       ]
     }
   },
   "without": {
-    "G4_3_2": "One identifiable place: Diamora at bossman_new; neither the clam nor the Hooded One has a supported graph location.",
-    "G4_7": "One identifiable place: Scourge of the Skies at boss. The corpse nest has no uniquely backed tag.",
+    "G4_7": "Two places: the Corpse Nest is boss_connection and the Scourge is boss. The walk spirals to the centre, but measured depth puts the boss at 0.25 before the nest at 0.43, sending the player the wrong way.",
     "G4_5_2": "One identifiable place: the Prisoner at boss; the Hooded One has no supported graph location.",
-    "G4_4_1": "The three tests are three separate arenas, not one place; the waterfall chest and Silent Hall have no backed tags, and the Halls exit is absent from the graph.",
     "G4_4_2": "The three trials have separate arena nodes, not one place; Yama is at boss, but the Trial of the Ancestors exit is absent from the graph.",
     "G4_4_3": "One graph node only: the entrance arena. Navali and the return to town cannot be placed separately.",
-    "G4_2_2": "One identifiable place: Captain Hartlin at boss. Freya, Tujen and the waypoint have no backed graph place; the later visit has different rows.",
-    "G4_13": "The only named destination is the Deserted Post subarea link at the entrance; Dannig has no separate supported graph place.",
-    "G4_8b": "Only the Excavation exit has a clear place. The bells name two rewards in different locations, and Torvian has no unique boss tag.",
-    "G4_10": "One identifiable place: Benedictus at boss. The excavated cache has no uniquely backed graph tag.",
-    "G4_11_2": "One identifiable place: Tavakai at boss. The Meeting House chests have no uniquely backed graph tag."
+    "G4_2_2": "One useful destination to draw: Captain Hartlin at boss. The waypoint is at the entrance, but its row is the return to town after Hartlin, not another destination; Freya and Tujen have no backed places. A later visit has different rows.",
+    "G4_13": "One place at the entrance: Dannig and the Deserted Post subarea link share the entrance room; there is no second place.",
+    "G4_8b": "One place: Torvian’s arena holds the exit to the Excavation. The bells are two different places, so they cannot make a second stop."
   }
 }
