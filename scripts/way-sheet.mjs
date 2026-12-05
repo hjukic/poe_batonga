@@ -24,6 +24,9 @@ const esc = (text) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const files = readWays().files.filter((file) => !act || String(file.act) === act);
 
 const cards = [];
+/** The drawing with ids of its own: this page holds many drawings, the panel one. */
+let drawings = 0;
+const own = (svg) => { drawings += 1; return svg.replace(/(id="|url\(#)([\w-]+)/g, `$1$2-${drawings}`); };
 let rows = 0;
 for (const file of files) {
   for (const [zone, way] of Object.entries(file.zones)) {
@@ -45,7 +48,7 @@ for (const file of files) {
     const required = placed.filter((id) => !byId.get(id).optional);
     if (required.length < placed.length) walk(required, 'optional off · ');
     cards.push(`<h2>${zone} ${esc(route.zone.name)} <small>${esc(way.entrance)}</small></h2><div class="row">${views.map(([caption, s]) =>
-      `<figure><figcaption>${esc(caption)}</figcaption><div class="guide-drawing">${wayDrawable(way, s) ? waySvg(way, s) : '<p>no drawing: fewer than two places on show</p>'}</div></figure>`).join('')}</div>`);
+      `<figure><figcaption>${esc(caption)}</figcaption><div class="guide-drawing">${wayDrawable(way, s) ? own(waySvg(way, s)) : '<p>no drawing: fewer than two places on show</p>'}</div></figure>`).join('')}</div>`);
     rows += Math.ceil(views.length / 5);
   }
   for (const [zone, why] of Object.entries(file.without)) cards.push(`<h2>${zone} ${esc(routes[zone]?.zone.name ?? '')} <small>no drawing: ${esc(why)}</small></h2>`);
