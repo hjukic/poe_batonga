@@ -1,5 +1,5 @@
 // The guide's lines (data/guides/act1.json): under a checklist row while it is open, or for
-// the whole zone above its schematic (in town: the errands). Each line has a kind, which sets
+// the whole zone above its way (in town: the errands). Each line has a kind, which sets
 // its look, and may show only below or from a character level, or after or until a step of
 // the zone is done. Pure: scripts/hints.test.mjs.
 

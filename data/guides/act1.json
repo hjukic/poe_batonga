@@ -1,6 +1,6 @@
 {
  "act": 1,
- "about": "How to cross each Act 1 zone: a short hint under each checklist row (by step id) and a line or two for the whole zone. Community patterns, checked against the game's layout graphs; evidence in docs/act1-zone-tips.md. The zones' schematics are in act1-drawings.json.",
+ "about": "How to cross each Act 1 zone: a short hint under each checklist row (by step id) and a line or two for the whole zone. Community patterns, checked against the game's layout graphs; evidence in docs/act1-zone-tips.md. The way through each zone is in act1-ways.json.",
  "sources": {
   "data": "The game's layout graphs: every possible layout of the zone, counted (scripts/zone-layout-stats.mjs).",
   "codex": "Mobalytics, Campaign Layout Guide: Act 1 (Lolcohol, Campaign Codex), updated 2026-05-23.",

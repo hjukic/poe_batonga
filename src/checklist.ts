@@ -108,7 +108,7 @@ export function passedSteps(listed: HeadingCandidate[]): string[] {
 }
 
 /**
- * The rows to do now, one block for the list and the schematic: the open rows not passed, from
+ * The rows to do now, one block for the list and the way: the open rows not passed, from
  * the first one through the row with the bright arrow (rows the arrow passed over because only
  * a click ticks them come first on the way). Empty when nothing has the arrow.
  */
