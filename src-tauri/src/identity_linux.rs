@@ -38,12 +38,9 @@ static LAST_CLICK_AT: AtomicU64 = AtomicU64::new(NO_CLICK);
 static ENGINE: Mutex<Option<Engine>> = Mutex::new(None);
 
 /// Why the character screens cannot be read here, if they cannot: Hyprland must answer (the
-/// input binds and the capture are its). `BATONGA_SCREEN_RECOGNITION=0` turns the reading
-/// off; the log and the last chosen character still tell who plays.
+/// input binds and the capture are its). The switch that turns the reading off is looked at
+/// before this module starts (`identity::switched_off`).
 fn missing() -> Option<String> {
-    if std::env::var("BATONGA_SCREEN_RECOGNITION").is_ok_and(|v| v == "0") {
-        return Some("Screen recognition is switched off (BATONGA_SCREEN_RECOGNITION=0)".into());
-    }
     if crate::layer_shell::hyprland_request("j/version").is_none() {
         return Some("Reading the character screens on Linux needs Hyprland".into());
     }

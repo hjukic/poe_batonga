@@ -1001,19 +1001,24 @@ impl Inner {
         (changed, parsed.map(|(_, event)| event))
     }
 
-    /// T4 (council F5): where the last character is kept (`identity::keeps_last`), a login that
-    /// leads straight into the Riverbank while the kept profile is past it is a new character:
-    /// the game puts a character back where it left, and only one that has not reached the
+    /// T4 (council F5): where the last character is kept (`identity::keeps_last`), a login or
+    /// game start that leads straight into the Riverbank is taken to be a new character: the
+    /// game puts a character back where it left, and only one that has not reached the
     /// encampment starts there. The kept binding is dropped (`Characters::expect_new`) before
     /// the entry's ticks, so the new character's Riverbank does not show the old one's rows and
-    /// its ticks do not go into the old profile. Not any entry into the Riverbank: a character
-    /// can walk back to it from the encampment (the game's connections, `data/layouts/ggg/`).
-    /// Wrong only for a character that walked back, left the game there and logs in again: it
-    /// is "not known yet" until its next level-up or death, and loses no tick. A binding by the
-    /// log, the screen or by hand in this login is never dropped. True when it was dropped.
+    /// its ticks do not go into the old profile. Whatever the kept profile holds (T4b,
+    /// 2026-12-05): at first only a kept profile past the Riverbank was dropped, and a new
+    /// character made after one left in the Riverbank ticked into that one's profile. Not any
+    /// entry into the Riverbank: a character can walk back to it from the encampment (the
+    /// game's connections, `data/layouts/ggg/`). The price: the same character logging in
+    /// again in its Riverbank (one that has not left it yet, or one that walked back and left
+    /// the game there) is "not known yet" until the screen names it or its next level-up or
+    /// death does; it loses no tick, the ones held merge into its own profile then
+    /// (`Characters::select`). A binding by the log, the screen or by hand in this login is
+    /// never dropped. True when it was dropped.
     fn meets_new_character(&mut self, area: &str) -> bool {
         let kept = self.characters.active_source.as_deref() == Some("kept");
-        if area != FIRST_ZONE || !self.session.login || !kept || !past_first_zone(&self.routes, &self.progress) {
+        if area != FIRST_ZONE || !self.session.login || !kept {
             return false;
         }
         self.characters.expect_new(&mut self.progress);
@@ -1165,16 +1170,6 @@ const GAME_START: &str = "[STARTUP] Game Start";
 
 /// The zone a new character starts in: the Riverbank.
 const FIRST_ZONE: &str = "G1_1";
-
-/// Whether the profile has a tick only a character past the first zone can have: a row of
-/// another zone, or the first zone's row for the way out.
-fn past_first_zone(routes: &[Route], progress: &Progress) -> bool {
-    routes.iter().any(|route| {
-        route.steps.iter().any(|step| {
-            progress.completed.contains_key(&step.id) && (route.zone.id != FIRST_ZONE || leaves(step, FIRST_ZONE))
-        })
-    })
-}
 
 /// Login/reconnect boundaries observed in Client.txt. They do not identify a character.
 fn session_boundary(line: &str) -> bool {
@@ -1755,17 +1750,26 @@ struct Tail {
     pending: Vec<u8>,
     /// Since when the path has been missing.
     gone: Option<std::time::Instant>,
+    /// Whether the end of this file was reached since it was opened. What it holds before that
+    /// is history, not play happening now: at the app's start, and (T2b, 2026-12-05) in a file
+    /// put in the path's place, which was read as live play (an old zone entry shown as the
+    /// zone, old dialogue starting a fight or held for an unknown character).
+    live: bool,
 }
 
 /// What one look at the log gave (`Tail::poll`).
 #[derive(Debug, PartialEq)]
 enum Polled {
-    /// Complete lines, and the offset just after them.
-    Lines(Vec<u8>, u64),
+    /// Complete lines, the offset just after them, and whether they are live (`Tail::live`).
+    Lines(Vec<u8>, u64, bool),
     /// Bytes of a line that is not complete yet.
     Partial,
-    /// The file was cut short, or another file stands at the path: it is read from 0.
+    /// The file was cut short, or another file stands at the path: it is read from 0, as
+    /// history until its end is reached.
     Restarted,
+    /// The end of the file as it was found is reached, once after the open and after each
+    /// `Restarted`: the live context is restored from it, and lines from here on are live.
+    CaughtUp,
     /// Nothing new; also while the path is missing for a moment (`LOG_GONE`).
     Idle,
 }
@@ -1793,7 +1797,7 @@ fn replaced(open: &std::fs::Metadata, at_path: &std::fs::Metadata) -> bool {
 
 impl Tail {
     fn open(path: &Path) -> std::io::Result<Self> {
-        Ok(Self { path: path.to_path_buf(), file: File::open(path)?, pos: 0, pending: Vec::new(), gone: None })
+        Ok(Self { path: path.to_path_buf(), file: File::open(path)?, pos: 0, pending: Vec::new(), gone: None, live: false })
     }
 
     /// The offset just after the last complete line read.
@@ -1802,8 +1806,9 @@ impl Tail {
     }
 
     /// One look: the next complete lines, at most `MAX_READ` bytes of them. A file cut short or
-    /// replaced is opened again and read from 0, once. A missing path is no error for `LOG_GONE`
-    /// (the open file is kept); after that, and for anything else, the error is returned.
+    /// replaced is opened again and read from 0, once, and is history again until its end
+    /// (`live`). A missing path is no error for `LOG_GONE` (the open file is kept); after that,
+    /// and for anything else, the error is returned.
     fn poll(&mut self) -> std::io::Result<Polled> {
         let at_path = match std::fs::metadata(&self.path) {
             Ok(at_path) => at_path,
@@ -1820,10 +1825,15 @@ impl Tail {
             };
             self.pos = 0;
             self.pending.clear();
+            self.live = false;
             return Ok(Polled::Restarted);
         }
         if len == self.pos {
-            return Ok(Polled::Idle);
+            if self.live {
+                return Ok(Polled::Idle);
+            }
+            self.live = true;
+            return Ok(Polled::CaughtUp);
         }
         self.file.seek(SeekFrom::Start(self.pos))?;
         let mut chunk = Vec::new();
@@ -1832,7 +1842,7 @@ impl Tail {
         self.pending.extend_from_slice(&chunk);
         let Some(last_newline) = self.pending.iter().rposition(|&b| b == b'\n') else { return Ok(Polled::Partial) };
         let complete: Vec<u8> = self.pending.drain(..=last_newline).collect();
-        Ok(Polled::Lines(complete, self.read_through()))
+        Ok(Polled::Lines(complete, self.read_through(), self.live))
     }
 
     fn missing(&mut self, error: std::io::Error) -> std::io::Result<Polled> {
@@ -1841,8 +1851,9 @@ impl Tail {
     }
 }
 
-/// Follows one log file until an I/O error. A file cut short or replaced at its path is read
-/// again from 0 (`Tail`).
+/// Follows one log file until an I/O error. Lines read before the file's end is first reached
+/// are history, not live play; at its end the live context is restored from it. A file cut
+/// short or replaced at its path is read again from 0, the same way (`Tail`).
 fn follow(app: &AppHandle, path: &Path) -> std::io::Result<()> {
     let mut tail = Tail::open(path)?;
     let path_text = path.display().to_string();
@@ -1864,15 +1875,13 @@ fn follow(app: &AppHandle, path: &Path) -> std::io::Result<()> {
     // belong to an earlier login, even though a game process is running now.
     set_log_status(app, true, Some(path), "Reading game log (read-only)");
 
-    // Lines read before first reaching the end of the file are history, not live play.
-    let mut live = false;
     loop {
         match tail.poll()? {
             Polled::Restarted => {
                 set_in_zone(app, false);
                 continue;
             }
-            Polled::Lines(complete, read_through) => {
+            Polled::Lines(complete, read_through, live) => {
                 // A panic in one batch loses that batch, not the reading (the lock is taken
                 // back with `relock`).
                 crate::guarded("Tracker: a log batch", || process(app, &path_text, &complete, read_through, live));
@@ -1882,12 +1891,11 @@ fn follow(app: &AppHandle, path: &Path) -> std::io::Result<()> {
                 std::thread::sleep(POLL);
                 continue;
             }
+            Polled::CaughtUp => {
+                let read_through = tail.read_through();
+                restore_live_context(app, &mut tail.file, read_through)?;
+            }
             Polled::Idle => {}
-        }
-        if !live {
-            let read_through = tail.read_through();
-            restore_live_context(app, &mut tail.file, read_through)?;
-            live = true;
         }
         crate::guarded("Tracker: between log lines", || {
             if crate::game::running() == Some(false) {
@@ -3459,8 +3467,9 @@ mod tests {
             let (mut lines, mut restarts) = (Vec::new(), 0);
             loop {
                 match tail.poll().unwrap() {
-                    Polled::Lines(bytes, _) => lines.extend(String::from_utf8(bytes).unwrap().lines().map(str::to_string)),
+                    Polled::Lines(bytes, ..) => lines.extend(String::from_utf8(bytes).unwrap().lines().map(str::to_string)),
                     Polled::Restarted => restarts += 1,
+                    Polled::CaughtUp => {}
                     Polled::Partial | Polled::Idle => return (lines, restarts),
                 }
             }
@@ -3529,6 +3538,105 @@ mod tests {
         std::fs::write(&path, text(&[enter("G1_13_1")])).unwrap();
         assert_eq!(drain(&mut tail), (vec![enter("G1_13_1")], 1));
         assert_eq!(tail.gone, None);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// T2b (follow-up of 2026-12-05): what a file holds when it is first read is history, at the
+    /// app's start and in a file put in the log's place: its ticks apply as the backlog's do,
+    /// but an old zone entry is not where the player is, old dialogue starts no fight, and no
+    /// old event is held for a character not known yet. Lines written after its end was reached
+    /// are live; an empty replacement is live from its first line. The lines go through
+    /// `Inner::read_line` with the tail's word on whether they are live, as `follow` passes it
+    /// (`restore_live_context`, which `follow` runs at `CaughtUp`, needs the app and is not run).
+    #[test]
+    fn a_replaced_log_is_history_until_its_end() {
+        /// Follows the log until nothing more is there. Returns how often its end was reached
+        /// for the first time (`Polled::CaughtUp`).
+        fn follow_to_end(tail: &mut Tail, inner: &mut Inner) -> usize {
+            let mut caught_up = 0;
+            loop {
+                match tail.poll().unwrap() {
+                    Polled::Lines(bytes, _, live) => {
+                        for l in String::from_utf8(bytes).unwrap().lines() {
+                            inner.read_line(l, live, true);
+                        }
+                    }
+                    // `set_in_zone(app, false)`.
+                    Polled::Restarted => {
+                        inner.in_zone = false;
+                        inner.fight = None;
+                        let Inner { characters, progress, .. } = inner;
+                        characters.new_session(progress, None);
+                        characters.keep_chosen(progress);
+                    }
+                    Polled::CaughtUp => caught_up += 1,
+                    Polled::Partial | Polled::Idle => return caught_up,
+                }
+            }
+        }
+        let text = |lines: &[String]| lines.iter().map(|l| format!("{l}\n")).collect::<String>();
+        let append = |path: &Path, lines: &[String]| {
+            use std::io::Write;
+            File::options().append(true).open(path).unwrap().write_all(text(lines).as_bytes()).unwrap();
+        };
+        let dir = std::env::temp_dir().join(format!("batonga-tail-history-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("Client.txt");
+
+        // The app's start: "Old" is kept; the log holds its last session, in Clearfell.
+        let mut inner = old_kept();
+        inner.in_zone = false;
+        std::fs::write(&path, text(&[login(), enter("G1_town"), enter("G1_2")])).unwrap();
+        let mut tail = Tail::open(&path).unwrap();
+        assert_eq!(follow_to_end(&mut tail, &mut inner), 1);
+        assert!(!inner.in_zone, "the lines read on start are not where the player is");
+        // What is written after that is live.
+        append(&path, &[enter("G1_4")]);
+        assert_eq!(follow_to_end(&mut tail, &mut inner), 0);
+        assert!(inner.in_zone);
+        assert!(inner.progress.completed.contains_key("enter-grelwood"));
+
+        // Another file in its place that already holds an earlier session: a login, a new
+        // character in the Riverbank (T4), the Miller speaking, the encampment.
+        let wounded_man = npc("Wounded Man", "Reach... Clearfell... Find the Miller...");
+        let miller = npc("The Bloated Miller", "Saw you in half!");
+        std::fs::rename(&path, dir.join("Client.old.txt")).unwrap();
+        std::fs::write(&path, text(&[login(), enter("G1_1"), wounded_man, miller.clone(), enter("G1_town")])).unwrap();
+        assert_eq!(follow_to_end(&mut tail, &mut inner), 1, "started over, and its end reached once");
+        assert!(!inner.in_zone, "an old entry is not where the player is");
+        assert!(inner.fight.is_none(), "old dialogue starts no fight");
+        assert_eq!(inner.characters.active, None, "the new character of that session");
+        assert!(inner.characters.unbound.is_empty(), "no old event is held");
+        assert!(inner.progress.completed.contains_key("talk-wounded-man"), "its ticks apply as the backlog's do");
+        assert_eq!(inner.progress.current_area.as_deref(), Some("G1_town"));
+        // A line written after its end is live: in a zone, held for the character named next,
+        // and a boss speaking starts a fight.
+        append(&path, &[enter("G1_2")]);
+        assert_eq!(follow_to_end(&mut tail, &mut inner), 0);
+        assert!(inner.in_zone);
+        assert_eq!(inner.characters.unbound.len(), 1);
+        append(&path, &[npc("Beira of the Rotten Pack", "Sleep in ice, wake in snow.")]);
+        follow_to_end(&mut tail, &mut inner);
+        assert_eq!(inner.fight.as_ref().map(|f| f.step.as_str()), Some("kill-beira"));
+
+        // An empty file in its place: nothing to read as history, live from its first line.
+        std::fs::remove_file(&path).unwrap();
+        std::fs::write(&path, "").unwrap();
+        assert_eq!(follow_to_end(&mut tail, &mut inner), 1);
+        assert!(tail.live && !inner.in_zone && inner.fight.is_none());
+        append(&path, &[login(), enter("G1_1")]);
+        assert_eq!(follow_to_end(&mut tail, &mut inner), 0);
+        assert!(inner.in_zone, "its first entry is where the player is");
+        assert_eq!(inner.characters.unbound.len(), 1, "and is held for the character named next");
+        append(&path, &[miller]);
+        follow_to_end(&mut tail, &mut inner);
+        assert_eq!(inner.fight.as_ref().map(|f| f.step.as_str()), Some("kill-bloated-miller"));
+
+        // Cut short in place with lines already in it: history too.
+        std::fs::write(&path, text(&[enter("G1_town")])).unwrap();
+        assert_eq!(follow_to_end(&mut tail, &mut inner), 1);
+        assert!(!inner.in_zone);
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -4139,9 +4247,10 @@ mod tests {
     }
 
     /// T4 (council F5): where the last character is kept, a login that leads straight into the
-    /// Riverbank while the kept profile is past it is a new character. It does not play on the
-    /// old profile: the binding is dropped, the ticks are held and go to the character the log
-    /// names next, and the old profile stays as it was.
+    /// Riverbank is a new character (here the kept one is past it; one still in the Riverbank:
+    /// `a_login_into_the_riverbank_is_a_new_character_wherever_the_kept_one_is`). It does not
+    /// play on the old profile: the binding is dropped, the ticks are held and go to the
+    /// character the log names next, and the old profile stays as it was.
     #[test]
     fn a_login_into_the_riverbank_past_it_is_a_new_character() {
         let wounded_man = || npc("Wounded Man", "Reach... Clearfell... Find the Miller...");
@@ -4172,8 +4281,8 @@ mod tests {
         assert_eq!(inner.view().level, Some(2));
         assert_eq!(profile(&inner, "Old"), old, "the old profile is unchanged");
         assert!(inner.characters.profiles.contains_key(crate::characters::DEFAULT_PROFILE), "progress from before names is not a new character's");
-        // From here on it is an ordinary character: kept over the next login, in the Riverbank too.
-        read(&mut inner, &[login(), enter("G1_1")]);
+        // From here on it is an ordinary character: the one kept at the next login.
+        read(&mut inner, &[login()]);
         assert_eq!((inner.characters.active.as_deref(), inner.characters.active_source.as_deref()), (Some("New"), Some("kept")));
 
         // The app started after the character was made: the same from the lines read on start.
@@ -4197,8 +4306,8 @@ mod tests {
     }
 
     /// T4: the character kept stays, and its ticks are made at once, wherever the sign is not
-    /// there: a restart of the app or of the game mid-run, a walk back into the Riverbank, a
-    /// character that has not left the Riverbank yet.
+    /// there: a restart of the app or of the game mid-run, a walk back into the Riverbank, an
+    /// entry into it with no login before.
     #[test]
     fn the_kept_character_ticks_at_once_where_no_new_one_shows() {
         let kept = |inner: &Inner, name: &str| {
@@ -4221,18 +4330,80 @@ mod tests {
         let mut started = old_kept();
         read(&mut started, &[enter("G1_1")]);
         kept(&started, "Old");
-        // A character still in the Riverbank logs in there: the same one, as far as anyone knows.
-        let mut young = playing();
-        play(&mut young, &[enter("G1_1"), npc("Wounded Man", "Reach... Clearfell... Find the Miller...")]);
-        let mut young = restart(&young);
-        read(&mut young, &[login(), enter("G1_1")]);
-        kept(&young, "Hero");
+        // A character still in the Riverbank, the app restarted there: the next entry (after
+        // a death) follows no login.
+        let mut young = old_in_the_riverbank();
+        read(&mut young, &[enter("G1_1")]);
+        kept(&young, "Old");
         assert!(young.progress.completed.contains_key("talk-wounded-man"));
         // A character the log named in this login is not dropped by a later one's first entry
         // alone: only a kept binding is.
         let mut named = old_kept();
         read(&mut named, &[login(), enter("G1_2"), level_up("Old", 9), enter("G1_town"), enter("G1_1")]);
         assert_eq!((named.characters.active.as_deref(), named.characters.active_source.as_deref()), (Some("Old"), Some("log")));
+    }
+
+    /// "Old" talked to the Wounded Man and has not left the Riverbank; the app was closed and
+    /// started again.
+    fn old_in_the_riverbank() -> Inner {
+        let mut inner = playing();
+        inner.characters.select(&mut inner.progress, "Old", false).unwrap();
+        play(&mut inner, &[enter("G1_1"), npc("Wounded Man", "Reach... Clearfell... Find the Miller...")]);
+        let inner = restart(&inner);
+        assert_eq!((inner.characters.active.as_deref(), inner.characters.active_source.as_deref()), (Some("Old"), Some("kept")));
+        assert_eq!(inner.progress.completed.keys().collect::<Vec<_>>(), ["talk-wounded-man"]);
+        inner
+    }
+
+    /// T4b (follow-up of 2026-12-05): the kept character was itself left in the Riverbank (a
+    /// test character, an abandoned one). A login into the Riverbank is a new character all the
+    /// same: its ticks do not go into that profile. The same character coming back there is
+    /// "not known yet" until the log names it, and loses no tick.
+    #[test]
+    fn a_login_into_the_riverbank_is_a_new_character_wherever_the_kept_one_is() {
+        let wounded_man = npc("Wounded Man", "Reach... Clearfell... Find the Miller...");
+        let miller_dead = npc("Mortimer", "Well done! Please come inside.");
+        // Two characters that both start there: "Old" is kept, a new one is made.
+        let mut inner = old_in_the_riverbank();
+        let old = profile(&inner, "Old");
+        assert!(read(&mut inner, &[login(), enter("G1_1")]));
+        assert_eq!(inner.characters.active, None, "the kept character is not the one playing");
+        let view = inner.view();
+        assert_eq!((view.character, view.in_zone), (None, true), "the panel: Character not known yet");
+        assert!(view.steps.iter().all(|s| s.state != "done"), "the Riverbank's rows are open, not the old character's");
+        assert!(read(&mut inner, &[wounded_man.clone(), miller_dead.clone()]));
+        assert_eq!(profile(&inner, "Old"), old, "nothing went into the old profile");
+        assert!(read(&mut inner, &[level_up("New", 2)]));
+        assert_eq!((inner.characters.active.as_deref(), inner.characters.active_source.as_deref()), (Some("New"), Some("log")));
+        assert_eq!(inner.characters.profiles["New"].completed.keys().collect::<Vec<_>>(), ["kill-bloated-miller", "talk-wounded-man"]);
+        assert_eq!(profile(&inner, "Old"), old, "the old profile is unchanged");
+        assert_eq!(inner.characters.profiles["Old"].completed.keys().collect::<Vec<_>>(), ["talk-wounded-man"]);
+
+        // The same "Old" logs in again there: not known yet, its tick held, and both its own
+        // once the log names it.
+        let mut inner = old_in_the_riverbank();
+        read(&mut inner, &[login(), enter("G1_1")]);
+        assert_eq!(inner.characters.active, None);
+        assert!(read(&mut inner, &[miller_dead]));
+        assert_eq!(inner.progress.completed["kill-bloated-miller"].source, "log", "held");
+        assert_eq!(inner.progress.completed["talk-wounded-man"].source, "implied", "the kill implies the row before it");
+        assert!(read(&mut inner, &[level_up("Old", 2)]));
+        assert_eq!((inner.characters.active.as_deref(), inner.characters.active_source.as_deref()), (Some("Old"), Some("log")));
+        assert_eq!(inner.progress.completed.keys().collect::<Vec<_>>(), ["kill-bloated-miller", "talk-wounded-man"]);
+        assert_eq!(inner.characters.profiles["Old"].completed.keys().collect::<Vec<_>>(), ["kill-bloated-miller", "talk-wounded-man"]);
+        assert_eq!(inner.progress.completed["talk-wounded-man"].source, "log", "its own tick stays as it was");
+        assert_eq!(inner.characters.profiles.keys().collect::<Vec<_>>(), ["Hero", "Old"], "no profile more (\"Hero\" is the test's first)");
+        // Named at once by a death instead: the same.
+        let mut inner = old_in_the_riverbank();
+        read(&mut inner, &[login(), enter("G1_1"), line("INFO", ": Old has been slain.")]);
+        assert_eq!(inner.characters.active.as_deref(), Some("Old"));
+        assert!(inner.progress.completed.contains_key("talk-wounded-man"));
+
+        // A restart of the app mid-run past the Riverbank still ticks at once.
+        let mut inner = old_kept();
+        assert!(read(&mut inner, &[enter("G1_4")]));
+        assert_eq!((inner.characters.active.as_deref(), inner.characters.active_source.as_deref()), (Some("Old"), Some("kept")));
+        assert!(inner.progress.completed.contains_key("enter-grelwood"));
     }
 
     /// R4: which rows the app can tick by itself, and the waypoint row implied by a later entry.

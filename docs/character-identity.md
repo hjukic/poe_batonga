@@ -527,11 +527,22 @@ start played its first minute on the old one's profile: the Riverbank showed the
 character's finished rows, its first ticks went into the old profile and were open again when
 the level-up made the new one.
 
-- **The sign:** a login that leads straight into the Riverbank (`G1_1` is the first zone
-  entered after a login or game start line) while the kept profile is past the Riverbank (it
-  has a tick of another zone, or the Riverbank's "Enter Clearfell Encampment"). The game puts a
+- **The sign:** a login that leads straight into the Riverbank: `G1_1` is the first zone
+  entered after a login or game start line, while the binding is only `kept`. The game puts a
   character back where it left; only one that has not reached the encampment starts in the
-  Riverbank (`Inner::meets_new_character`, `Session::login`, `past_first_zone`).
+  Riverbank (`Inner::meets_new_character`, `Session::login`).
+- **Whatever the kept profile holds** (T4b, 2026-12-05). At first the sign also asked that the
+  kept profile be past the Riverbank (a tick of another zone, or "Enter Clearfell
+  Encampment"), so that a character still in its Riverbank stayed known over a login. That
+  left one case open: the last character was itself left in the Riverbank (a test character,
+  an abandoned one), a new one is made, and its first ticks go into that profile. The owner's
+  log has 13 logins into the Riverbank. The condition is gone.
+- **The price:** the same character logging in again in its Riverbank (one that has not left
+  it yet, or one that walked back from the encampment and left the game there) is "not known
+  yet" until the screen names it or its next level-up or death does. It loses no tick: the
+  ticks held merge into its own profile when it is named (`Characters::select`; its own
+  earlier ticks stay as they were). Until then the panel says "Character not known yet" and
+  lists no rows.
 - **Not the sign:** any entry into the Riverbank. A character can walk back into it from the
   encampment (the game's connections: `data/layouts/ggg/G1_town.json` lists The Riverbank;
   `docs/map-reading.md` has the owner doing it). The owner's log (2026-11-11 to 2026-12-05):
@@ -551,15 +562,13 @@ the level-up made the new one.
   kept again and dropped again at the Riverbank entry; what was ticked before the disconnect
   is not carried over (as on Windows), a later tick implies it.
 - **Never dropped:** a binding by the log, the screen or by hand; a character kept in a later
-  zone (a restart of the app or the game mid-run ticks at once, as before); a character still
-  in the Riverbank that logs in there; the first entry the app reads after its own start
-  without a login line before it.
-- **Wrong only when** a character past the Riverbank walked back into it, left the game there
-  and logs in again: it is "not known yet" until its next level-up or death, and loses no
-  tick. **Not covered:** a new character made while the kept profile is itself still in the
-  Riverbank (a character abandoned there): its first ticks go into that profile until the log
-  names it.
+  zone (a restart of the app or the game mid-run ticks at once, as before); the first entry
+  the app reads after its own start without a login line before it (a restart of the app
+  with the character in the Riverbank, then a death there).
 - Windows is unchanged: no binding is `kept` there.
+- Tests: `a_login_into_the_riverbank_past_it_is_a_new_character`,
+  `a_login_into_the_riverbank_is_a_new_character_wherever_the_kept_one_is`,
+  `the_kept_character_ticks_at_once_where_no_new_one_shows`.
 - Tests: `a_login_into_the_riverbank_past_it_is_a_new_character`,
   `the_kept_character_ticks_at_once_where_no_new_one_shows`.
 
@@ -620,9 +629,15 @@ at zone entry. `src-tauri/src/identity_linux.rs` watches the input and `identity
   (`keep_binds`); loading them again takes about 60 ms.
 - **The last character stays chosen** on Linux while nothing names another
   (`identity::keeps_last`, as since v0.1.117): a screen read or a log line replaces it, and a
-  login that leads into the Riverbank past it drops it ("A new character where the last one is
-  kept"). On Windows a login still leaves the character unknown until one of them names it.
-- `BATONGA_SCREEN_RECOGNITION=0` turns the reading off.
+  login that leads straight into the Riverbank drops it ("A new character where the last one
+  is kept"). On Windows a login still leaves the character unknown until one of them names it.
+- `BATONGA_SCREEN_RECOGNITION=0` turns the reading off, on Windows too since 2026-12-05 (W1;
+  before, only Linux looked at it). One rule for both systems (`identity::switched_off`,
+  looked at in `identity::spawn` before either system's reader starts, and in
+  `quest_screen::spawn`): no input hooks or binds, no capture, no OCR; the character note says
+  "Screen recognition is switched off (BATONGA_SCREEN_RECOGNITION=0); your character is taken
+  from the game log, or chosen in settings". On Windows, in one `cmd` window: `set
+  BATONGA_SCREEN_RECOGNITION=0`, then start `poe-batonga.exe` from that window.
 
 Measured on the owner's selection screenshot (3840x2160, five characters, the fourth
 selected; also made 2560x1440 and 1920x1080): all five names, the level and league lines,

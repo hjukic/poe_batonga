@@ -185,8 +185,8 @@ Its states and their page checks: `scripts/panel-states.mjs`, run by `scripts/re
   (`toggle_step`, `select_character`, `reset_progress`, `lastError`) until the next view or
   status. Settings keeps only the shortcut's error.
 - **No character, outside a zone.** In a zone before the character is known (on Windows after
-  a login; elsewhere a new character's first minute in the Riverbank,
-  `docs/character-identity.md`): one muted line "Character not known yet", no rows, no zone
+  a login; elsewhere after a login that leads straight into the Riverbank, a new character's
+  first minute, `docs/character-identity.md`): one muted line "Character not known yet", no rows, no zone
   lines, no way. Outside a zone: the app's
   name and nothing else (a problem line when one is true; "Recognized: X (awaiting zone)" when
   the character screen was read). How the character is found stays in Settings.
@@ -246,6 +246,16 @@ Each look compares the open file with the one at the path:
   from 0, once; the player is out of a zone until its lines say otherwise. Before council
   finding F8 (2026-12-05) the old file was read again from 0, or the new one never, while
   the status said the log was connected.
+- **History and live** (`Tail::live`): what a file holds when it is first read is history, at
+  the app's start and (T2b, 2026-12-05) in a file put in the path's place. Its ticks apply,
+  but a zone entry in it is not where the player is, dialogue starts no fight and no event is
+  held for a character not known yet. When its end is reached (`Polled::CaughtUp`) the live
+  context is restored from it as at the start (`restore_live_context`: the last zone of its
+  last login, in a zone only while the game runs), and lines written after that are live. An
+  empty file in the path's place is live from its first line. Before T2b a replaced or cut
+  file was read as live play from 0: an old session copied or rotated into place showed its
+  zones and could start a fight. A line written into the new file before the first look at it
+  (half a second) is history; the restore at its end still takes its zone.
 - **Which file it is:** on Unix the device and inode. On Windows the creation time, which is
   what stable Rust gives (the file index is not); a file made within seconds under a name
   just freed can inherit the old one's, so on every system the path's file being longer than
@@ -253,7 +263,7 @@ Each look compares the open file with the one at the path:
   is type-checked from Linux, not yet run.
 - **The path missing** is no problem line for 5 s (`LOG_GONE`: a file being replaced is gone
   for a moment); after that it is "Log read error", and the log is looked for again every 3 s.
-- Test: `a_replaced_log_is_read_from_its_start_once`.
+- Tests: `a_replaced_log_is_read_from_its_start_once`, `a_replaced_log_is_history_until_its_end`.
 
 ## What the page gets beside the checklist
 
