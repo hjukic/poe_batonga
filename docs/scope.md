@@ -110,6 +110,16 @@ features, not approved capabilities. Before enabling them in live gameplay,
 document a permitted basis for the exact behavior, seeking written clarification
 from GGG where unclear. No claim of GGG approval is made for this project.
 
+**The quest-tracker reading (owner, 2026-12-05: "do screen reading if needed").** The app
+reads the game's quest tracker in live play on Windows and Linux (wanted since 2026-12-04):
+about once a second, while a row the tracker can tick is open and the game is in front, it
+takes a screenshot of the screen's right column and reads its text on this machine
+(`docs/quest-tracker.md`). Nothing leaves the machine, nothing is sent to the game, and only
+this app's own ticks change. No written clarification from GGG was sought and none is
+claimed: this is the owner's decision to use it, raised by a council on 2026-12-05 because
+the gate above was still open. The co-owner's agreement is not recorded here. The gate stays
+for anything else that reads the screen (the radar and the compass stay parked).
+
 Phase 2 must establish what PoE 2 actually exposes through permitted inputs:
 zone/log events, visible quest and item evidence, player/map visibility, layout
 matching reliability, and Windows/Linux capture and overlay support. Do not

@@ -36,7 +36,6 @@ for (const file of files) {
     const text = (id) => byId.get(id).parts.filter((part) => part.style !== 'reward').map((part) => part.text).join('');
     const state = (current, done, now, seen, cameFrom) => ({
       current: (id) => current.includes(id), lit: (id) => now.includes(id), done: (id) => done.includes(id),
-      optional: (id) => byId.get(id).optional === true,
       style: (id) => { const styles = byId.get(id).parts.map((part) => part.style); return styles.includes('boss') ? 'boss' : styles.includes('npc') ? 'npc' : null; },
       seen, unseen: false, cameFrom,
     });
