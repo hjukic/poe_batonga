@@ -7,7 +7,7 @@ import { invoke, isTauri } from '@tauri-apps/api/core';
 import { emit, listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import './style.css';
-import { headerLevel, headingStep, logProblem, nowSteps, panelMode, passedSteps, saveProblem, takesClickLocked } from './checklist';
+import { headerLevel, headingStep, logProblem, nowSteps, panelMode, passedSteps, readerProblem, saveProblem, takesClickLocked } from './checklist';
 import { recognizeScreen, learnKnownCharacters, matchKey, type OcrFrame, type KnownCharacter } from './character-screen.mjs';
 
 interface Status {
@@ -79,6 +79,9 @@ interface TrackerView {
   log: { connected: boolean; path: string | null; message: string };
   /** The last save of the progress failed: "Progress not saved" until one works. Missing: false. */
   notSaved?: boolean;
+  /** The quest tracker's reader is failing: "Quest tracker not read", with this reason where it
+   *  names the fix (else empty). Null or missing: the reader is fine. */
+  questNotRead?: string | null;
 }
 
 interface MinimapView {
@@ -164,6 +167,7 @@ document.querySelector<HTMLElement>('#app')!.innerHTML = `
     <div class="problems">
       <p class="problem" id="log-problem" role="alert" hidden></p>
       <p class="problem" id="save-problem" role="alert" hidden></p>
+      <p class="problem" id="reader-problem" role="alert" hidden></p>
       <p class="restart-status" id="restart-status" role="status" hidden></p>
       <p class="problem" id="start-error" role="alert" hidden></p>
     </div>
@@ -504,6 +508,7 @@ function renderTracker(view: TrackerView) {
   // POE2_CLIENT_LOG hint) in Settings. A failed action's line goes with a new view.
   showMessage('#log-problem', logProblem(view.log));
   showMessage('#save-problem', saveProblem(view));
+  showMessage('#reader-problem', readerProblem(view));
   showMessage('#log-warning', view.log.connected ? null : view.log.message);
   showMessage('#action-error', null);
   // A failed restart's line goes at the next zone entry.

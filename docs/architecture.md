@@ -174,8 +174,10 @@ Its states and their page checks: `scripts/panel-states.mjs`, run by `scripts/re
 - **Problems** are lines in one look, shown only while true, locked too. Under the header: the
   log not connected ("Game log not found" / "Game log unreadable", `logProblem`; the full
   message stays in Settings), "Progress not saved" while the last save of `progress.json`
-  failed (`TrackerView.notSaved`, `saveProblem`; "What it writes"), a failed restart until the
-  next zone entry, a start error. Below
+  failed (`TrackerView.notSaved`, `saveProblem`; "What it writes"), "Quest tracker not read"
+  while the quest tracker's reader cannot start or its reads all fail, with the reason where
+  it names the fix (`TrackerView.questNotRead`, `readerProblem`; `docs/quest-tracker.md` "When
+  the reader fails"), a failed restart until the next zone entry, a start error. Below
   the list, above the version, so the row just clicked does not move: a failed action
   (`toggle_step`, `select_character`, `reset_progress`, `lastError`) until the next view or
   status. Settings keeps only the shortcut's error.

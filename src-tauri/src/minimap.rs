@@ -22,11 +22,28 @@ mod windows_capture;
 #[cfg(target_os = "windows")]
 use windows_capture::{capture, capture_bigmap, capture_window, locate_minimap, Region as CaptureRegion};
 
-/// The quest tracker's column under the minimap (`quest_screen::TRACKER_*`).
+/// Why the quest tracker's column gave no picture (`capture_quest_tracker`).
+#[cfg(any(target_os = "windows", target_os = "linux"))]
+#[derive(Debug, PartialEq)]
+pub enum NoColumn {
+    /// Ordinary play: the game is not the window in front, or another window lies over the
+    /// column.
+    Away,
+    /// The game is in front and the capture failed: why.
+    Failed(String),
+}
+
+/// The quest tracker's column under the minimap (`quest_screen::TRACKER_*`), read only while
+/// the game is the window in front.
 #[cfg(target_os = "windows")]
-pub fn capture_quest_tracker() -> Result<Image, String> {
+pub fn capture_quest_tracker() -> Result<Image, NoColumn> {
     use crate::quest_screen::{TRACKER_HEIGHT, TRACKER_TOP, TRACKER_WIDTH};
-    windows_capture::capture_right_column(&locate_minimap()?, TRACKER_TOP, TRACKER_HEIGHT, TRACKER_WIDTH)
+    if !windows_capture::game_in_front() {
+        return Err(NoColumn::Away);
+    }
+    let region = locate_minimap().map_err(NoColumn::Failed)?;
+    windows_capture::capture_right_column(&region, TRACKER_TOP, TRACKER_HEIGHT, TRACKER_WIDTH)
+        .map_err(|error| if error == windows_capture::COVERED { NoColumn::Away } else { NoColumn::Failed(error) })
 }
 
 /// The quest tracker's column under the minimap (`quest_screen::TRACKER_*`), read only while
@@ -34,15 +51,15 @@ pub fn capture_quest_tracker() -> Result<Image, String> {
 /// panel (`panel`: its rectangle in global logical pixels) is painted out where it lies over
 /// the column, so its own rows never read as the tracker's.
 #[cfg(target_os = "linux")]
-pub fn capture_quest_tracker(panel: Option<[f64; 4]>) -> Result<Image, String> {
-    let focused = crate::layer_shell::hyprland_request("j/activewindow")
-        .and_then(|reply| serde_json::from_str::<serde_json::Value>(&reply).ok())
-        .is_some_and(|window| is_game(&window));
+pub fn capture_quest_tracker(panel: Option<[f64; 4]>) -> Result<Image, NoColumn> {
+    let window = crate::layer_shell::hyprland_request("j/activewindow")
+        .ok_or_else(|| NoColumn::Failed("Hyprland not reachable; only Hyprland is supported on Linux so far".into()))?;
+    let focused = serde_json::from_str::<serde_json::Value>(&window).ok().is_some_and(|window| is_game(&window));
     if !focused {
-        return Err("Game is not the focused window".into());
+        return Err(NoColumn::Away);
     }
-    let region = locate_minimap()?;
-    let mut image = grim(&region.tracker)?;
+    let region = locate_minimap().map_err(NoColumn::Failed)?;
+    let mut image = grim(&region.tracker).map_err(NoColumn::Failed)?;
     if let Some(rect) = panel {
         paint_out(&mut image, region.in_tracker(rect));
     }

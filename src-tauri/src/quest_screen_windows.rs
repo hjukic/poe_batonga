@@ -1,8 +1,8 @@
 //! Windows: the tracker column captured with GDI (`minimap::capture_quest_tracker`, the
 //! game in front and not covered) and read by Windows.Media.Ocr, about once a second,
 //! only while a step that the tracker can tick is open.
-use super::Column;
-use crate::minimap::Image;
+use super::{Column, Look};
+use crate::minimap::{Image, NoColumn};
 use tauri::AppHandle;
 use windows::{
     core::HSTRING,
@@ -13,11 +13,20 @@ use windows::{
     Win32::System::WinRT::{RoInitialize, RO_INIT_MULTITHREADED},
 };
 
-fn engine() -> windows::core::Result<OcrEngine> {
-    unsafe {
-        RoInitialize(RO_INIT_MULTITHREADED)?;
+/// What the panel says where Windows has no English text recognition: the fix is to install
+/// it (Settings, Language, English (United States), "Optical character recognition").
+const NO_ENGLISH: &str = "English OCR not installed";
+
+/// The engine, or why there is none: for the panel where it names the fix (else empty), and
+/// for the terminal.
+fn engine() -> Result<OcrEngine, (&'static str, String)> {
+    let other = |error: windows::core::Error| ("", error.to_string());
+    unsafe { RoInitialize(RO_INIT_MULTITHREADED) }.map_err(other)?;
+    let english = Language::CreateLanguage(&HSTRING::from("en-US")).map_err(other)?;
+    if !OcrEngine::IsLanguageSupported(&english).map_err(other)? {
+        return Err((NO_ENGLISH, "Windows has no text recognition for English (en-US) installed".into()));
     }
-    OcrEngine::TryCreateFromLanguage(&Language::CreateLanguage(&HSTRING::from("en-US"))?)
+    OcrEngine::TryCreateFromLanguage(&english).map_err(other)
 }
 
 /// The OCR lines, top to bottom. A line the OCR runs across a wide gap (a ground label
@@ -66,28 +75,37 @@ fn ocr(engine: &OcrEngine, image: &Image) -> windows::core::Result<Vec<String>> 
     Ok(pieces.into_iter().map(|(_, text)| text).collect())
 }
 
-/// The column read by Windows' own OCR.
-struct Ocr(OcrEngine);
+/// The column read by Windows' own OCR. The engine is made with the first read; where there
+/// is none the panel says so (`Look::Broken`) and it is tried again with the next turn, so a
+/// recognition installed meanwhile is found without a restart (before Q2 the reader never
+/// started, and said so in the terminal only).
+#[derive(Default)]
+struct Ocr(Option<OcrEngine>);
 
 impl Column for Ocr {
-    fn lines(&mut self, _app: &AppHandle) -> Option<Vec<String>> {
-        // Not in front, covered or moved: no read this time.
-        let image = crate::minimap::capture_quest_tracker().ok()?;
-        match ocr(&self.0, &image) {
-            Ok(lines) => Some(lines),
-            Err(error) => {
-                eprintln!("Quest tracker: OCR failed: {error}");
-                None
+    fn look(&mut self, _app: &AppHandle) -> Look {
+        if self.0.is_none() {
+            match engine() {
+                Ok(engine) => self.0 = Some(engine),
+                Err((reason, error)) => return Look::Broken { reason, error: format!("no OCR engine: {error}") },
             }
+        }
+        let Some(engine) = &self.0 else { return Look::Away };
+        let image = match crate::minimap::capture_quest_tracker() {
+            Ok(image) => image,
+            // Not in front or covered: no read this time.
+            Err(NoColumn::Away) => return Look::Away,
+            Err(NoColumn::Failed(error)) => return Look::Failed(error),
+        };
+        match ocr(engine, &image) {
+            Ok(lines) => Look::Lines(lines),
+            Err(error) => Look::Failed(format!("OCR failed: {error}")),
         }
     }
 }
 
 pub fn spawn(app: AppHandle) {
-    std::thread::spawn(move || match engine() {
-        Ok(engine) => super::watch(app, Ocr(engine)),
-        Err(error) => eprintln!("Quest tracker: no OCR engine: {error}"),
-    });
+    std::thread::spawn(move || super::watch(app, Ocr::default()));
 }
 
 #[cfg(test)]

@@ -69,6 +69,14 @@ impl Drop for DpiGuard {
     }
 }
 
+/// What a capture says when another window lies over what it would read.
+pub const COVERED: &str = "Minimap covered by another window; capture paused";
+
+/// Whether the game is the window in front (not minimised).
+pub fn game_in_front() -> bool {
+    game_window().is_ok()
+}
+
 fn game_window() -> Result<HWND, String> {
     // Only inspect foreground metadata. Do not open the game for memory access.
     let window = unsafe { GetForegroundWindow() };
@@ -295,7 +303,7 @@ fn capture_crop(region: &Region, bounds: Bounds, skip_process: Option<u32>) -> R
         EnumWindows(Some(check_window), &mut check as *mut _ as LPARAM);
     }
     if check.covered || !check.reached_game {
-        return Err("Minimap covered by another window; capture paused".into());
+        return Err(COVERED.into());
     }
     let screen = unsafe { GetDC(null_mut()) };
     if screen.is_null() {

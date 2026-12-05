@@ -138,6 +138,14 @@ export function saveProblem(view: { notSaved?: boolean }): string | null {
   return view.notSaved ? 'Progress not saved' : null;
 }
 
+/** The quest tracker's reader failing (`TrackerView.questNotRead`: it cannot start, or its last
+ *  reads all failed), as one short line for the panel, with the reason where it names the fix.
+ *  Null while the reader is fine: the game not in front or no quest shown is no problem. */
+export function readerProblem(view: { questNotRead?: string | null }): string | null {
+  if (view.questNotRead == null) return null;
+  return view.questNotRead ? `Quest tracker not read: ${view.questNotRead}` : 'Quest tracker not read';
+}
+
 /** The game log not connected, as one short line for the panel (the full message stays in
  *  Settings): not found, or found but unreadable. Null while connected, and while the app is
  *  still looking at its start. */

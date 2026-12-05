@@ -828,6 +828,10 @@ pub struct TrackerView {
     /// The last save of `progress.json` failed (`Inner::save`): the panel says "Progress not
     /// saved" until one works.
     not_saved: bool,
+    /// The quest tracker's reader is failing (`quest_screen::Health`): the panel says "Quest
+    /// tracker not read", with this reason where it names the fix (else empty). None while the
+    /// reader is fine.
+    quest_not_read: Option<String>,
 }
 
 pub struct Inner {
@@ -861,6 +865,9 @@ pub struct Inner {
 pub struct Problems {
     /// The last save of `progress.json` failed; cleared by the next one that works.
     pub not_saved: std::cell::Cell<bool>,
+    /// The quest tracker's reader is failing (`quest_screen::Health`): the reason where it
+    /// names the fix, else empty. None while it is fine.
+    pub quest_not_read: Option<String>,
 }
 
 /// What this session's zone entries tell: where the player came from and what the app ticked
@@ -1501,6 +1508,7 @@ impl Inner {
             visit: route.map_or(0, |r| r.current_visit(&self.progress)),
             log: self.log.clone(),
             not_saved: self.problems.not_saved.get(),
+            quest_not_read: self.problems.quest_not_read.clone(),
         }
     }
 
@@ -3439,6 +3447,10 @@ mod tests {
         // No file to write (a test's tracker): never a problem.
         inner.save_path = None;
         assert!(!inner.save() && !inner.view().not_saved);
+        // Q2: the quest reader's state is the view's too (`quest_screen::Health` sets it).
+        assert_eq!(inner.view().quest_not_read, None);
+        inner.problems.quest_not_read = Some("English OCR not installed".into());
+        assert_eq!(serde_json::to_value(inner.view()).unwrap()["questNotRead"], "English OCR not installed");
         let _ = std::fs::remove_dir_all(&dir);
     }
 

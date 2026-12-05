@@ -485,14 +485,89 @@ impl Watcher {
     }
 }
 
+/// What one try at the tracker column gave.
+#[cfg(any(target_os = "windows", target_os = "linux"))]
+#[derive(Debug, PartialEq)]
+enum Look {
+    /// The column's lines of text, top to bottom; none when it shows no text.
+    Lines(Vec<String>),
+    /// No read this time, in ordinary play: the game not in front, the column covered.
+    Away,
+    /// The capture or the reading failed: why, for the terminal.
+    Failed(String),
+    /// The reader cannot work until something is fixed: the reason for the panel where it
+    /// names the fix (else empty), and why, for the terminal.
+    Broken { reason: &'static str, error: String },
+}
+
 /// The tracker column as a platform reads it.
 #[cfg(any(target_os = "windows", target_os = "linux"))]
 trait Column {
-    /// The column's lines of text, top to bottom. None when there is no read this time: the
-    /// game not in front, a capture or a read that failed.
-    fn lines(&mut self, app: &tauri::AppHandle) -> Option<Vec<String>>;
+    fn look(&mut self, app: &tauri::AppHandle) -> Look;
     /// No step is open to the tracker: what the reader holds for reading can go.
     fn rest(&mut self) {}
+}
+
+/// Turns in a row that end in an error before the panel says the tracker is not read: ten
+/// seconds, longer than a window being moved or a screenshot that came late.
+#[cfg(any(target_os = "windows", target_os = "linux"))]
+const FAILED_READS: u32 = 10;
+
+/// Whether the reader works, for the panel (Q2, council finding F4 of 2026-12-05: a reader
+/// that could not start or whose every read failed said so in the terminal only, and the
+/// player waited for ticks that never came). Failing: the reader cannot start (`Look::Broken`),
+/// or its last `FAILED_READS` turns in a row ended in an error while a step was open to the
+/// tracker. The first good read clears it. Ordinary play is never failing: the game not in
+/// front or the column covered (`Look::Away`: neither counted nor a good read), a column with
+/// no quest in it (a good read), no step open to the tracker (`rest`).
+#[cfg(any(target_os = "windows", target_os = "linux"))]
+#[derive(Default)]
+struct Health {
+    /// Turns in a row that ended in a capture or reading error.
+    errors: u32,
+    /// The reader cannot start: the reason where it names the fix, else empty.
+    broken: Option<String>,
+}
+
+#[cfg(any(target_os = "windows", target_os = "linux"))]
+impl Health {
+    /// One turn's outcome. True when what the panel says changed.
+    fn turn(&mut self, look: &Look) -> bool {
+        let before = self.problem();
+        match look {
+            Look::Lines(_) => *self = Self::default(),
+            Look::Away => {}
+            Look::Failed(_) => self.errors = self.errors.saturating_add(1),
+            Look::Broken { reason, .. } => self.broken = Some(reason.to_string()),
+        }
+        before != self.problem()
+    }
+
+    /// No step is open to the tracker: nothing is read, so no read fails. A reader that cannot
+    /// start stays said. True when what the panel says changed.
+    fn rest(&mut self) -> bool {
+        let before = self.problem();
+        self.errors = 0;
+        before != self.problem()
+    }
+
+    /// None while the reader is fine (`TrackerView::quest_not_read`); else the reason where it
+    /// names the fix, empty where none does.
+    fn problem(&self) -> Option<String> {
+        self.broken.clone().or_else(|| (self.errors >= FAILED_READS).then(String::new))
+    }
+}
+
+/// Tells the panel how the reader fares, where that changed.
+#[cfg(any(target_os = "windows", target_os = "linux"))]
+fn report(app: &tauri::AppHandle, problem: Option<String>) {
+    use tauri::{Emitter, Manager};
+    let tracker = app.state::<crate::tracker::Tracker>();
+    let mut inner = crate::relock(&tracker.0);
+    if inner.problems.quest_not_read != problem {
+        inner.problems.quest_not_read = problem;
+        let _ = app.emit("tracker-state", inner.view());
+    }
 }
 
 #[cfg(any(target_os = "windows", target_os = "linux"))]
@@ -529,6 +604,9 @@ fn watch(app: tauri::AppHandle, mut column: impl Column) {
     let mut watcher = Watcher::default();
     let mut character: Option<String> = None;
     let mut traced = Vec::new();
+    let mut health = Health::default();
+    // The error said last in the terminal: once, not with every turn it lasts.
+    let mut said = String::new();
     loop {
         std::thread::sleep(EVERY);
         crate::guarded("Quest tracker: a read", || {
@@ -540,9 +618,24 @@ fn watch(app: tauri::AppHandle, mut column: impl Column) {
             if watching.is_none() {
                 column.rest();
                 watcher.idle();
+                if health.rest() {
+                    report(&app, health.problem());
+                }
                 return;
             }
-            let Some(lines) = column.lines(&app) else {
+            let look = column.look(&app);
+            match &look {
+                Look::Failed(error) | Look::Broken { error, .. } if *error != said => {
+                    eprintln!("Quest tracker: {error}");
+                    said.clone_from(error);
+                }
+                Look::Lines(_) => said.clear(),
+                _ => {}
+            }
+            if health.turn(&look) {
+                report(&app, health.problem());
+            }
+            let Look::Lines(lines) = look else {
                 watcher.idle();
                 return;
             };
@@ -720,6 +813,63 @@ mod tests {
             }
             assert_eq!(miller(&gone), Some(watched), "left the list, {what}");
         }
+    }
+
+    /// Q2 (council F4): the reader failing is a state the panel shows: it cannot start, or its
+    /// last `FAILED_READS` turns in a row failed. A good read clears it. Ordinary play (the
+    /// game not in front, a column with no quest, no step open to the tracker) is never failing.
+    #[cfg(any(target_os = "windows", target_os = "linux"))]
+    #[test]
+    fn the_reader_failing_is_said_and_a_good_read_clears_it() {
+        let failed = || Look::Failed("grim did not answer within 2s".into());
+        let good = || Look::Lines(vec!["The Mysterious Shade".into(), "Enter the Hunting Grounds".into()]);
+        let mut health = Health::default();
+        assert_eq!(health.problem(), None);
+        // Ordinary play: no line. The game not in front, no quest in the column, reads that work.
+        for look in [Look::Away, Look::Lines(Vec::new()), good(), Look::Away] {
+            assert!(!health.turn(&look));
+        }
+        assert!(!health.rest());
+        assert_eq!(health.problem(), None);
+        // A few failed turns are not a failing reader (a window moved, a screenshot came late)…
+        for _ in 1..FAILED_READS {
+            assert!(!health.turn(&failed()));
+        }
+        assert_eq!(health.problem(), None);
+        // …and the game not in front neither counts nor ends the row of them.
+        assert!(!health.turn(&Look::Away));
+        assert!(health.turn(&failed()), "the tenth in a row: said");
+        assert_eq!(health.problem().as_deref(), Some(""), "no reason: nothing names a fix");
+        assert!(!health.turn(&failed()) && !health.turn(&Look::Away), "said once, and kept");
+        assert!(health.problem().is_some());
+        // The first good read clears it; a column with no quest in it is a good read.
+        assert!(health.turn(&Look::Lines(Vec::new())));
+        assert_eq!(health.problem(), None);
+        // Failures with a good read between them are not in a row.
+        for _ in 1..FAILED_READS {
+            health.turn(&failed());
+        }
+        health.turn(&good());
+        for _ in 1..FAILED_READS {
+            assert!(!health.turn(&failed()));
+        }
+        assert_eq!(health.problem(), None);
+        // No step open to the tracker: nothing is read, so nothing fails.
+        assert!(health.turn(&failed()));
+        assert!(health.rest());
+        assert_eq!(health.problem(), None);
+        // A reader that cannot start is said at once, with the reason where it names the fix,
+        // and stays said while nothing is read; the first good read clears it.
+        let broken = Look::Broken { reason: "English OCR not installed", error: "no OCR engine".into() };
+        assert!(health.turn(&broken));
+        assert_eq!(health.problem().as_deref(), Some("English OCR not installed"));
+        assert!(!health.turn(&broken) && !health.rest() && !health.turn(&Look::Away));
+        assert_eq!(health.problem().as_deref(), Some("English OCR not installed"));
+        assert!(health.turn(&good()));
+        assert_eq!(health.problem(), None);
+        // The models that do not load name no fix.
+        assert!(health.turn(&Look::Broken { reason: "", error: "text reading model: bad".into() }));
+        assert_eq!(health.problem().as_deref(), Some(""));
     }
 
     #[test]

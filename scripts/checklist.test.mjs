@@ -5,7 +5,7 @@ import ts from 'typescript';
 
 const source = await readFile(new URL('../src/checklist.ts', import.meta.url), 'utf8');
 const { outputText } = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } });
-const { panelMode, headerLevel, levelState, xpBand, headingStep, nowSteps, passedSteps, takesClickLocked, logProblem, saveProblem } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
+const { panelMode, headerLevel, levelState, xpBand, headingStep, nowSteps, passedSteps, takesClickLocked, logProblem, saveProblem, readerProblem } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
 const task = (state, optional = false) => ({ kind: 'objective', state, optional });
 const view = (steps) => ({ inZone: true, character: 'First', zone: { id: 'G1_1' }, steps });
 
@@ -221,6 +221,13 @@ test('a failed save is one short line, only while it lasts', () => {
   assert.equal(saveProblem({ notSaved: true }), 'Progress not saved');
   assert.equal(saveProblem({ notSaved: false }), null);
   assert.equal(saveProblem({}), null, 'an older app sends no state: no line');
+});
+
+test('the quest reader failing is one short line, with the reason where it names the fix', () => {
+  assert.equal(readerProblem({ questNotRead: '' }), 'Quest tracker not read');
+  assert.equal(readerProblem({ questNotRead: 'English OCR not installed' }), 'Quest tracker not read: English OCR not installed');
+  assert.equal(readerProblem({ questNotRead: null }), null, 'the reader is fine');
+  assert.equal(readerProblem({}), null, 'an older app sends no state: no line');
 });
 
 test('the browser preview shows a real tracker view: the Grelwood\'s rows as the route has them, with level and tracked', async () => {

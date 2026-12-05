@@ -115,7 +115,8 @@ give the loop the column's lines of text.
 - The capture is the game window's right column from 0.22 to 0.85 of its height, 0.75
   heights wide (the interface scales with the height). No game memory, no input.
 - **Windows:** GDI, like the minimap capture, skipped while the game is not in front or
-  another window covers it. Windows.Media.Ocr (en-US) reads it. A line the OCR runs across a
+  another window covers it. Windows.Media.Ocr (en-US) reads it; its engine is made with the
+  first read. A line the OCR runs across a
   wide gap is split there.
 - **Linux (Hyprland):** `grim` takes the column (`minimap::capture_quest_tracker`), only
   while the game is the focused window: a screenshot shows whatever is on screen. This
@@ -160,6 +161,37 @@ give the loop the column's lines of text.
 Checked on the owner's screenshot (2488×1336): the column reads "Reaching Clearfell",
 "Enter the logging encampment" and the Miller's step ticks; with the inventory open the
 column reads only the item tooltip.
+
+## When the reader fails
+
+Council finding F4 (2026-12-05): a reader that could not start, or whose every read failed,
+said so in the terminal only (a release build on Windows has none), and the player waited for
+ticks that never came. Now it is a state of the view (`TrackerView.questNotRead`,
+`quest_screen::Health`), shown under the panel's header as one line, locked too: "Quest
+tracker not read", with the reason where it names the fix.
+
+- Each turn of the loop ends one of four ways (`Look`): the column's lines (a good read, also
+  when it shows no quest), away (the game is not the window in front, or on Windows another
+  window covers the column: `minimap::NoColumn::Away`), failed (the game is in front and the
+  capture or the text reading gave an error), broken (the reader cannot start).
+- **Failing:** the reader cannot start, said at once: Windows has no English text recognition
+  ("Quest tracker not read: English OCR not installed"; the fix is the language's "Optical
+  character recognition" feature in Windows' settings) or its engine cannot be made; on Linux
+  the models do not load (they come with the app: no reason to name). Or the last 10 turns
+  in a row failed (`FAILED_READS`, ten seconds) while a step is open to the tracker: `grim`
+  missing or not answering, Hyprland not reachable, the screen copy refused. Why is in the
+  terminal, once per error, not with every turn.
+- **It clears** with the first good read. A start that failed is tried again with every turn
+  (before, never), so a recognition installed meanwhile is found without a restart.
+- **No line in ordinary play:** the game not in front or the column covered (neither counted
+  as a failure nor as a good read), a column with no quest in it, no step open to the tracker
+  (nothing is read, so the count of failures starts over; a reader that cannot start stays
+  said).
+- **Not built:** a line for "text read, no known quest". The release-day check covers changed
+  quest texts.
+- Tests: `the_reader_failing_is_said_and_a_good_read_clears_it`, `readerProblem`
+  (`scripts/checklist.test.mjs`), the panel state `n21-quest-tracker-not-read`. The Windows
+  code is type-checked from Linux, not run.
 
 ## Live test
 

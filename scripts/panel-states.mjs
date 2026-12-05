@@ -187,7 +187,7 @@ export function panelStates(views) {
       view: idle, status: 'locked', settings: defaults, backdrop: 'dark',
       check: `${fail}
         if (document.querySelector('.zone').textContent !== 'Leveling batonge') fail('not the app name');
-        for (const s of ['#character-display', '#route', '#zone-guide', '#log-problem', '#save-problem', '#action-error']) if (shown(s) && document.querySelector(s).textContent.trim()) fail(s + ' shows');` },
+        for (const s of ['#character-display', '#route', '#zone-guide', '#log-problem', '#save-problem', '#reader-problem', '#action-error']) if (shown(s) && document.querySelector(s).textContent.trim()) fail(s + ' shows');` },
     { name: '11-no-checklist', note: 'A zone without a checklist (by hand: no zone; areaLevel 52 from the log, level 50). Check: its line and both levels',
       view: { ...idle, inZone: true, character: 'Hero', currentArea: 'G5_1', areaLevel: 52, level: 50, identityNote: 'Tracking: Hero' },
       status: 'locked', settings: defaults, backdrop: 'dark',
@@ -272,6 +272,18 @@ export function panelStates(views) {
         if (line.top < document.querySelector('#drag').getBoundingClientRect().bottom || line.bottom > document.querySelector('#route').getBoundingClientRect().top) fail('the line is not between the header and the rows');
         previewTracker(${js(view('04-G1_4'))});
         if (shown('#save-problem')) fail('the line stays after a save that worked');` },
+    { name: 'n21-quest-tracker-not-read', note: 'The Grelwood, locked, the quest tracker\'s reader cannot start (by hand: questNotRead; quest_screen::Health sets it). Check: "Quest tracker not read: English OCR not installed" under the header, with the rows; without a reason the short line alone; it goes with the first view after a good read',
+      view: view('04-G1_4', (v) => { v.questNotRead = 'English OCR not installed'; return v; }), status: 'locked', settings: defaults, backdrop: 'dark',
+      check: `${fail}
+        const line = document.querySelector('#reader-problem');
+        if (!shown('#reader-problem') || line.textContent !== 'Quest tracker not read: English OCR not installed') fail('no "Quest tracker not read" with its reason while locked');
+        if (!document.querySelectorAll('#route .step').length) fail('the rows went with the line');
+        const box = line.getBoundingClientRect();
+        if (box.top < document.querySelector('#drag').getBoundingClientRect().bottom || box.bottom > document.querySelector('#route').getBoundingClientRect().top) fail('the line is not between the header and the rows');
+        previewTracker(${js(view('04-G1_4', (v) => { v.questNotRead = ''; return v; }))});
+        if (line.textContent !== 'Quest tracker not read') fail('no short line without a reason');
+        previewTracker(${js(view('04-G1_4'))});
+        if (shown('#reader-problem')) fail('the line stays after a good read');` },
     { name: 'n04-failed-tick-locked', note: 'The Grelwood, locked: a click on "Take the waypoint" failed (the preview\'s toggle_step fails). Check: the line shows below the list, the clicked row does not move, and the line goes with the next view',
       view: view('04-G1_4'), status: 'locked', settings: defaults, backdrop: 'dark',
       after: `${fail}

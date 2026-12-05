@@ -2,9 +2,9 @@
 //! the game focused, this app's panel painted out) and read in process by the models that
 //! read the character screens (`identity_ocr.rs`), about once a second, only while a step
 //! that the tracker can tick is open. No game memory, no input.
-use super::{Column, TRACKER_HEIGHT};
+use super::{Column, Look, TRACKER_HEIGHT};
 use crate::identity::{scale_for, LineReader};
-use crate::minimap::Image;
+use crate::minimap::{Image, NoColumn};
 use tauri::AppHandle;
 
 /// The loaded models: held while a step is open to the tracker, given back in between (a
@@ -12,8 +12,6 @@ use tauri::AppHandle;
 #[derive(Default)]
 struct Models {
     reader: Option<LineReader>,
-    /// The models did not load: said once, not tried again.
-    failed: bool,
 }
 
 /// The lines of text in the column, top to bottom. Tracker text is read as high as in a
@@ -24,23 +22,22 @@ fn lines(reader: &mut LineReader, image: &Image) -> Result<Vec<String>, String> 
 }
 
 impl Column for Models {
-    fn lines(&mut self, app: &AppHandle) -> Option<Vec<String>> {
-        // Not focused, not on screen, or the screenshot failed: no read this time.
-        let image = crate::minimap::capture_quest_tracker(crate::panel_rect(app)).ok()?;
+    fn look(&mut self, app: &AppHandle) -> Look {
+        let image = match crate::minimap::capture_quest_tracker(crate::panel_rect(app)) {
+            Ok(image) => image,
+            // The game is not the focused window: no read this time.
+            Err(NoColumn::Away) => return Look::Away,
+            Err(NoColumn::Failed(error)) => return Look::Failed(error),
+        };
         if self.reader.is_none() {
-            if self.failed {
-                return None;
-            }
+            // The models come with the app: one that does not load names no fix. Tried again
+            // with the next turn (before Q2 never again, and said in the terminal only).
             match LineReader::load() {
                 Ok(reader) => self.reader = Some(reader),
-                Err(error) => {
-                    self.failed = true;
-                    eprintln!("Quest tracker: no text reading: {error}");
-                    return None;
-                }
+                Err(error) => return Look::Broken { reason: "", error: format!("no text reading: {error}") },
             }
         }
-        let reader = self.reader.as_mut()?;
+        let Some(reader) = self.reader.as_mut() else { return Look::Away };
         // Reading stays out of the game's way: one thread (`identity_ocr.rs`), at the lowest
         // CPU priority. A thread of its own for it: the priority cannot be raised again, and
         // the screenshot taken from this one must stay prompt.
@@ -55,12 +52,9 @@ impl Column for Models {
                 .join()
         });
         match read {
-            Ok(Ok(lines)) => Some(lines),
-            Ok(Err(error)) => {
-                eprintln!("Quest tracker: reading failed: {error}");
-                None
-            }
-            Err(_) => None,
+            Ok(Ok(lines)) => Look::Lines(lines),
+            Ok(Err(error)) => Look::Failed(format!("reading failed: {error}")),
+            Err(_) => Look::Failed("reading panicked".into()),
         }
     }
 
