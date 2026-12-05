@@ -87,7 +87,8 @@ function spread(ys: number[], bottom: number): number[] {
  *  line or a watched change on the quest tracker, by time; the tracker's `lastSeen`), else the
  *  door they came back through, else the entrance when they came in by it. Null when unknown: a
  *  row of the zone changed since unseen (a click, a "likely" kill, a map tick, a catch-up
- *  reading), a waypoint or portal in, or last seen at a row without a place. */
+ *  reading), a waypoint or portal in (also back from town into a zone entered from town, once a
+ *  row of it is done), or last seen at a row without a place. */
 export function youAt(way: Way, state: WayState): Stop | 'entrance' | null {
   if (state.unseen) return null;
   const seen = state.seen ?? null;
@@ -97,7 +98,11 @@ export function youAt(way: Way, state: WayState): Stop | 'entrance' | null {
     const door = way.stops.find((stop) => stop.door === came && came !== way.from);
     if (door) return door;
   }
-  return came === way.from ? 'entrance' : null;
+  if (came !== way.from) return null;
+  // Back in a zone entered from town with a row already done: by a portal or a waypoint, which
+  // do not land at the entrance.
+  const back = came !== null && /_town$/.test(came) && way.stops.some((stop) => stop.steps.some((step) => state.done(step)));
+  return back ? null : 'entrance';
 }
 
 /** Drawn where at least two places have rows on show in this visit, done or not (so it stays for

@@ -111,7 +111,8 @@ Its states and their page checks: `scripts/panel-states.mjs`, run by `scripts/re
   stays as on an open row, its icon and name in its kind's colour, so the row still says what
   it gives and keeps its lines. A tick in the accent colour, not struck out; a click confirms
   it.
-- **The way through the zone** (Act 1; `src/guide-way.ts`, `data/guides/act1-ways.json`,
+- **The way through the zone** (`src/guide-way.ts`, `data/guides/act1-ways.json` to
+  `act4-ways.json`,
   setting "Layout guide"). Under the rows, 292 px wide and always 143 px high: where you come
   in at the bottom ("From Clearfell"), farther in higher up. Each place is a checklist row's
   (an exit a square, any other place round; where one place serves several rows, the mark,
@@ -131,15 +132,18 @@ Its states and their page checks: `scripts/panel-states.mjs`, run by `scripts/re
   show where the player is (a click, a "likely" kill, the map's grey icon, a catch-up reading of
   the quest tracker, implied ticks alone: `changedUnseen`), no triangle and no amber way until
   the next observation: the entrance or door counts only while nothing has changed since the
-  entry. Also none after a waypoint or portal in, back from an area with a waypoint, or last
+  entry. Also none after a waypoint or portal in (back from town into a zone entered from town,
+  once a row of it is done: a portal or waypoint does not land at the entrance), back from an area with a waypoint, or last
   seen at a row without a place.
   When it shows: where at least two places have rows listed in this visit, done or not, so one
   stay never shows it and then hides it (nothing jumps; `scripts/panel-states.mjs` checks every
   stay of the replay). One place would only say "at the far end". Five Act 1 zones have none,
   each with its reason in the data file (`without`): the Mud Burrow, the Red Vale, the Tomb,
   Freythorn, Ogham Manor. None under a finished zone, in town, or in Acts 2–4.
-  The depths and "on the way" are measured by `scripts/zone-layout.mjs` (printed by
-  `scripts/zone-layout-stats.mjs`); `scripts/guide-way.test.mjs` recomputes every one.
+  The depths and "on the way" are measured by `scripts/zone-layout.mjs` against each zone's
+  entrance and far place (the data's `measure`), printed by `scripts/zone-layout-stats.mjs`;
+  `scripts/guide-way.test.mjs` recomputes every one. `scripts/way-sheet.mjs` draws every way of
+  an act on one page, to look at them.
 - **What takes a click** (`inputAreas`, sent as `set_input_rects`). Locked: the lock and the
   first line (marker, text, reward) of each row that is open, "probably done", or ticked by hand
   (`takesClickLocked`). Guide lines, rows the app ticked (a stray click would untick them for

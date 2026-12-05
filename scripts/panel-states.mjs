@@ -7,6 +7,7 @@
 // 'dark' | 'bright', after, check }. `after` is page code run before the screenshot (it sets the
 // state up), `check` page code run after it; both may return a promise, and a throw fails the run.
 import { readFileSync, readdirSync } from 'node:fs';
+import { readWays } from './zone-layout.mjs';
 
 const routesDir = new URL('../data/routes/', import.meta.url);
 const routeFiles = readdirSync(routesDir).filter((file) => file.endsWith('.json'));
@@ -416,8 +417,8 @@ export function panelStates(views) {
   ];
 }
 
-/** The zones with a way (data/guides/act1-ways.json). */
-const ways = JSON.parse(readFileSync(new URL('../data/guides/act1-ways.json', import.meta.url), 'utf8')).zones;
+/** The zones with a way (data/guides/act<N>-ways.json). */
+const ways = readWays().zones;
 
 /**
  * One state per view of the replay, locked, as the player would see it (`--every-view`). The

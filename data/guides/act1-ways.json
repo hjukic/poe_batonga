@@ -1,6 +1,24 @@
 {
  "act": 1,
- "about": "The way through each Act 1 zone (drawn by src/guide-way.ts; method and table in docs/act1-zone-tips.md, \"The way through a zone\"). Per zone: from, the area the entrance comes from (null where the character starts); entrance, its label; stops, the places of the checklist. A stop: steps, the rows it stands for (step ids of the zone's route file); label, its name, or one per row where one place serves several; kind, exit (a square) or place (round), or one per row (the mark is the row's its label names); node, the graphs' tag or exit:<area> it is measured at; depth, its median distance from the entrance over every layout in data/layouts/ggg, 0 the entrance, 1 the farthest point (scripts/zone-layout-stats.mjs prints it); way, on the way to the zone's far place in at least 60% of the layouts, otherwise a branch; src, where a place is set by hand: then its depth is not measured but one of the two rough positions the sources give, 0 at the entrance or 0.9 on the far side; door, the area it leads to where that area has no waypoint (back from there, you stand at its door); side other, a branch on the other side, where the sources put it on the opposite wall; note, why a place is where it is where the measurement alone does not say. The game turns and mirrors zones: there is no left or right here. without: the Act 1 zones with no drawing, and why. scripts/guide-way.test.mjs recomputes every depth and way.",
+ "about": "The way through each Act 1 zone (drawn by src/guide-way.ts; method and table in docs/act1-zone-tips.md, \"The way through a zone\"). measure: every zone of the act with rows, with or without a drawing: from, the area the player comes in from (campaign order; null where the character starts), and far, the place the way runs to (the far exit, or the boss of a dead end; null where no source says what lies at the far end); scripts/zone-layout.mjs measures against these. Per zone: from, the same area (the page puts the player at the entrance when they came from it); entrance, its label; stops, the places of the checklist. A stop: steps, the rows it stands for (step ids of the zone's route file); label, its name, or one per row where one place serves several; kind, exit (a square) or place (round), or one per row (the mark is the row's its label names); node, the graphs' tag or exit:<area> it is measured at; depth, its median distance from the entrance over every layout in data/layouts/ggg, 0 the entrance, 1 the farthest point (scripts/zone-layout-stats.mjs prints it); way, on the way to the zone's far place in at least 60% of the layouts, otherwise a branch; src, where a place is set by hand: then its depth is not measured but one of the two rough positions the sources give, 0 at the entrance or 0.9 on the far side; door, the area it leads to where that area has no waypoint (back from there, you stand at its door); side other, a branch on the other side, where the sources put it on the opposite wall; note, why a place is where it is where the measurement alone does not say. The game turns and mirrors zones: there is no left or right here. without: the Act 1 zones with no drawing, and why. scripts/guide-way.test.mjs recomputes every depth and way.",
+ "measure": {
+  "G1_1": {"from": null, "far": "exit:G1_town"},
+  "G1_2": {"from": "G1_town", "far": "exit:G1_4"},
+  "G1_3": {"from": "G1_2", "far": "boss"},
+  "G1_4": {"from": "G1_2", "far": "exit:G1_5"},
+  "G1_5": {"from": "G1_4", "far": null},
+  "G1_6": {"from": "G1_4", "far": "exit:G1_7"},
+  "G1_7": {"from": "G1_6", "far": null},
+  "G1_8": {"from": "G1_7", "far": "boss"},
+  "G1_9": {"from": "G1_7", "far": "boss"},
+  "G1_10": {"from": "G1_4", "far": null},
+  "G1_11": {"from": "G1_7", "far": "exit:G1_12"},
+  "G1_12": {"from": "G1_11", "far": "arena"},
+  "G1_13_1": {"from": "G1_11", "far": "exit:G1_13_2"},
+  "G1_13_2": {"from": "G1_13_1", "far": "exit:G1_14"},
+  "G1_14": {"from": "G1_13_2", "far": "exit:G1_15"},
+  "G1_15": {"from": "G1_14", "far": "boss"}
+ },
  "zones": {
   "G1_1": {
    "from": null,
@@ -96,6 +114,7 @@
  "without": {
   "G1_3": "One place: the Devourer at the far end (the way back is the entrance).",
   "G1_5": "The Rust King's place is in no graph and no source; the three obelisks lie in every direction (encounter nodes, depth 0.44 to 0.64), no one place.",
+  "G1_10": "One place: the Rotten Druid (optional; the area opens after Count Geonor).",
   "G1_9": "One place: Asinia, with the way back. The Haunted Treasure is one of two or three secret spots, depth 0.27 to 0.70: no one place.",
   "G1_12": "The three ritual altars lie in every direction (depth 0.27 to 0.68), so no one place stands for the row; the King's arena alone would be one place.",
   "G1_15": "One place: Count Geonor at the far end. Candlemass's room is in no graph; the sources say only \"first floor, far wall\"."

@@ -1,34 +1,29 @@
 // Where a zone's places lie on the game's layout graphs (data/layouts/ggg), over every layout the zone
 // can have: the one home of this geometry, for scripts/zone-layout-stats.mjs and
-// scripts/guide-way.test.mjs (data/guides/act1-ways.json).
+// scripts/guide-way.test.mjs (data/guides/act<N>-ways.json, read here: `readWays`).
 //
 // Distances are straight lines on the map as drawn (the 45° turn, up-down at 0.54), so they come out
 // the same however the game turns or mirrors a zone. A place's depth in one layout is its distance
 // from the entrance as a share of the farthest node's; its depth is the median over every layout
 // (and every candidate node, where a layout has several). It is on the way to the zone's far place
 // in a layout when going to it first makes the straight run at most 15% longer.
+import { readFileSync, readdirSync } from 'node:fs';
 
-/** The Act 1 zones: the area the player comes in from (campaign order; null where the character
- *  starts) and the place the way runs to (the far exit, or the boss of a dead end; `farthest`: the
- *  zone's farthest point, where the sources put the boss at the far side and the graphs do not tag
- *  it; null where no source says what lies at the far end). */
-export const ZONES = {
-  G1_1: { from: null, far: 'exit:G1_town' },
-  G1_2: { from: 'G1_town', far: 'exit:G1_4' },
-  G1_3: { from: 'G1_2', far: 'boss' },
-  G1_4: { from: 'G1_2', far: 'exit:G1_5' },
-  G1_5: { from: 'G1_4', far: null },
-  G1_6: { from: 'G1_4', far: 'exit:G1_7' },
-  G1_7: { from: 'G1_6', far: null },
-  G1_8: { from: 'G1_7', far: 'boss' },
-  G1_9: { from: 'G1_7', far: 'boss' },
-  G1_11: { from: 'G1_7', far: 'exit:G1_12' },
-  G1_12: { from: 'G1_11', far: 'arena' },
-  G1_13_1: { from: 'G1_11', far: 'exit:G1_13_2' },
-  G1_13_2: { from: 'G1_13_1', far: 'exit:G1_14' },
-  G1_14: { from: 'G1_13_2', far: 'exit:G1_15' },
-  G1_15: { from: 'G1_14', far: 'boss' },
-};
+/**
+ * The ways of every act (data/guides/act<N>-ways.json), together: `zones`, the drawn zones;
+ * `without`, the zones with no drawing and why; `measure`, per zone of an act the area the player
+ * comes in from (campaign order; null where the character starts) and the place the way runs to
+ * (the far exit, or the boss of a dead end; `farthest`: the zone's farthest point, where the
+ * sources put the boss at the far side and the graphs do not tag it; null where no source says
+ * what lies at the far end); `files`, each file as it is.
+ */
+export function readWays() {
+  const dir = new URL('../data/guides/', import.meta.url);
+  const files = readdirSync(dir).filter((name) => /^act\d+-ways\.json$/.test(name)).sort()
+    .map((name) => JSON.parse(readFileSync(new URL(name, dir), 'utf8')));
+  const all = (field) => Object.assign({}, ...files.map((file) => file[field]));
+  return { files, zones: all('zones'), without: all('without'), measure: all('measure') };
+}
 
 const C = Math.SQRT1_2;
 const FLAT = 0.54;

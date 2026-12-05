@@ -1,5 +1,5 @@
-// The way through a zone (src/guide-way.ts, data/guides/act1-ways.json): every Act 1 zone has a way
-// or a reason it has none; every depth and every "on the way" is what the game's layout graphs say
+// The way through a zone (src/guide-way.ts, data/guides/act<N>-ways.json): every zone with rows has
+// a way or a reason it has none; every depth and every "on the way" is what the game's layout graphs say
 // (scripts/zone-layout.mjs, the same code scripts/zone-layout-stats.mjs prints); every place names
 // rows of its zone; the rows to do now are amber; the player stands where the game last put them;
 // the labels are readable and apart in every zone and state.
@@ -7,7 +7,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import ts from 'typescript';
-import { ZONES, ON_THE_WAY, measure, layoutsOf } from './zone-layout.mjs';
+import { ON_THE_WAY, measure, layoutsOf, readWays } from './zone-layout.mjs';
 
 const load = async (path) => {
   const source = await readFile(new URL(path, import.meta.url), 'utf8');
@@ -15,8 +15,7 @@ const load = async (path) => {
   return import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
 };
 const { waySvg, wayDrawable, youAt, BOSS_COLOR, NPC_COLOR } = await load('../src/guide-way.ts');
-const file = JSON.parse(await readFile(new URL('../data/guides/act1-ways.json', import.meta.url), 'utf8'));
-const ways = file.zones;
+const { files, zones: ways, measure: measured } = readWays();
 const css = await readFile(new URL('../src/style.css', import.meta.url), 'utf8');
 const routes = {};
 for (const name of await readdir(new URL('../data/routes/', import.meta.url))) {
@@ -25,17 +24,23 @@ for (const name of await readdir(new URL('../data/routes/', import.meta.url))) {
 }
 const graph = async (zone) => JSON.parse(await readFile(new URL(`../data/layouts/ggg/${zone}.json`, import.meta.url), 'utf8'));
 
-test('every Act 1 zone has a way or a reason it has none, not both', () => {
-  for (const zone of Object.keys(ZONES)) {
-    assert.ok(Boolean(ways[zone]) !== Boolean(file.without[zone]), `${zone}: a way or a reason, not both`);
-    if (file.without[zone]) assert.ok(file.without[zone].length > 20, `${zone}: the reason`);
+test('every zone with rows has a way or a reason it has none, not both, in its act\'s file', () => {
+  for (const file of files) {
+    const own = new RegExp(`^G${file.act}_(?!town$)`);
+    if (!Object.keys(file.measure).length) continue; // an act not mapped yet
+    for (const zone of Object.keys(routes).filter((id) => own.test(id))) assert.ok(file.measure[zone], `${zone}: has rows, not in act ${file.act}'s measure`);
+    for (const zone of Object.keys(file.measure)) {
+      assert.match(zone, own, `${zone}: not an Act ${file.act} zone`);
+      assert.ok(Boolean(file.zones[zone]) !== Boolean(file.without[zone]), `${zone}: a way or a reason, not both`);
+      if (file.without[zone]) assert.ok(file.without[zone].length > 20, `${zone}: the reason`);
+    }
+    for (const zone of [...Object.keys(file.zones), ...Object.keys(file.without)]) assert.ok(file.measure[zone], `${zone}: not in act ${file.act}'s measure`);
   }
-  for (const zone of [...Object.keys(ways), ...Object.keys(file.without)]) assert.ok(ZONES[zone], `${zone}: not an Act 1 zone`);
 });
 
 test('every depth and every "on the way" is what the layout graphs say; by hand only with a source', async () => {
   for (const [zone, way] of Object.entries(ways)) {
-    const { from, far } = ZONES[zone];
+    const { from, far } = measured[zone];
     assert.equal(way.from, from, `${zone}: comes in from the area the measurement does`);
     const data = await graph(zone);
     for (const stop of way.stops) {
@@ -58,7 +63,7 @@ test('every depth and every "on the way" is what the layout graphs say; by hand 
 
 test('the Cemetery: the player comes in at the arena gate, and the arena lies straight behind it, outward, at the edge', async () => {
   const data = await graph('G1_7');
-  const layouts = layoutsOf(data, ZONES.G1_7.from);
+  const layouts = layoutsOf(data, measured.G1_7.from);
   assert.equal(layouts.length, data.topologies.length, 'every layout has the entrance');
   for (const [k, { nodes, entrance }] of layouts.entries()) {
     const gate = nodes[entrance];
@@ -141,6 +146,8 @@ test('the player stands at the entrance, at the door they came back through, or 
   assert.equal(youAt(ways.G1_11, state('G1_11', { seen: 'talk-delwyn' })), null, 'seen at a row without a place: unknown');
   assert.ok(!/data-you/.test(waySvg(ways.G1_11, state('G1_11', { now: ['kill-crowbell'], seen: 'talk-delwyn' }))), 'unknown: no triangle');
   assert.equal(youAt(ways.G1_4, state('G1_4', { cameFrom: 'G1_6' })), null, 'back from an area with a waypoint: unknown');
+  assert.equal(youAt(ways.G1_2, state('G1_2')), 'entrance', 'Clearfell, first in from town: at the entrance');
+  assert.equal(youAt(ways.G1_2, state('G1_2', { done: ['kill-beira'] })), null, 'back from town with a row done: a portal or waypoint, unknown');
   assert.equal(youAt(ways.G1_11, state('G1_11', { cameFrom: 'G1_town' })), null, 'a waypoint or portal in: unknown');
   assert.ok(!/stroke="#ffd27a"/.test(waySvg(ways.G1_11, state('G1_11', { now: ['enter-ogham-farmlands'], cameFrom: 'G1_town' }))), 'unknown: no way drawn');
 });
