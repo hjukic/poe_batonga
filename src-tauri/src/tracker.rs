@@ -1001,19 +1001,24 @@ impl Inner {
         (changed, parsed.map(|(_, event)| event))
     }
 
-    /// T4 (council F5): where the last character is kept (`identity::keeps_last`), a login that
-    /// leads straight into the Riverbank while the kept profile is past it is a new character:
-    /// the game puts a character back where it left, and only one that has not reached the
+    /// T4 (council F5): where the last character is kept (`identity::keeps_last`), a login or
+    /// game start that leads straight into the Riverbank is taken to be a new character: the
+    /// game puts a character back where it left, and only one that has not reached the
     /// encampment starts there. The kept binding is dropped (`Characters::expect_new`) before
     /// the entry's ticks, so the new character's Riverbank does not show the old one's rows and
-    /// its ticks do not go into the old profile. Not any entry into the Riverbank: a character
-    /// can walk back to it from the encampment (the game's connections, `data/layouts/ggg/`).
-    /// Wrong only for a character that walked back, left the game there and logs in again: it
-    /// is "not known yet" until its next level-up or death, and loses no tick. A binding by the
-    /// log, the screen or by hand in this login is never dropped. True when it was dropped.
+    /// its ticks do not go into the old profile. Whatever the kept profile holds (T4b,
+    /// 2026-12-05): at first only a kept profile past the Riverbank was dropped, and a new
+    /// character made after one left in the Riverbank ticked into that one's profile. Not any
+    /// entry into the Riverbank: a character can walk back to it from the encampment (the
+    /// game's connections, `data/layouts/ggg/`). The price: the same character logging in
+    /// again in its Riverbank (one that has not left it yet, or one that walked back and left
+    /// the game there) is "not known yet" until the screen names it or its next level-up or
+    /// death does; it loses no tick, the ones held merge into its own profile then
+    /// (`Characters::select`). A binding by the log, the screen or by hand in this login is
+    /// never dropped. True when it was dropped.
     fn meets_new_character(&mut self, area: &str) -> bool {
         let kept = self.characters.active_source.as_deref() == Some("kept");
-        if area != FIRST_ZONE || !self.session.login || !kept || !past_first_zone(&self.routes, &self.progress) {
+        if area != FIRST_ZONE || !self.session.login || !kept {
             return false;
         }
         self.characters.expect_new(&mut self.progress);
@@ -1165,16 +1170,6 @@ const GAME_START: &str = "[STARTUP] Game Start";
 
 /// The zone a new character starts in: the Riverbank.
 const FIRST_ZONE: &str = "G1_1";
-
-/// Whether the profile has a tick only a character past the first zone can have: a row of
-/// another zone, or the first zone's row for the way out.
-fn past_first_zone(routes: &[Route], progress: &Progress) -> bool {
-    routes.iter().any(|route| {
-        route.steps.iter().any(|step| {
-            progress.completed.contains_key(&step.id) && (route.zone.id != FIRST_ZONE || leaves(step, FIRST_ZONE))
-        })
-    })
-}
 
 /// Login/reconnect boundaries observed in Client.txt. They do not identify a character.
 fn session_boundary(line: &str) -> bool {
@@ -4252,9 +4247,10 @@ mod tests {
     }
 
     /// T4 (council F5): where the last character is kept, a login that leads straight into the
-    /// Riverbank while the kept profile is past it is a new character. It does not play on the
-    /// old profile: the binding is dropped, the ticks are held and go to the character the log
-    /// names next, and the old profile stays as it was.
+    /// Riverbank is a new character (here the kept one is past it; one still in the Riverbank:
+    /// `a_login_into_the_riverbank_is_a_new_character_wherever_the_kept_one_is`). It does not
+    /// play on the old profile: the binding is dropped, the ticks are held and go to the
+    /// character the log names next, and the old profile stays as it was.
     #[test]
     fn a_login_into_the_riverbank_past_it_is_a_new_character() {
         let wounded_man = || npc("Wounded Man", "Reach... Clearfell... Find the Miller...");
@@ -4285,8 +4281,8 @@ mod tests {
         assert_eq!(inner.view().level, Some(2));
         assert_eq!(profile(&inner, "Old"), old, "the old profile is unchanged");
         assert!(inner.characters.profiles.contains_key(crate::characters::DEFAULT_PROFILE), "progress from before names is not a new character's");
-        // From here on it is an ordinary character: kept over the next login, in the Riverbank too.
-        read(&mut inner, &[login(), enter("G1_1")]);
+        // From here on it is an ordinary character: the one kept at the next login.
+        read(&mut inner, &[login()]);
         assert_eq!((inner.characters.active.as_deref(), inner.characters.active_source.as_deref()), (Some("New"), Some("kept")));
 
         // The app started after the character was made: the same from the lines read on start.
@@ -4310,8 +4306,8 @@ mod tests {
     }
 
     /// T4: the character kept stays, and its ticks are made at once, wherever the sign is not
-    /// there: a restart of the app or of the game mid-run, a walk back into the Riverbank, a
-    /// character that has not left the Riverbank yet.
+    /// there: a restart of the app or of the game mid-run, a walk back into the Riverbank, an
+    /// entry into it with no login before.
     #[test]
     fn the_kept_character_ticks_at_once_where_no_new_one_shows() {
         let kept = |inner: &Inner, name: &str| {
@@ -4334,18 +4330,80 @@ mod tests {
         let mut started = old_kept();
         read(&mut started, &[enter("G1_1")]);
         kept(&started, "Old");
-        // A character still in the Riverbank logs in there: the same one, as far as anyone knows.
-        let mut young = playing();
-        play(&mut young, &[enter("G1_1"), npc("Wounded Man", "Reach... Clearfell... Find the Miller...")]);
-        let mut young = restart(&young);
-        read(&mut young, &[login(), enter("G1_1")]);
-        kept(&young, "Hero");
+        // A character still in the Riverbank, the app restarted there: the next entry (after
+        // a death) follows no login.
+        let mut young = old_in_the_riverbank();
+        read(&mut young, &[enter("G1_1")]);
+        kept(&young, "Old");
         assert!(young.progress.completed.contains_key("talk-wounded-man"));
         // A character the log named in this login is not dropped by a later one's first entry
         // alone: only a kept binding is.
         let mut named = old_kept();
         read(&mut named, &[login(), enter("G1_2"), level_up("Old", 9), enter("G1_town"), enter("G1_1")]);
         assert_eq!((named.characters.active.as_deref(), named.characters.active_source.as_deref()), (Some("Old"), Some("log")));
+    }
+
+    /// "Old" talked to the Wounded Man and has not left the Riverbank; the app was closed and
+    /// started again.
+    fn old_in_the_riverbank() -> Inner {
+        let mut inner = playing();
+        inner.characters.select(&mut inner.progress, "Old", false).unwrap();
+        play(&mut inner, &[enter("G1_1"), npc("Wounded Man", "Reach... Clearfell... Find the Miller...")]);
+        let inner = restart(&inner);
+        assert_eq!((inner.characters.active.as_deref(), inner.characters.active_source.as_deref()), (Some("Old"), Some("kept")));
+        assert_eq!(inner.progress.completed.keys().collect::<Vec<_>>(), ["talk-wounded-man"]);
+        inner
+    }
+
+    /// T4b (follow-up of 2026-12-05): the kept character was itself left in the Riverbank (a
+    /// test character, an abandoned one). A login into the Riverbank is a new character all the
+    /// same: its ticks do not go into that profile. The same character coming back there is
+    /// "not known yet" until the log names it, and loses no tick.
+    #[test]
+    fn a_login_into_the_riverbank_is_a_new_character_wherever_the_kept_one_is() {
+        let wounded_man = npc("Wounded Man", "Reach... Clearfell... Find the Miller...");
+        let miller_dead = npc("Mortimer", "Well done! Please come inside.");
+        // Two characters that both start there: "Old" is kept, a new one is made.
+        let mut inner = old_in_the_riverbank();
+        let old = profile(&inner, "Old");
+        assert!(read(&mut inner, &[login(), enter("G1_1")]));
+        assert_eq!(inner.characters.active, None, "the kept character is not the one playing");
+        let view = inner.view();
+        assert_eq!((view.character, view.in_zone), (None, true), "the panel: Character not known yet");
+        assert!(view.steps.iter().all(|s| s.state != "done"), "the Riverbank's rows are open, not the old character's");
+        assert!(read(&mut inner, &[wounded_man.clone(), miller_dead.clone()]));
+        assert_eq!(profile(&inner, "Old"), old, "nothing went into the old profile");
+        assert!(read(&mut inner, &[level_up("New", 2)]));
+        assert_eq!((inner.characters.active.as_deref(), inner.characters.active_source.as_deref()), (Some("New"), Some("log")));
+        assert_eq!(inner.characters.profiles["New"].completed.keys().collect::<Vec<_>>(), ["kill-bloated-miller", "talk-wounded-man"]);
+        assert_eq!(profile(&inner, "Old"), old, "the old profile is unchanged");
+        assert_eq!(inner.characters.profiles["Old"].completed.keys().collect::<Vec<_>>(), ["talk-wounded-man"]);
+
+        // The same "Old" logs in again there: not known yet, its tick held, and both its own
+        // once the log names it.
+        let mut inner = old_in_the_riverbank();
+        read(&mut inner, &[login(), enter("G1_1")]);
+        assert_eq!(inner.characters.active, None);
+        assert!(read(&mut inner, &[miller_dead]));
+        assert_eq!(inner.progress.completed["kill-bloated-miller"].source, "log", "held");
+        assert_eq!(inner.progress.completed["talk-wounded-man"].source, "implied", "the kill implies the row before it");
+        assert!(read(&mut inner, &[level_up("Old", 2)]));
+        assert_eq!((inner.characters.active.as_deref(), inner.characters.active_source.as_deref()), (Some("Old"), Some("log")));
+        assert_eq!(inner.progress.completed.keys().collect::<Vec<_>>(), ["kill-bloated-miller", "talk-wounded-man"]);
+        assert_eq!(inner.characters.profiles["Old"].completed.keys().collect::<Vec<_>>(), ["kill-bloated-miller", "talk-wounded-man"]);
+        assert_eq!(inner.progress.completed["talk-wounded-man"].source, "log", "its own tick stays as it was");
+        assert_eq!(inner.characters.profiles.keys().collect::<Vec<_>>(), ["Hero", "Old"], "no profile more (\"Hero\" is the test's first)");
+        // Named at once by a death instead: the same.
+        let mut inner = old_in_the_riverbank();
+        read(&mut inner, &[login(), enter("G1_1"), line("INFO", ": Old has been slain.")]);
+        assert_eq!(inner.characters.active.as_deref(), Some("Old"));
+        assert!(inner.progress.completed.contains_key("talk-wounded-man"));
+
+        // A restart of the app mid-run past the Riverbank still ticks at once.
+        let mut inner = old_kept();
+        assert!(read(&mut inner, &[enter("G1_4")]));
+        assert_eq!((inner.characters.active.as_deref(), inner.characters.active_source.as_deref()), (Some("Old"), Some("kept")));
+        assert!(inner.progress.completed.contains_key("enter-grelwood"));
     }
 
     /// R4: which rows the app can tick by itself, and the waypoint row implied by a later entry.
