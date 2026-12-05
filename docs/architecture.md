@@ -123,11 +123,12 @@ Its states and their page checks: `scripts/panel-states.mjs`, run by `scripts/re
   The rows to do now are amber marks with an amber way to them from where you stand; later rows
   grey rings; done rows a small dot without a name. Names of bosses and characters in the rows'
   colours. No clue words (the lines under the rows carry them), no glow.
-  Where you stand, a white triangle, only where the app knows it: at the entrance when
-  `cameFrom` is the area the entrance comes from; at the place of the last row the game ticked
-  in this stay (`tickedHere`); at the door of an area without a waypoint the player came back
-  from (the Mausoleum, the Tomb, the Mud Burrow). Otherwise (a waypoint or portal in, back from
-  an area with a waypoint) no triangle and no amber way.
+  Where you stand, a white triangle, only where the app knows it: at the place of the row the
+  game last saw the player at in this stay (`lastSeen`: a log line or the quest tracker, by
+  time); before that, at the door of an area without a waypoint the player came back from (the
+  Mausoleum, the Tomb, the Mud Burrow), or at the entrance when `cameFrom` is the area the
+  entrance comes from. Otherwise (a waypoint or portal in, back from an area with a waypoint,
+  last seen at a row without a place) no triangle and no amber way.
   When it shows: where at least two places have rows listed in this visit, done or not, so one
   stay never shows it and then hides it (nothing jumps; `scripts/panel-states.mjs` checks every
   stay of the replay). One place would only say "at the far end". Five Act 1 zones have none,
@@ -210,6 +211,15 @@ screen ──> minimap / bigmap ──> recorder ──> navigator ──> layou
   session's zone entries (`Session`); the way puts the player at that entrance or door. Null when unknown: the
   first zone after the app starts or after a login. Kept with the session, not in
   `progress.json`; a new instance of the same area keeps where it was entered from.
+- `TrackerView.lastSeen`: the row the game last saw the player at in this stay: the last one
+  ticked, since the zone was entered, by an observation at that moment, a log line or the quest
+  tracker read on screen (`Inner::observe`, after each log line and each reading). Not an
+  implied tick (a later row was seen), a "likely" one (a boss quiet for 30 s), the map's grey
+  icon, a click, or a tick made by the entry itself. By time, not route order: ticks are
+  applied as they happen, and the last one noted wins (one line ticking two rows: the later in
+  the route). Null before the first such tick in the stay, after a login, a game start or a
+  character switch in the zone, and when that row was unticked by hand since. The way puts the
+  player there (`src/guide-way.ts`, `youAt`).
 - `StepView.carried`: the row belongs to an earlier visit and is listed with the one on show
   because it is still to do ("Visits", rules 5 and 6: Areagne with the seals, Crowbell back
   in the Hunting Grounds). False for the visit's own rows, also when the player is back in a

@@ -770,6 +770,9 @@ pub struct TrackerView {
     area_level: Option<u32>,
     /// The area the player was in just before this one (`Session`). None when unknown.
     came_from: Option<String>,
+    /// The row the game last saw the player at in this stay: the last one ticked, since the
+    /// zone was entered, by an observation at that moment (`Inner::last_seen`). None when none.
+    last_seen: Option<String>,
     /// The character's level, from its last level-up line; None until one was seen.
     level: Option<u32>,
     current_area: Option<String>,
@@ -821,6 +824,18 @@ pub struct Session {
     /// The ticks as they stood just after the last zone entry (with the entry's own ticks), and
     /// the character they are of (`Inner::ticked_here`).
     entered: Option<(Option<String>, BTreeMap<String, Completion>)>,
+    /// The row last ticked in this stay by an observation at that moment, and the ticks as they
+    /// stood after the last look for one (`Inner::observe`).
+    seen: Option<String>,
+    observed: BTreeMap<String, Completion>,
+}
+
+/// A tick that observes the player at that moment: a log line (a kill, a talk, an entry) or the
+/// quest tracker read on screen. Not an implied tick (a later row was seen: it says nothing about
+/// where the player is), a boss gone quiet ("likely", 30 s after the fight), the map's grey icon
+/// (read whenever the map is opened) or a click.
+fn observes(done: &Completion) -> bool {
+    done.source == "log" || done.source == "screen"
 }
 
 impl Inner {
@@ -832,6 +847,8 @@ impl Inner {
         }
         if let Some((_, LogEvent::ZoneEntered { area, .. })) = parse_line(line) {
             self.entered_zone(area);
+        } else {
+            self.observe();
         }
     }
 
@@ -842,6 +859,39 @@ impl Inner {
             session.came_from = session.last.replace(area);
         }
         session.entered = Some((self.characters.active.clone(), self.progress.completed.clone()));
+        session.seen = None;
+        session.observed = self.progress.completed.clone();
+    }
+
+    /// After a log line's ticks or a reading of the quest tracker: the rows that observation just
+    /// ticked (`observes`), new since the last look, are where the game saw the player; the last
+    /// of them in route order where one line ticks several. Ticks are applied as they happen (the
+    /// log line by line, the tracker when read), so the last one noted is the last by time. The
+    /// two kinds of `Completion::at` (the log's local time, the tracker's Unix seconds) are not
+    /// compared.
+    fn observe(&mut self) {
+        if self.session.entered.is_none() {
+            return;
+        }
+        let order = |id: &str| self.routes.iter().flat_map(|r| &r.steps).position(|step| step.id == id);
+        let session = &self.session;
+        let new = self.progress.completed.iter()
+            .filter(|(id, done)| observes(done) && session.observed.get(*id) != Some(*done))
+            .max_by_key(|(id, _)| order(id))
+            .map(|(id, _)| id.clone());
+        if new.is_some() {
+            self.session.seen = new;
+        }
+        self.session.observed = self.progress.completed.clone();
+    }
+
+    /// The row the game last saw the player at in this stay (`TrackerView::last_seen`): none
+    /// before the first observation since the entry, after a character switch in the zone, or
+    /// when that row was unticked or re-ticked by hand since.
+    fn last_seen(&self) -> Option<String> {
+        let (character, _) = self.session.entered.as_ref()?;
+        let id = self.session.seen.as_ref()?;
+        (*character == self.characters.active && self.progress.completed.get(id).is_some_and(observes)).then(|| id.clone())
     }
 
     /// The app ticked this row (not a click) since the player last entered the zone: the walk
@@ -1133,7 +1183,11 @@ impl Inner {
     /// See `apply_screen`.
     #[cfg_attr(not(any(target_os = "windows", target_os = "linux")), allow(dead_code))]
     pub fn apply_screen(&mut self, quest: &str, orders: &BTreeSet<u32>, evidence: &str) -> bool {
-        apply_screen(&self.routes, &mut self.progress, quest, orders, evidence)
+        let ticked = apply_screen(&self.routes, &mut self.progress, quest, orders, evidence);
+        if ticked {
+            self.observe();
+        }
+        ticked
     }
 
     pub fn sync_navigation(&self, app: &AppHandle) {
@@ -1221,6 +1275,7 @@ impl Inner {
             zone: route.map(|r| Zone { level: self.progress.area_level.unwrap_or(r.zone.level), ..r.zone.clone() }),
             area_level: self.in_zone.then_some(self.progress.area_level).flatten(),
             came_from: self.in_zone.then(|| self.session.came_from.clone()).flatten(),
+            last_seen: self.in_zone.then(|| self.last_seen()).flatten(),
             level: self.characters.active.as_ref().and(self.progress.level),
             current_area: self.in_zone.then(|| self.progress.current_area.clone()).flatten(),
             in_zone: self.in_zone,
@@ -2383,6 +2438,72 @@ mod tests {
         assert!(inner.settle_fight());
         assert_eq!(inner.progress.completed["kill-beira"].source, LIKELY);
         assert_eq!(here(&inner), ["kill-beira"]);
+    }
+
+    /// X1 (the way, fix pass 1): where the game last saw the player in this stay
+    /// (`TrackerView::last_seen`): the row last ticked by an observation at that moment (a log
+    /// line, the quest tracker), by time, not route order; never an implied, "likely" or clicked
+    /// tick, nor one made by the entry itself.
+    #[test]
+    fn last_seen_is_the_row_the_game_last_observed_in_this_stay() {
+        let seen = |inner: &Inner| inner.view().last_seen;
+        // The Riverbank: nothing seen at the entry; the Wounded Man's line, then the Miller's kill
+        // line (the talk is not implied twice); the tracker's proof of a later state of the
+        // Miller's quest changes nothing already proven.
+        let mut inner = playing();
+        play(&mut inner, &[enter("G1_1")]);
+        assert_eq!(seen(&inner), None, "just entered");
+        play(&mut inner, &[npc("Wounded Man", "Reach... Clearfell... Find the Miller...")]);
+        assert_eq!(seen(&inner).as_deref(), Some("talk-wounded-man"));
+        play(&mut inner, &[npc("Mortimer", "Well done! Please come inside.")]);
+        assert_eq!(seen(&inner).as_deref(), Some("kill-bloated-miller"));
+        // The Miller's line alone: it implies the talk, which is not where the player was.
+        let mut inner = playing();
+        play(&mut inner, &[enter("G1_1"), npc("Mortimer", "Well done! Please come inside.")]);
+        assert_eq!(inner.progress.completed["talk-wounded-man"].source, "implied");
+        assert_eq!(seen(&inner).as_deref(), Some("kill-bloated-miller"));
+        // The quest tracker read on screen: a "probably done" Miller proven.
+        let mut inner = playing();
+        play(&mut inner, &[enter("G1_1")]);
+        inner.progress.completed.insert("kill-bloated-miller".into(), Completion { at: "now".into(), source: LIKELY.into(), evidence: "quiet".into() });
+        play(&mut inner, &[line("INFO", "a chat line")]);
+        assert_eq!(seen(&inner), None, "a likely kill is no observation");
+        assert!(inner.apply_screen("TheMiller", &BTreeSet::from([3]), "tracker"));
+        assert_eq!(seen(&inner).as_deref(), Some("kill-bloated-miller"), "the tracker's proof is");
+        // Out of order: the ritual (later in the route) seen first, the Crowbell after; by time.
+        let mut inner = playing();
+        play(&mut inner, &[enter("G1_11")]);
+        let tick = |inner: &mut Inner, id: &str, source: &str| {
+            inner.progress.completed.insert(id.into(), Completion { at: "now".into(), source: source.into(), evidence: String::new() });
+            inner.observe();
+        };
+        tick(&mut inner, "small-ritual", "log");
+        tick(&mut inner, "kill-crowbell", "screen");
+        assert_eq!(seen(&inner).as_deref(), Some("kill-crowbell"), "the last by time, not by route order");
+        // Implied, likely and map ticks after it do not move the player.
+        tick(&mut inner, "talk-delwyn", "implied");
+        tick(&mut inner, "hunting-grounds-waypoint", LIKELY);
+        tick(&mut inner, "enter-ogham-farmlands", "map");
+        assert_eq!(seen(&inner).as_deref(), Some("kill-crowbell"));
+        // A click: unticked, the row is no longer where the player was seen; re-ticked by hand, nor.
+        toggle(&inner.routes.clone(), &mut inner.progress, "kill-crowbell").unwrap();
+        assert_eq!(seen(&inner), None);
+        toggle(&inner.routes.clone(), &mut inner.progress, "kill-crowbell").unwrap();
+        inner.observe();
+        assert_eq!(seen(&inner), None, "a click is no observation");
+        // A tick made by the entry itself: the Grim Tangle's waypoint grab, back in the Grelwood.
+        let mut inner = playing();
+        play(&mut inner, &[enter("G1_2"), enter("G1_4"), enter("G1_6"), enter("G1_4")]);
+        assert_eq!(inner.progress.completed["grelwood-grim-tangle-wp"].source, "log");
+        assert_eq!(seen(&inner), None, "the entry's own tick");
+        // A new entry forgets it; so does a login.
+        let mut inner = playing();
+        play(&mut inner, &[enter("G1_1"), npc("Wounded Man", "Reach... Clearfell... Find the Miller...")]);
+        play(&mut inner, &[enter("G1_town"), enter("G1_1")]);
+        assert_eq!(seen(&inner), None, "entered again");
+        play(&mut inner, &[npc("Mortimer", "Well done! Please come inside.")]);
+        play(&mut inner, &[line("INFO", "Async connecting to mil.login.pathofexile2.com:21270")]);
+        assert_eq!(seen(&inner), None, "a login");
     }
 
     /// R2 (fix pass 1): the page learns which rows are carried from another visit (rules 5 and

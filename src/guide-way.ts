@@ -25,13 +25,13 @@ export interface Stop {
 }
 type Kind = 'exit' | 'place';
 export interface Way { from: string | null; entrance: string; stops: Stop[] }
-/** The rows on show (`current`: listed in this visit), to do now, done, ticked by the game during
- *  this stay (`here`), the style of the name a row names (a boss, a character); the zone's rows in
- *  order; the area the player came from. */
+/** The rows on show (`current`: listed in this visit), to do now, done, the style of the name a
+ *  row names (a boss, a character); the row the game last saw the player at in this stay
+ *  (`TrackerView.lastSeen`); the area the player came from. */
 export interface WayState {
   current: (step: string) => boolean; lit: (step: string) => boolean; done: (step: string) => boolean;
-  here: (step: string) => boolean; style: (step: string) => 'boss' | 'npc' | null;
-  order: string[]; cameFrom?: string | null;
+  style: (step: string) => 'boss' | 'npc' | null;
+  seen?: string | null; cameFrom?: string | null;
 }
 
 /** The names' colours of the rows (style.css `.boss`, `.npc`). */
@@ -82,12 +82,13 @@ function spread(ys: number[], bottom: number): number[] {
   return out;
 }
 
-/** Where the player stands: the place of the last row the game ticked during this stay, else the
- *  door they came back through, else the entrance when they came in by it; null when unknown
- *  (a waypoint or portal in). */
+/** Where the player stands: the place of the row the game last saw them at in this stay (a log
+ *  line or the quest tracker, by time; the tracker's `lastSeen`), else the door they came back
+ *  through, else the entrance when they came in by it; null when unknown (a waypoint or portal
+ *  in, or last seen at a row without a place). */
 export function youAt(way: Way, state: WayState): Stop | 'entrance' | null {
-  const ticked = [...state.order].reverse().find((step) => state.here(step) && way.stops.some((stop) => stop.steps.includes(step)));
-  if (ticked) return way.stops.find((stop) => stop.steps.includes(ticked))!;
+  const seen = state.seen ?? null;
+  if (seen !== null) return way.stops.find((stop) => stop.steps.includes(seen)) ?? null;
   const came = state.cameFrom ?? null;
   if (came !== null) {
     const door = way.stops.find((stop) => stop.door === came && came !== way.from);

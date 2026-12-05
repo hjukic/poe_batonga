@@ -71,12 +71,12 @@ test('every place names rows of its zone, each row at most one place; every row 
   }
 });
 
-const state = (zone, { now = [], done = [], here = [], current, cameFrom } = {}) => {
+const state = (zone, { now = [], done = [], seen = null, current, cameFrom } = {}) => {
   const steps = ways[zone].stops.flatMap((stop) => stop.steps);
   const listed = new Set(current ?? steps);
   return {
-    current: (id) => listed.has(id), lit: (id) => now.includes(id), done: (id) => done.includes(id), here: (id) => here.includes(id),
-    style: (id) => (/^kill-/.test(id) ? 'boss' : /^(talk|lever)-/.test(id) ? 'npc' : null), order: steps, cameFrom: cameFrom === undefined ? ways[zone].from : cameFrom,
+    current: (id) => listed.has(id), lit: (id) => now.includes(id), done: (id) => done.includes(id),
+    style: (id) => (/^kill-/.test(id) ? 'boss' : /^(talk|lever)-/.test(id) ? 'npc' : null), seen, cameFrom: cameFrom === undefined ? ways[zone].from : cameFrom,
   };
 };
 
@@ -90,22 +90,28 @@ test('the rows to do now are amber, with the way to them; later rows grey', () =
 });
 
 test('the mark follows its row: the Miller round and red while his row is open, the exit to town a square after', () => {
-  const miller = waySvg(ways.G1_1, state('G1_1', { now: ['kill-bloated-miller'], done: ['talk-wounded-man'], here: ['talk-wounded-man'] }));
+  const miller = waySvg(ways.G1_1, state('G1_1', { now: ['kill-bloated-miller'], done: ['talk-wounded-man'], seen: 'talk-wounded-man' }));
   assert.match(miller, new RegExp(`fill="${BOSS_COLOR}"[^>]*>Bloated Miller<`));
   assert.equal((miller.match(/<circle[^>]*fill="#ffd27a"/g) ?? []).length, 1, 'the Miller round and amber');
   assert.ok(!/<rect[^>]*fill="#ffd27a"/.test(miller), 'no square while his row is open');
-  const town = waySvg(ways.G1_1, state('G1_1', { now: ['enter-clearfell-encampment'], done: ['talk-wounded-man', 'kill-bloated-miller'], here: ['kill-bloated-miller'] }));
+  const town = waySvg(ways.G1_1, state('G1_1', { now: ['enter-clearfell-encampment'], done: ['talk-wounded-man', 'kill-bloated-miller'], seen: 'kill-bloated-miller' }));
   assert.match(town, />Encampment</);
   assert.match(town, /<rect[^>]*fill="#ffd27a"/, 'the exit to town a square');
   assert.ok(!town.includes('Bloated Miller'));
-  const draven = waySvg(ways.G1_8, state('G1_8', { now: ['mausoleum-back'], done: ['kill-draven', 'forgotten-riches'], here: ['kill-draven'] }));
+  const draven = waySvg(ways.G1_8, state('G1_8', { now: ['mausoleum-back'], done: ['kill-draven', 'forgotten-riches'], seen: 'kill-draven' }));
   assert.match(draven, />Cemetery</, 'the Mausoleum: Draven\'s room has the way back');
 });
 
-test('the player stands at the entrance, at the door they came back through, or where the game last ticked', () => {
+test('the player stands at the entrance, at the door they came back through, or where the game last saw them', () => {
   assert.equal(youAt(ways.G1_7, state('G1_7')), 'entrance');
   assert.equal(youAt(ways.G1_7, state('G1_7', { cameFrom: 'G1_8' })).door, 'G1_8', 'back from the Mausoleum');
-  assert.equal(youAt(ways.G1_7, state('G1_7', { cameFrom: 'G1_9', here: ['kill-lachlann'] })).steps[0], 'talk-lachlann', 'Lachlann killed: at his gate');
+  assert.equal(youAt(ways.G1_7, state('G1_7', { cameFrom: 'G1_9', seen: 'kill-lachlann' })).steps[0], 'talk-lachlann', 'Lachlann killed: at his gate, not the Tomb\'s door');
+  // The tracker names the row last seen by time (src-tauri tracker.rs, last_seen): the Crowbell
+  // after the ritual stands at the Crowbell, though the ritual comes later in the route.
+  assert.equal(youAt(ways.G1_11, state('G1_11', { done: ['small-ritual', 'kill-crowbell'], seen: 'kill-crowbell' })).steps[0], 'kill-crowbell');
+  assert.equal(youAt(ways.G1_11, state('G1_11', { done: ['small-ritual', 'kill-crowbell'] })), 'entrance', 'ticks the game did not see (implied, likely, a click): still at the entrance');
+  assert.equal(youAt(ways.G1_11, state('G1_11', { seen: 'talk-delwyn' })), null, 'seen at a row without a place: unknown');
+  assert.ok(!/data-you/.test(waySvg(ways.G1_11, state('G1_11', { now: ['kill-crowbell'], seen: 'talk-delwyn' }))), 'unknown: no triangle');
   assert.equal(youAt(ways.G1_4, state('G1_4', { cameFrom: 'G1_6' })), null, 'back from an area with a waypoint: unknown');
   assert.equal(youAt(ways.G1_11, state('G1_11', { cameFrom: 'G1_town' })), null, 'a waypoint or portal in: unknown');
   assert.ok(!/stroke="#ffd27a"/.test(waySvg(ways.G1_11, state('G1_11', { now: ['enter-ogham-farmlands'], cameFrom: 'G1_town' }))), 'unknown: no way drawn');
@@ -130,7 +136,7 @@ function* states(zone) {
       const done = steps.slice(0, k);
       const now = steps.slice(k, k + 2);
       yield state(zone, { current, done, now });
-      if (k) yield state(zone, { current, done, now, here: [steps[k - 1]] });
+      if (k) yield state(zone, { current, done, now, seen: steps[k - 1] });
       for (const stop of way.stops.filter((s) => s.door)) yield state(zone, { current, done, now, cameFrom: stop.door });
     }
   }
