@@ -76,9 +76,9 @@ fn ocr(engine: &OcrEngine, image: &Image) -> windows::core::Result<Vec<String>> 
 }
 
 /// The column read by Windows' own OCR. The engine is made with the first read; where there
-/// is none the panel says so (`Look::Broken`) and it is tried again with the next turn, so a
-/// recognition installed meanwhile is found without a restart (before Q2 the reader never
-/// started, and said so in the terminal only).
+/// is none the panel says so (`Look::Broken`) and it is tried again every `TRY_AGAIN`
+/// (`Health::waits`), so a recognition installed meanwhile is found without a restart (before
+/// Q2 the reader never started, and said so in the terminal only).
 #[derive(Default)]
 struct Ocr(Option<OcrEngine>);
 

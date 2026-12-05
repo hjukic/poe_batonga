@@ -12,6 +12,27 @@ use tauri::AppHandle;
 #[derive(Default)]
 struct Models {
     reader: Option<LineReader>,
+    /// The models did not load at the last try: the next try comes before any screenshot.
+    failed: bool,
+}
+
+impl Models {
+    /// Loads the models. They come with the app: one that does not load names no fix. The
+    /// loop tries again every `TRY_AGAIN` (`Health::waits`; before Q2 never again, and said in
+    /// the terminal only).
+    fn load(&mut self) -> Result<(), Look> {
+        match LineReader::load() {
+            Ok(reader) => {
+                self.reader = Some(reader);
+                self.failed = false;
+                Ok(())
+            }
+            Err(error) => {
+                self.failed = true;
+                Err(Look::Broken { reason: "", error: format!("no text reading: {error}") })
+            }
+        }
+    }
 }
 
 /// The lines of text in the column, top to bottom. Tracker text is read as high as in a
@@ -23,6 +44,14 @@ fn lines(reader: &mut LineReader, image: &Image) -> Result<Vec<String>, String> 
 
 impl Column for Models {
     fn look(&mut self, app: &AppHandle) -> Look {
+        // While the models do not load, no screenshot is taken (Q2b: each turn took one and
+        // then failed to load). Otherwise the screenshot comes first, so the models are not
+        // loaded while the game is not the focused window.
+        if self.failed {
+            if let Err(broken) = self.load() {
+                return broken;
+            }
+        }
         let image = match crate::minimap::capture_quest_tracker(crate::panel_rect(app)) {
             Ok(image) => image,
             // The game is not the focused window: no read this time.
@@ -30,11 +59,8 @@ impl Column for Models {
             Err(NoColumn::Failed(error)) => return Look::Failed(error),
         };
         if self.reader.is_none() {
-            // The models come with the app: one that does not load names no fix. Tried again
-            // with the next turn (before Q2 never again, and said in the terminal only).
-            match LineReader::load() {
-                Ok(reader) => self.reader = Some(reader),
-                Err(error) => return Look::Broken { reason: "", error: format!("no text reading: {error}") },
+            if let Err(broken) = self.load() {
+                return broken;
             }
         }
         let Some(reader) = self.reader.as_mut() else { return Look::Away };

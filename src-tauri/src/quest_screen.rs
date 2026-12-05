@@ -513,13 +513,21 @@ trait Column {
 #[cfg(any(target_os = "windows", target_os = "linux"))]
 const FAILED_READS: u32 = 10;
 
+/// How long a reader that could not start waits before its start is tried again (Q2b,
+/// 2026-12-05). Since Q2 it was tried with every turn, which on Linux was a screenshot of the
+/// column and a load of the models every second for as long as the models did not load.
+#[cfg(any(target_os = "windows", target_os = "linux"))]
+const TRY_AGAIN: std::time::Duration = std::time::Duration::from_secs(30);
+
 /// Whether the reader works, for the panel (Q2, council finding F4 of 2026-12-05: a reader
 /// that could not start or whose every read failed said so in the terminal only, and the
 /// player waited for ticks that never came). Failing: the reader cannot start (`Look::Broken`),
 /// or its last `FAILED_READS` turns in a row ended in an error while a step was open to the
 /// tracker. The first good read clears it. Ordinary play is never failing: the game not in
 /// front or the column covered (`Look::Away`: neither counted nor a good read), a column with
-/// no quest in it (a good read), no step open to the tracker (`rest`).
+/// no quest in it (a good read), no step open to the tracker (`rest`). A reader that could not
+/// start is said at once and tried again every `TRY_AGAIN`; in between its turns are skipped
+/// (`waits`): no capture, no reading.
 #[cfg(any(target_os = "windows", target_os = "linux"))]
 #[derive(Default)]
 struct Health {
@@ -527,18 +535,29 @@ struct Health {
     errors: u32,
     /// The reader cannot start: the reason where it names the fix, else empty.
     broken: Option<String>,
+    /// When its start was last tried and failed; none once a turn got past the start.
+    tried: Option<std::time::Instant>,
 }
 
 #[cfg(any(target_os = "windows", target_os = "linux"))]
 impl Health {
-    /// One turn's outcome. True when what the panel says changed.
-    fn turn(&mut self, look: &Look) -> bool {
+    /// Whether this turn is skipped: the reader could not start less than `TRY_AGAIN` ago.
+    fn waits(&self, now: std::time::Instant) -> bool {
+        self.tried.is_some_and(|at| now.saturating_duration_since(at) < TRY_AGAIN)
+    }
+
+    /// One turn's outcome, at `now`. True when what the panel says changed.
+    fn turn(&mut self, look: &Look, now: std::time::Instant) -> bool {
         let before = self.problem();
+        self.tried = None;
         match look {
             Look::Lines(_) => *self = Self::default(),
             Look::Away => {}
             Look::Failed(_) => self.errors = self.errors.saturating_add(1),
-            Look::Broken { reason, .. } => self.broken = Some(reason.to_string()),
+            Look::Broken { reason, .. } => {
+                self.broken = Some(reason.to_string());
+                self.tried = Some(now);
+            }
         }
         before != self.problem()
     }
@@ -623,6 +642,11 @@ fn watch(app: tauri::AppHandle, mut column: impl Column) {
                 }
                 return;
             }
+            // A reader that could not start: nothing is captured or read until the next try.
+            if health.waits(std::time::Instant::now()) {
+                watcher.idle();
+                return;
+            }
             let look = column.look(&app);
             match &look {
                 Look::Failed(error) | Look::Broken { error, .. } if *error != said => {
@@ -632,7 +656,7 @@ fn watch(app: tauri::AppHandle, mut column: impl Column) {
                 Look::Lines(_) => said.clear(),
                 _ => {}
             }
-            if health.turn(&look) {
+            if health.turn(&look, std::time::Instant::now()) {
                 report(&app, health.problem());
             }
             let Look::Lines(lines) = look else {
@@ -828,53 +852,101 @@ mod tests {
     fn the_reader_failing_is_said_and_a_good_read_clears_it() {
         let failed = || Look::Failed("grim did not answer within 2s".into());
         let good = || Look::Lines(vec!["The Mysterious Shade".into(), "Enter the Hunting Grounds".into()]);
+        let now = std::time::Instant::now();
         let mut health = Health::default();
         assert_eq!(health.problem(), None);
         // Ordinary play: no line. The game not in front, no quest in the column, reads that work.
         for look in [Look::Away, Look::Lines(Vec::new()), good(), Look::Away] {
-            assert!(!health.turn(&look));
+            assert!(!health.turn(&look, now));
         }
         assert!(!health.rest());
         assert_eq!(health.problem(), None);
         // A few failed turns are not a failing reader (a window moved, a screenshot came late)…
         for _ in 1..FAILED_READS {
-            assert!(!health.turn(&failed()));
+            assert!(!health.turn(&failed(), now));
         }
         assert_eq!(health.problem(), None);
         // …and the game not in front neither counts nor ends the row of them.
-        assert!(!health.turn(&Look::Away));
-        assert!(health.turn(&failed()), "the tenth in a row: said");
+        assert!(!health.turn(&Look::Away, now));
+        assert!(health.turn(&failed(), now), "the tenth in a row: said");
         assert_eq!(health.problem().as_deref(), Some(""), "no reason: nothing names a fix");
-        assert!(!health.turn(&failed()) && !health.turn(&Look::Away), "said once, and kept");
+        assert!(!health.turn(&failed(), now) && !health.turn(&Look::Away, now), "said once, and kept");
         assert!(health.problem().is_some());
         // The first good read clears it; a column with no quest in it is a good read.
-        assert!(health.turn(&Look::Lines(Vec::new())));
+        assert!(health.turn(&Look::Lines(Vec::new()), now));
         assert_eq!(health.problem(), None);
         // Failures with a good read between them are not in a row.
         for _ in 1..FAILED_READS {
-            health.turn(&failed());
+            health.turn(&failed(), now);
         }
-        health.turn(&good());
+        health.turn(&good(), now);
         for _ in 1..FAILED_READS {
-            assert!(!health.turn(&failed()));
+            assert!(!health.turn(&failed(), now));
         }
         assert_eq!(health.problem(), None);
         // No step open to the tracker: nothing is read, so nothing fails.
-        assert!(health.turn(&failed()));
+        assert!(health.turn(&failed(), now));
         assert!(health.rest());
         assert_eq!(health.problem(), None);
         // A reader that cannot start is said at once, with the reason where it names the fix,
         // and stays said while nothing is read; the first good read clears it.
         let broken = Look::Broken { reason: "English OCR not installed", error: "no OCR engine".into() };
-        assert!(health.turn(&broken));
+        assert!(health.turn(&broken, now));
         assert_eq!(health.problem().as_deref(), Some("English OCR not installed"));
-        assert!(!health.turn(&broken) && !health.rest() && !health.turn(&Look::Away));
+        assert!(!health.turn(&broken, now) && !health.rest() && !health.turn(&Look::Away, now));
         assert_eq!(health.problem().as_deref(), Some("English OCR not installed"));
-        assert!(health.turn(&good()));
+        assert!(health.turn(&good(), now));
         assert_eq!(health.problem(), None);
         // The models that do not load name no fix.
-        assert!(health.turn(&Look::Broken { reason: "", error: "text reading model: bad".into() }));
+        assert!(health.turn(&Look::Broken { reason: "", error: "text reading model: bad".into() }, now));
         assert_eq!(health.problem().as_deref(), Some(""));
+    }
+
+    /// Q2b (follow-up of 2026-12-05): a reader that cannot start is said at once and tried
+    /// again every `TRY_AGAIN`; the turns in between are skipped, so nothing is captured or
+    /// loaded every second for as long as it lasts. Once it starts, every turn reads again,
+    /// and the first good read clears the line.
+    #[cfg(any(target_os = "windows", target_os = "linux"))]
+    #[test]
+    fn a_reader_that_cannot_start_is_tried_again_every_half_minute() {
+        let secs = std::time::Duration::from_secs;
+        let start = std::time::Instant::now();
+        let broken = Look::Broken { reason: "", error: "text reading model: bad".into() };
+        let mut health = Health::default();
+        assert!(!health.waits(start), "the first turn tries");
+        assert!(health.turn(&broken, start), "said at once");
+        // The turns of the next half minute are skipped: no try, the line stays.
+        for after in [0, 1, 15, 29] {
+            assert!(health.waits(start + secs(after)), "{after} s");
+        }
+        assert_eq!(health.problem().as_deref(), Some(""));
+        // Then one try; failing again, it waits from that try on.
+        let second = start + TRY_AGAIN;
+        assert!(!health.waits(second));
+        assert!(!health.turn(&broken, second), "nothing new to say");
+        assert!(health.waits(second + secs(29)) && !health.waits(second + TRY_AGAIN));
+        // No step open to the tracker in between: the wait and the line stay.
+        assert!(!health.rest());
+        assert!(health.waits(second + secs(1)));
+        // The try that starts it (the game not in front just then): every turn reads again,
+        // and the line stays until the first good read.
+        let third = second + TRY_AGAIN;
+        assert!(!health.turn(&Look::Away, third));
+        assert!(!health.waits(third + secs(1)));
+        assert_eq!(health.problem().as_deref(), Some(""));
+        assert!(health.turn(&Look::Lines(Vec::new()), third + secs(1)), "cleared by the first good read");
+        assert_eq!(health.problem(), None);
+        assert!(!health.waits(third + secs(2)));
+        // Reads that fail are not a reader that cannot start: tried with every turn.
+        for n in 0..=FAILED_READS as u64 {
+            health.turn(&Look::Failed("grim did not answer within 2s".into()), third + secs(3 + n));
+            assert!(!health.waits(third + secs(3 + n)));
+        }
+        assert_eq!(health.problem().as_deref(), Some(""));
+        // A start that failed and a good read at the next try: no wait left behind.
+        health.turn(&broken, start);
+        health.turn(&Look::Lines(Vec::new()), start + TRY_AGAIN);
+        assert!(!health.waits(start + TRY_AGAIN) && health.problem().is_none());
     }
 
     #[test]

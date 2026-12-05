@@ -189,15 +189,20 @@ tracker not read", with the reason where it names the fix.
   in a row failed (`FAILED_READS`, ten seconds) while a step is open to the tracker: `grim`
   missing or not answering, Hyprland not reachable, the screen copy refused. Why is in the
   terminal, once per error, not with every turn.
-- **It clears** with the first good read. A start that failed is tried again with every turn
-  (before, never), so a recognition installed meanwhile is found without a restart.
+- **It clears** with the first good read. A start that failed is tried again every 30 s
+  (`TRY_AGAIN`, `Health::waits`; before Q2, never), so a recognition installed meanwhile is
+  found without a restart, within half a minute. The turns in between are skipped on both
+  systems: no capture, no reading. On Linux the retry loads the models before any screenshot
+  (Q2b, 2026-12-05: from Q2 until then a reader whose models did not load took a screenshot
+  of the column and tried the load every second, for the whole session).
 - **No line in ordinary play:** the game not in front or the column covered (neither counted
   as a failure nor as a good read), a column with no quest in it, no step open to the tracker
   (nothing is read, so the count of failures starts over; a reader that cannot start stays
   said).
 - **Not built:** a line for "text read, no known quest". The release-day check covers changed
   quest texts.
-- Tests: `the_reader_failing_is_said_and_a_good_read_clears_it`, `readerProblem`
+- Tests: `the_reader_failing_is_said_and_a_good_read_clears_it`,
+  `a_reader_that_cannot_start_is_tried_again_every_half_minute`, `readerProblem`
   (`scripts/checklist.test.mjs`), the panel state `n21-quest-tracker-not-read`. The Windows
   code is type-checked from Linux, not run.
 
