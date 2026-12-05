@@ -364,13 +364,17 @@
         },
         {
           "steps": [
-            "kill-benedictus"
+            "kill-benedictus",
+            "excavation-hooded-one"
           ],
-          "label": "Benedictus",
+          "label": {
+            "kill-benedictus": "Benedictus",
+            "excavation-hooded-one": "Hooded One"
+          },
           "depth": 0.91,
           "node": "boss",
           "way": true,
-          "note": "exit_01/02.arm hold the boss arena and Karui chieftain encounter."
+          "note": "exit_01/02.arm hold Benedictus’s arena (TwilightOrderExcavationOverlord); the Hooded One, the Countess and Tavakai stand there."
         }
       ]
     },
@@ -391,6 +395,15 @@
         },
         {
           "steps": [
+            "matiki-well"
+          ],
+          "label": "Matiki",
+          "depth": 0.67,
+          "node": "sinkhole_entrance",
+          "note": "sinkhole_entrance_01.arm is the only Eye room with KaruiSpiritWell01 and KaruiElder (Matiki)."
+        },
+        {
+          "steps": [
             "silent-hall"
           ],
           "label": "Silent Hall",
@@ -406,7 +419,7 @@
     "G4_5_2": "One identifiable place: the Prisoner at boss; the Hooded One has no supported graph location.",
     "G4_4_2": "The three trials have separate arena nodes, not one place; Yama is at boss, but the Trial of the Ancestors exit is absent from the graph.",
     "G4_4_3": "One graph node only: the entrance arena. Navali and the return to town cannot be placed separately.",
-    "G4_2_2": "One useful destination to draw: Captain Hartlin at boss. The waypoint is at the entrance, but its row is the return to town after Hartlin, not another destination; Freya and Tujen have no backed places. A later visit has different rows.",
+    "G4_2_2": "One useful destination to draw: Captain Hartlin at boss. The waypoint and Omniphobia’s Delirium encounter are at the entrance; the waypoint row is the return to town after Hartlin. Freya and Tujen have no backed places. A later visit has different rows.",
     "G4_13": "One place at the entrance: Dannig and the Deserted Post subarea link share the entrance room; there is no second place.",
     "G4_8b": "One place: Torvian’s arena holds the exit to the Excavation. The bells are two different places, so they cannot make a second stop."
   }
