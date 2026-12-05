@@ -1,5 +1,6 @@
 import { guideFor, setPreviewGuide, type ZoneGuide } from './zone-guides';
 import { drawable, guideSvg, type Drawing } from './guide-svg';
+import { wayDrawable, waySvg, type Way } from './guide-way';
 import { kindOf, levelTargets, shownHints, type Hint, type HintContext } from './hints';
 import { clickGuard, confirmedClick, twoStep } from './two-step';
 import { rewardNodes } from './rewards';
@@ -424,6 +425,8 @@ let guide: ZoneGuide | null = null;
 let guideData: ZoneGuide | null = null;
 /** The zone's schematic. Null when "Layout guide" is off: the two are switched apart. */
 let layout: Drawing | null = null;
+/** The zone's way (guide-way.ts), drawn instead of the schematic where the zone has one. */
+let way: Way | null = null;
 /** What the guide's conditions are evaluated against (hints.ts). */
 let hintContext: HintContext | null = null;
 function renderGuide(view: TrackerView) {
@@ -431,6 +434,7 @@ function renderGuide(view: TrackerView) {
   guideData = found;
   guide = zoneGuide.checked ? found : null;
   layout = layoutGuide.checked ? found?.drawing ?? null : null;
+  way = layoutGuide.checked ? found?.way ?? null : null;
   hintContext = { level: view.level ?? null, steps: view.steps };
   $('#zone-guide').hidden = !guide && !layout;
   // The zone's lines (in town: the errands) follow the level and the steps on every update.
@@ -450,6 +454,27 @@ function renderDrawing(now: Set<string>) {
   const drawing = layout;
   // No zone line on show and no schematic: no empty block under the rows.
   const hideEmpty = () => { if (box.hidden && !$('#guide-general').childElementCount) $('#zone-guide').hidden = true; };
+  if (view && way && panelMode(view, optionalContent.checked) !== 'completed') {
+    const listedNow = new Set(listedSteps.filter((step) => optionalContent.checked || !step.optional).map((step) => step.id));
+    const byId = new Map(view.steps.map((step) => [step.id, step]));
+    const wayState = {
+      current: (id: string) => listedNow.has(id), lit: (id: string) => now.has(id),
+      done: (id: string) => byId.get(id)?.state === 'done', here: (id: string) => byId.get(id)?.tickedHere === true,
+      style: (id: string) => {
+        const styles = byId.get(id)?.parts.map((part) => part.style) ?? [];
+        return styles.includes('boss') ? 'boss' as const : styles.includes('npc') ? 'npc' as const : null;
+      },
+      order: view.steps.map((step) => step.id), cameFrom: view.cameFrom ?? null,
+    };
+    box.hidden = !wayDrawable(way, wayState);
+    hideEmpty();
+    const markup = box.hidden ? '' : waySvg(way, wayState);
+    if (markup !== drawnGuide) {
+      drawnGuide = markup;
+      box.innerHTML = markup;
+    }
+    return;
+  }
   if (!view || !drawing || panelMode(view, optionalContent.checked) === 'completed') {
     box.hidden = true;
     hideEmpty();

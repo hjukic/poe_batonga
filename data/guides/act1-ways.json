@@ -1,0 +1,55 @@
+{
+ "act": 1,
+ "about": "The way through each Act 1 zone: for each place of the checklist, how far in it lies from where you come in (depth: 0 the entrance, 1 the zone's farthest point; the median over every layout of the zone in data/layouts/ggg, at the graphs' tag in node, printed by scripts/zone-layout-stats.mjs; by hand with src where the graphs tag nothing) and whether it lies on the way to the zone's far side (way: in most layouts it is on the straight run from the entrance to the far exit) or off it. The game turns and mirrors zones: there is no left or right here. steps: the checklist rows the place stands for (step ids of the zone's route file); label: its name, or one per row where one place serves several rows; door: the area it leads to (back from there, you stand at it); side other: off the way on the other side from the other branches, where the sources say so (the Cemetery's opposite walls); from: the area the entrance comes from (null where the character starts); entrance: the entrance's label. Drawn by src/guide-way.ts.",
+ "zones": {
+  "G1_1": {
+   "from": null,
+   "entrance": "You start",
+   "stops": [
+    { "steps": ["talk-wounded-man"], "label": "Wounded Man", "depth": 0, "way": true, "src": ["game"] },
+    { "steps": ["kill-bloated-miller", "enter-clearfell-encampment"], "label": { "kill-bloated-miller": "Bloated Miller", "enter-clearfell-encampment": "Encampment" }, "kind": "exit", "depth": 0.81, "way": true, "door": "G1_town", "node": "exit:G1_town" }
+   ]
+  },
+  "G1_2": {
+   "from": "G1_town",
+   "entrance": "From town",
+   "stops": [
+    { "steps": ["abandoned-stash"], "label": "Campsite", "depth": 0.64, "node": "campsite" },
+    { "steps": ["kill-beira"], "label": "Beira", "depth": 0.66, "node": "boss" },
+    { "steps": ["enter-mud-burrow"], "label": "Mud Burrow", "kind": "exit", "depth": 0.77, "door": "G1_3", "node": "exit:G1_3" },
+    { "steps": ["enter-grelwood"], "label": "The Grelwood", "kind": "exit", "depth": 0.85, "way": true, "door": "G1_4", "node": "exit:G1_4" }
+   ]
+  },
+  "G1_4": {
+   "from": "G1_2",
+   "entrance": "From Clearfell",
+   "stops": [
+    { "steps": ["grelwood-waypoint"], "label": "Waypoint", "depth": 0.25, "way": true, "node": "soultree" },
+    { "steps": ["kill-areagne"], "label": "Areagne", "depth": 0.46, "way": true, "node": "witch_hut" },
+    { "steps": ["grelwood-grim-tangle-wp"], "label": "Grim Tangle", "kind": "exit", "depth": 0.48, "door": "G1_6", "node": "exit:G1_6" },
+    { "steps": ["runic-seals"], "label": "Runic Seals", "depth": 0.53, "node": "tree_root_1|tree_root_2|tree_root_3" },
+    { "steps": ["enter-red-vale"], "label": "The Red Vale", "kind": "exit", "depth": 0.84, "way": true, "door": "G1_5", "node": "exit:G1_5" }
+   ]
+  },
+  "G1_7": {
+   "from": "G1_6",
+   "entrance": "From the Grim Tangle",
+   "stops": [
+    { "steps": ["talk-lachlann", "memorial-gate", "kill-lachlann", "enter-hunting-grounds"], "label": { "talk-lachlann": "Lachlann", "memorial-gate": "Memorial Gate", "kill-lachlann": "Lachlann", "enter-hunting-grounds": "Hunting Grounds" }, "depth": 0, "way": true, "door": "G1_11", "node": "arena_gate" },
+    { "steps": ["enter-tomb"], "label": "Tomb", "kind": "exit", "depth": 0.48, "door": "G1_9", "side": "other", "node": "exit:G1_9", "src": ["codex"] },
+    { "steps": ["enter-mausoleum"], "label": "Mausoleum", "kind": "exit", "depth": 0.49, "door": "G1_8", "node": "exit:G1_8" },
+    { "steps": ["ancient-ruins"], "label": "Sarcophagus", "depth": 0.9, "way": true, "src": ["maxroll-secrets"] }
+   ]
+  },
+  "G1_11": {
+   "from": "G1_7",
+   "entrance": "From the Cemetery",
+   "stops": [
+    { "steps": ["small-ritual"], "label": "Ritual", "depth": 0.42, "way": true, "node": "ritual|ritual_ledge_cc|ritual_ledge_cv|ritual_ledge_st|ritual_wall_cc" },
+    { "steps": ["kill-crowbell"], "label": "Crowbell", "depth": 0.6, "node": "crowbell_v1|crowbell_v3" },
+    { "steps": ["hunting-grounds-to-freythorn"], "label": "Freythorn", "kind": "exit", "depth": 0.78, "way": true, "door": "G1_12", "node": "exit:G1_12" },
+    { "steps": ["enter-ogham-farmlands"], "label": "Ogham Farmlands", "kind": "exit", "depth": 0.83, "door": "G1_13_1", "node": "exit:G1_13_1" }
+   ]
+  }
+ }
+}

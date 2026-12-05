@@ -191,6 +191,8 @@ body[data-in-zone="false"] .zone-guide { display: none; }
 /* Labels at least 11 px on screen: 3.8 of the drawing's 100 units across 292 px. In the panel's
    own font (inherited): system-ui is another, wider font in the app's webview on Linux. */
 .guide-svg .g-label { font-family: inherit; font-size: 3.8px; font-weight: 500; letter-spacing: 0.02px; paint-order: stroke; stroke: rgb(13 12 18 / .9); stroke-width: 1.1px; stroke-linejoin: round; }
+/* The way (guide-way.ts): the place to go now a little heavier than the others. */
+.guide-svg .g-now { font-weight: 600; }
 .guide-svg .g-clue { font-family: inherit; font-size: 3.8px; font-style: italic; paint-order: stroke; stroke: rgb(13 12 18 / .85); stroke-width: 1px; stroke-linejoin: round; }
 /* The zone's own lines (in town: the errands), above the schematic. */
 .guide-general { margin: 0 0 6px; padding-left: 16px; }
