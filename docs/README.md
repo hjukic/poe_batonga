@@ -13,6 +13,7 @@ For the latest checkpoint and the next live test, read [session handoff](SESSION
 - [Levelling benchmark](levelling-benchmark.md): what the fastest players' guides give a player, by kind of advice.
 - [Council review, 2026-11-13](review-2026-11-13-levelling-council.md): the overlay against that benchmark; findings and the owner's decisions.
 - [Council review, 2026-12-04](review-2026-12-04-panel-design-council.md): the panel's design and usability; findings, what was declined, what is unknown until played.
+- [Council, 2026-12-05](review-2026-12-05-layout-council.md): the layout drawing; the owner chose "the way", what the chair decided, what is unknown until played.
 - [Data sources](data-sources.md): route, zone, layout-graph, icon, font and dialogue data,
   and how to refresh them after a patch.
 - [Overlay test](overlay-test.md): how to run the overlay and check it over the game.

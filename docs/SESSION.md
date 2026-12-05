@@ -1,5 +1,22 @@
 # Where we stopped — 2026-11-13
 
+> **v0.1.133 (2026-12-05): the layout drawing is "the way"** (owner: "i do not like how they are
+> currently made they are not clear what has to be done, the style is also strange they are glass
+> cylinders"; after a council of three prototypes: "i want c, decide yourself on the optimal for
+> rest"; `docs/review-2026-12-05-layout-council.md`). One line from the named entrance at the
+> bottom ("From Clearfell"); each place at its usual depth, measured on the game's layout graphs;
+> a place on your way on the line, a detour on a branch; exits square, places round. The rows to
+> do now are amber with the way to them; later places grey rings; done places a dot. A white
+> triangle where you stand, only where the app knows it: at the entrance, at the door of the
+> Mausoleum, the Tomb or the Mud Burrow after a return, or at a place the game just saw you at
+> (a log line, or a quest-tracker change read without a break); after a click, a "done?" kill or
+> a late reading it is gone until the next sighting. Ten Act 1 zones have a way; five have none
+> (one place, or no one place: the Mud Burrow, the Red Vale, the Tomb, Freythorn, Ogham Manor).
+> The glass schematic is removed. Always 143 px high for the whole stay: the panel no longer
+> jumps. **Test:** a run through Act 1: does a glance find the next place; is the triangle ever
+> somewhere you are not; in the Cemetery, can Lachlann's arena be entered from its far side
+> before the Memorial Gate opens (the way draws it at the gate). Acts 2–4 have no drawing yet.
+
 > **v0.1.132 (2026-12-05): one level in the header** (owner: "instead of area and you, can we
 > only have 1 thing: zone lvl and then color will changes coresponding to our lvl"). The chip
 > shows the zone's level ("lvl 4"): amber = level more, green = right, blue = over-levelled,
