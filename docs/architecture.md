@@ -124,10 +124,10 @@ Its states and their page checks: `scripts/panel-states.mjs`, run by `scripts/re
   grey rings; done rows a small dot without a name. Names of bosses and characters in the rows'
   colours. No clue words (the lines under the rows carry them), no glow.
   Where you stand, a white triangle, only where the app knows it: at the place of the row the
-  game last saw the player at in this stay (`lastSeen`: a log line or a watched change on the
-  quest tracker, by time); before that, at the door of an area without a waypoint the player
-  came back from (the Mausoleum, the Tomb, the Mud Burrow), or at the entrance when `cameFrom`
-  is the area the entrance comes from. Once a row of the zone changes by anything that does not
+  game last saw the player at in this stay (`lastSeen`: a log line, or a change on the quest
+  tracker read without a break, by time); before that, at the door of an area without a
+  waypoint the player came back from (the Mausoleum, the Tomb, the Mud Burrow), or at the
+  entrance when `cameFrom` is the area the entrance comes from. Once a row of the zone changes by anything that does not
   show where the player is (a click, a "likely" kill, the map's grey icon, a catch-up reading of
   the quest tracker, implied ticks alone: `changedUnseen`), no triangle and no amber way until
   the next observation: the entrance or door counts only while nothing has changed since the
@@ -218,11 +218,14 @@ screen ──> minimap / bigmap ──> recorder ──> navigator ──> layou
 - `TrackerView.lastSeen`: the row the game last saw the player at in this stay: the last one
   ticked, since the zone was entered, by an observation at that moment, a log line or a watched
   change on the quest tracker (`Inner::look`, after each log line and each reading). A change
-  on the tracker is watched when the quest was confirmed at another state at most five turns of
-  the reading loop before (about 5 s; leaving the list: at its last state); the first
-  confirmation since a reset (an app start, a character switch) or one after a gap (the tracker
-  covered, the game not in front, reads failing) is a catch-up: it ticks the rows, but is no
-  observation (`quest_screen::Confirmed::watched`). Not an implied tick (a later row was seen),
+  on the tracker is watched only when it was read without a break: the quest's earlier state
+  confirmed on the turn of the reading loop just before the new state was first read, and the
+  new state read on each turn since (leaving the list: its last state confirmed just before the
+  three reads that show it gone). Anything else is a catch-up: the first confirmation since a
+  reset (an app start, a character switch), or a change across a turn without a read (the
+  tracker covered, the game not in front, a read failing) or a read without the quest or with
+  it misread. A catch-up ticks the rows, but is no observation (`quest_screen::Confirmed::watched`,
+  `CONFIRM_READS`); a misread on the turn of a change costs only the triangle. Not an implied tick (a later row was seen),
   a "likely" one (a boss quiet for 30 s), the map's grey icon, a click, or a tick made by the
   entry itself. By time, not route order: ticks are
   applied as they happen, and the last one noted wins (one line ticking two rows: the later in
