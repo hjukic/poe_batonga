@@ -82,7 +82,8 @@ test('the rows to do now are amber, with the way to them; later rows grey', () =
 test('the player stands at the entrance, at the door they came back through, or where the game last ticked', () => {
   assert.equal(youAt(ways.G1_7, state('G1_7')), 'entrance');
   assert.equal(youAt(ways.G1_7, state('G1_7', { cameFrom: 'G1_8' })).door, 'G1_8', 'back from the Mausoleum');
-  assert.equal(youAt(ways.G1_7, state('G1_7', { cameFrom: 'G1_9', here: ['kill-lachlann'] })).door, 'G1_11', 'Lachlann killed: at his gate');
+  assert.equal(youAt(ways.G1_7, state('G1_7', { cameFrom: 'G1_9', here: ['kill-lachlann'] })).steps[0], 'talk-lachlann', 'Lachlann killed: at his gate');
+  assert.equal(youAt(ways.G1_4, state('G1_4', { cameFrom: 'G1_6' })), null, 'back from an area with a waypoint: unknown');
   assert.equal(youAt(ways.G1_11, state('G1_11', { cameFrom: 'G1_town' })), null, 'a waypoint or portal in: unknown');
   assert.ok(!/stroke="#ffd27a"/.test(waySvg(ways.G1_11, state('G1_11', { now: ['enter-ogham-farmlands'], cameFrom: 'G1_town' }))), 'unknown: no way drawn');
 });

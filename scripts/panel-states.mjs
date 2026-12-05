@@ -284,10 +284,10 @@ export function panelStates(views) {
       check: `${fail}
         const summaries = [...document.querySelectorAll('#route .summary')].map((s) => s.textContent);
         if (summaries[0] !== '3 done' || !/^\\+\\d+ more$/.test(summaries[1] ?? '')) fail('fold lines: ' + summaries.join(' | '));` },
-    { name: 'n08-grelwood-back', note: 'The Grelwood back from the Grim Tangle, found first (the replay\'s view after "Grim Tangle WP" was logged; by hand: Areagne still open). Its tick was made in the Grim Tangle: nothing passed. Check: the waypoint and Areagne amber with the lines they have at entry; the way drawn from the Grim Tangle\'s door, where the player stands',
+    { name: 'n08-grelwood-back', note: 'The Grelwood back from the Grim Tangle, found first (the replay\'s view after "Grim Tangle WP" was logged; by hand: Areagne still open). Its tick was made in the Grim Tangle: nothing passed. Check: the waypoint and Areagne amber with the lines they have at entry; no way drawn: back by the waypoint or on foot, where the player stands is not known',
       view: view('06-G1_4', (v) => open(v, 'kill-areagne')), status: 'locked', settings: defaults, backdrop: 'dark',
       check: `${fail}
-        if (document.querySelector('#guide-drawing svg')?.dataset.you !== 'G1_6') fail('the way is not drawn from the door to the Grim Tangle');
+        if (document.querySelector('#guide-drawing svg')?.dataset.you) fail('a way drawn from a place the player may not be at');
         const expected = ${linesAt('04-G1_4', ['grelwood-waypoint', 'kill-areagne'])};
         previewTracker(${js(view('06-G1_4', (v) => open(v, 'kill-areagne')))});
         nowWithLines(['grelwood-waypoint', 'kill-areagne'], expected);` },
