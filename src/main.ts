@@ -7,7 +7,7 @@ import { invoke, isTauri } from '@tauri-apps/api/core';
 import { emit, listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import './style.css';
-import { headerLevels, headingStep, logProblem, nowSteps, panelMode, passedSteps, takesClickLocked } from './checklist';
+import { headerLevel, headingStep, logProblem, nowSteps, panelMode, passedSteps, takesClickLocked } from './checklist';
 import { recognizeScreen, learnKnownCharacters, matchKey, type OcrFrame, type KnownCharacter } from './character-screen.mjs';
 
 interface Status {
@@ -138,9 +138,9 @@ document.querySelector<HTMLElement>('#app')!.innerHTML = `
   <section class="panel" aria-label="Campaign guide">
     <header id="drag">
       <span class="zone">${APP_NAME}</span>
-      <!-- The area's level, then the character's in a chip coloured by its state (levelState);
+      <!-- The zone's level in a chip coloured by the character's level against it (levelState);
            hovered, one line under the header says why (#level-note, over the panel). -->
-      <span class="levels" id="levels" hidden><span class="lv-area"></span><span class="lv-you"></span></span>
+      <span class="zone-level" id="zone-level" hidden></span>
       <p class="level-note" id="level-note" role="tooltip" hidden></p>
       <!-- Locked: the lock alone. Unlocked: the gear appears left of it; the lock never moves. -->
       <div class="header-actions">
@@ -551,57 +551,51 @@ function renderTracker(view: TrackerView) {
 }
 
 /**
- * The header: the zone's name, its area level and the character's level ("area 4 [you 6]"),
- * named so neither is taken for the other. A long name gives way (two smaller lines), the
- * levels never. The character's level is a chip coloured by its state (`levelState`: under,
- * good, over), its reason in the note on hover.
+ * The header: the zone's name and its level ("lvl 4") in a chip coloured by the character's
+ * level against it (`levelState`: under, good, over), the reason in the note on hover. A long
+ * name gives way (two smaller lines), the level never.
  */
 function renderHeader(view: TrackerView, targets: number[]) {
   const zone = $('.zone');
   const named = view.inZone && view.zone !== null;
   zone.textContent = named ? view.zone!.name : APP_NAME;
   zone.title = named ? view.zone!.name : APP_NAME;
-  const levels = $('#levels');
-  levels.hidden = !view.inZone;
+  const chip = $('#zone-level');
+  chip.hidden = !view.inZone;
   if (view.inZone) {
     // The level the game logged ("Generating level N") is what it made; the route's number is
     // the fallback. A zone without a checklist (Acts 5-6 on league day) has the log's alone.
     const zoneLevel = view.areaLevel ?? view.zone?.level ?? null;
-    // A town (G1_town …) has no monsters: its level next to the character's reads as a gap.
+    // A town (G1_town …) has no monsters: no level to be right for.
     const town = (view.zone?.id ?? view.currentArea ?? '').endsWith('_town');
-    const shown = headerLevels(zoneLevel, view.level ?? null, targets, town, !!view.character);
-    const area = $('.lv-area');
-    area.textContent = shown.area ?? '';
-    area.hidden = shown.area === null;
-    levels.hidden = shown.area === null && shown.you === null;
-    const you = $('.lv-you');
-    you.textContent = shown.you ?? '';
-    you.hidden = shown.you === null;
-    you.dataset.state = shown.state ?? 'none';
-    you.classList.toggle('unknown', shown.unknown);
+    const shown = headerLevel(zoneLevel, view.level ?? null, targets, town, !!view.character);
+    chip.textContent = shown.text ?? '';
+    chip.hidden = shown.text === null;
+    chip.dataset.state = shown.state ?? 'none';
+    chip.classList.toggle('unknown', shown.unknown);
     $('#level-note').textContent = shown.note ?? '';
   }
   showLevelNote();
   measureName();
 }
-/** The levels' note, while the pointer is over them (or `previewLevelNote` forces it): one line
+/** The level's note, while the pointer is over it (or `previewLevelNote` forces it): one line
  *  laid over the panel under the header, so nothing moves. */
-let levelsHovered = false;
+let levelHovered = false;
 let levelNoteForced = false;
 function showLevelNote() {
   const note = $('#level-note');
-  note.hidden = !(levelsHovered || levelNoteForced) || $('#levels').hidden || !note.textContent;
+  note.hidden = !(levelHovered || levelNoteForced) || $('#zone-level').hidden || !note.textContent;
 }
-/** Locked, the levels take the mouse for the hover (`inputAreas`) only when the note says
- *  something to act on: under, over, or the level unknown. "Right level for this area" waits for
- *  an unlocked hover, so the chip does not swallow game clicks for nothing. */
-function levelsTakeHoverLocked() {
-  const you = $('.lv-you');
-  if ($('#levels').hidden || !$('#level-note').textContent) return false;
-  return you.dataset.state === 'under' || you.dataset.state === 'over' || you.classList.contains('unknown');
+/** Locked, the level takes the mouse for the hover (`inputAreas`) only when the note says
+ *  something to act on: under, over, or the character's level unknown. "Right level for this
+ *  area" waits for an unlocked hover, so the chip does not swallow game clicks for nothing. */
+function levelTakesHoverLocked() {
+  const chip = $('#zone-level');
+  if (chip.hidden || !$('#level-note').textContent) return false;
+  return chip.dataset.state === 'under' || chip.dataset.state === 'over' || chip.classList.contains('unknown');
 }
-$('#levels').addEventListener('mouseenter', () => { levelsHovered = true; showLevelNote(); });
-$('#levels').addEventListener('mouseleave', () => { levelsHovered = false; showLevelNote(); });
+$('#zone-level').addEventListener('mouseenter', () => { levelHovered = true; showLevelNote(); });
+$('#zone-level').addEventListener('mouseleave', () => { levelHovered = false; showLevelNote(); });
 /** Measured on one line: a name that does not fit wraps onto two. Again whenever the header's
  *  buttons change (locked: the lock alone; unlocked: the gear too). */
 function measureName() {
@@ -956,8 +950,8 @@ type Area = { x: number; y: number; width: number; height: number; shield?: bool
 const area = (box: DOMRect, shield = false): Area => ({ x: box.left, y: box.top, width: box.width, height: box.height, ...(shield ? { shield } : {}) });
 /**
  * The areas that take the mouse; elsewhere clicks pass to the game (`set_input_rects`).
- * Locked: the lock, the levels while their note says something to act on (under, over, the
- * level unknown: `levelsTakeHoverLocked`; for the hover, a click on them does nothing; "Right
+ * Locked: the lock, the level while its note says something to act on (under, over, the
+ * character's level unknown: `levelTakesHoverLocked`; for the hover, a click on it does nothing; "Right
  * level for this area" shows on an unlocked hover), and the first line of each row a click may change (`takesClickLocked`: open,
  * "probably done", ticked by hand); never a guide line or a row the app ticked. Unlocked:
  * the top bar, the open Settings and every row's first line. A disabled line is none, but the
@@ -967,7 +961,7 @@ const area = (box: DOMRect, shield = false): Area => ({ x: box.left, y: box.top,
 function inputAreas(interactive: boolean): Area[] {
   const lines = Array.from(document.querySelectorAll<HTMLButtonElement>('#route .step button.line'))
     .filter((line) => !line.disabled && (interactive || line.dataset.lockedClick === 'true'));
-  const locked = [lockButton, ...(levelsTakeHoverLocked() ? [$('#levels')] : [])];
+  const locked = [lockButton, ...(levelTakesHoverLocked() ? [$('#zone-level')] : [])];
   const elements = [...(interactive ? [header, ...(settings.hidden ? [] : [settings])] : locked), ...lines];
   return [...elements.map((element) => area(element.getBoundingClientRect())), ...Array.from(clickShields, (box) => area(box, true))];
 }
@@ -1189,7 +1183,7 @@ async function start() {
       // How a row click is answered, as the app's `toggle_step` can: after `delay` ms, failing
       // with `fail` when set. `previewToggle({})`: at once, ticked.
       previewToggle: (answer: { delay?: number; fail?: string | null }) => { previewToggleAnswer = answer; },
-      // Shows the levels' note as on hover, for a design check.
+      // Shows the level's note as on hover, for a design check.
       previewLevelNote: (on = true) => { levelNoteForced = on; showLevelNote(); },
       // Outlines the areas that take the mouse in the state on show (`inputAreas`).
       previewInputAreas: (on = true) => {

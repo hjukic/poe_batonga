@@ -141,27 +141,29 @@ Its states and their page checks: `scripts/panel-states.mjs`, run by `scripts/re
 - **A visit the route does not plan** (`visit` one past the last): one muted line "Nothing to
   do here." and the zone's own lines, if any.
 - **A zone without a checklist** (`zone` null, Acts 5-6 on league day): the app's name with
-  the log's area level and the character's ("area 52 [you 50]", `areaLevel`, their state as in
-  any zone), and "No checklist for this zone yet."
+  the log's area level ("lvl 52", `areaLevel`, coloured as in any zone), and "No checklist
+  for this zone yet."
 - **Settings**, by use: Optional content, Zone guide, Layout guide; Opacity, Show / hide;
   Hide when game is off screen (only where `Status.watchesGame`), Hide during boss fights; the
   character (the field, "Use character", the previous-progress option, "Always show character
   name"); Reset progress, Update and restart, Quit. No tooltip explains how the app works.
-- **The levels** (`levelState`, `headerLevels`): the area's level, muted (the level the game
-  logged, `areaLevel`; the route's number only without it), then the character's
-  in a chip coloured by its state, next to the lock: amber `under` (below a level target of
+- **The level** (`levelState`, `headerLevel`): one chip next to the lock, the zone's level
+  ("lvl 4": the level the game logged, `areaLevel`; the route's number only without it),
+  coloured by the character's level against it (owner, 2026-12-05: "instead of area and you,
+  can we only have 1 thing: zone lvl and then color will changes coresponding to our lvl");
+  the character's own level is not shown. Amber `under` (below a level target of
   the zone's lines, `levelTargets`, read from the zone's guide whether or not "Zone guide"
   shows its lines, or below the area's level by more than the game's full-XP band,
   `3 + floor(level / 16)` levels, `xpBand`), green `good` (within the band), blue `over`
   (above it by more than the band). A level target the character has reached wins over the
   band: the guide asked for that level here, so the band makes it `good` or `over`, never
-  `under` (the Temple of Chaos, area 38, "Level 32 first.": green at 32). No state: the level unknown ("you ?", muted), or no area
-  level and no unmet target (a town shows no area level). Hovered, one line drawn by the page
+  `under` (the Temple of Chaos, area 38, "Level 32 first.": green at 32). No state (the chip muted): no character, or their level unknown. A town
+  and a zone whose level is unknown show no chip. Hovered, one line drawn by the page
   says why, with the numbers ("Reach level 7 first", "4 levels under this area: less XP,
   harder monsters", "Right level for this area", "Level target met" (green by a reached target
   though under the band), "5 levels over this area: less XP here",
-  "Level shows after your first level-up"); it lies over the panel under the header, inside
-  the panel's box, so nothing moves. Locked, the levels are an input area, for the hover, only
+  "Your level shows after your first level-up"); it lies over the panel under the header, inside
+  the panel's box, so nothing moves. Locked, the chip is an input area, for the hover, only
   while the note says something to act on: `under`, `over` or the level unknown (a click on
   them does nothing). "Right level for this area" shows on an unlocked hover; locked, the chip
   then lets clicks through to the game.

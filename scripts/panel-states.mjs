@@ -46,15 +46,15 @@ const fail = `const fail = (message) => { throw new Error('page check: ' + messa
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const hits = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
   const areas = () => [...document.querySelectorAll('#input-areas > div')].map((d) => d.getBoundingClientRect());
-  /** Fails unless the character's level shows this state and its note matches. */
+  /** Fails unless the zone's level shows this state and its note matches. */
   const levelIs = (state, note) => {
-    const you = document.querySelector('.lv-you');
-    if (you.dataset.state !== state) fail('the level is ' + you.dataset.state + ', not ' + state);
+    const chip = document.querySelector('#zone-level');
+    if (chip.dataset.state !== state) fail('the level is ' + chip.dataset.state + ', not ' + state);
     const text = document.querySelector('#level-note').textContent;
     if (note === null ? text !== '' : !note.test(text)) fail('the note says "' + text + '"');
   };
-  /** Locked, the levels take the mouse (an input area covers them). */
-  const levelsTakeMouse = () => { previewInputAreas(true); const box = document.querySelector('#levels').getBoundingClientRect(); return areas().some((a) => hits(a, box)); };
+  /** Locked, the level takes the mouse (an input area covers it). */
+  const levelTakesMouse = () => { previewInputAreas(true); const box = document.querySelector('#zone-level').getBoundingClientRect(); return areas().some((a) => hits(a, box)); };
   /** A shield (a clicked line held as an input area) covers the box. */
   const shielded = (box) => [...document.querySelectorAll('#input-areas [data-shield]')].some((d) => {
     const r = d.getBoundingClientRect();
@@ -112,7 +112,7 @@ export function panelStates(views) {
             recognizedCharacter: null, characters: ['Hero'], legacyAvailable: false, identityNote: '', visit: 0, log: { connected: true, path: null, message: '' }, steps: [] });
           if (document.querySelector('.zone').classList.contains('wrap')) wrapped.push(zone.name);
         }
-        if (wrapped.length) fail('locked, these names wrap with "area 52 [you 50]": ' + wrapped.join(', '));
+        if (wrapped.length) fail('locked, these names wrap with "lvl 52": ' + wrapped.join(', '));
         previewStatus(${js(status(true))});
         if (!shown('#settings-toggle')) fail('unlocked, no gear');
         const after = document.querySelector('#lock').getBoundingClientRect();
@@ -145,14 +145,11 @@ export function panelStates(views) {
         }` },
     { name: '05-long-name', note: 'Cemetery of the Eternals: a long zone name, seven rows',
       view: view('12-G1_7'), status: 'locked', settings: defaults, backdrop: 'dark' },
-    { name: '06-town', note: 'Clearfell Encampment, fourth visit (after Freythorn). Check: a town has no area level: the level has no state and no note, and locked it is no input area',
+    { name: '06-town', note: 'Clearfell Encampment, fourth visit (after Freythorn). Check: a town shows no level',
       view: view('19-G1_town'), status: 'locked', settings: defaults, backdrop: 'dark',
       check: `${fail}
         levelIs('none', null);
-        if (document.querySelector('.lv-area').textContent) fail('an area level in a town');
-        previewInputAreas(true);
-        const box = document.querySelector('#levels').getBoundingClientRect();
-        if (areas().some((a) => hits(a, box))) fail('locked, the levels take the mouse with nothing to say');` },
+        if (shown('#zone-level')) fail('a level in a town');` },
     { name: '07-level-target', note: 'Ogham Manor at level 12 (by hand: the level; the replay has 14), under the level target of its level line. Check: the level under by the target, the same with "Zone guide" off',
       view: view('26-G1_15', (v) => { v.level = 12; return v; }), status: 'locked', settings: defaults, backdrop: 'dark',
       check: `${fail}
@@ -178,7 +175,7 @@ export function panelStates(views) {
       status: 'locked', settings: defaults, backdrop: 'dark',
       check: `${fail}
         if (document.querySelector('#route .route-status')?.textContent !== 'No checklist for this zone yet.') fail('no "No checklist for this zone yet."');
-        if (document.querySelector('#levels').textContent !== 'area 52you 50' || !shown('#levels')) fail('levels: ' + document.querySelector('#levels').textContent);
+        if (document.querySelector('#zone-level').textContent !== 'lvl 52' || !shown('#zone-level')) fail('level: ' + document.querySelector('#zone-level').textContent);
         levelIs('good', /^Right level for this area$/);` },
     { name: '12-no-character', note: 'In a zone before the character is known (the replay\'s view with no character). Check: one line, no rows',
       view: view('04-G1_4', (v) => { v.character = null; v.level = null; v.identityNote = idle.identityNote; return v; }),
@@ -268,13 +265,13 @@ export function panelStates(views) {
       status: 'locked', settings: defaults, backdrop: 'dark',
       check: `${fail}
         if (document.querySelector('#route .route-status')?.textContent !== 'Nothing to do here.') fail('no "Nothing to do here."');` },
-    { name: 'n06-level-unknown', note: 'The Riverbank at the start: a known character whose level is not seen yet (by hand: level null). Check: "you ?", no state, the note says when it shows; locked, the levels are an input area',
+    { name: 'n06-level-unknown', note: 'The Riverbank at the start: a known character whose level is not seen yet (by hand: level null). Check: the level of the zone without a state, the note says when theirs shows; locked, the level is an input area',
       view: view('01-G1_1', (v) => { v.level = null; return v; }), status: 'locked', settings: defaults, backdrop: 'dark',
       check: `${fail}
-        levelIs('none', /^Level shows after your first level-up$/);
-        if (!levelsTakeMouse()) fail('locked, the levels take no mouse: no hover for "you ?"');
-        const you = document.querySelector('.lv-you');
-        if (you.textContent !== 'you ?' || !you.classList.contains('unknown')) fail('not a muted "you ?"');` },
+        levelIs('none', /^Your level shows after your first level-up$/);
+        if (!levelTakesMouse()) fail('locked, the level takes no mouse: no hover for an unknown level');
+        const chip = document.querySelector('#zone-level');
+        if (!/^lvl \\d+$/.test(chip.textContent) || !chip.classList.contains('unknown')) fail('not the level of the zone, unknown: "' + chip.textContent + '"');` },
     { name: 'n07-fold', note: 'The fold reached: more than 9 rows in one visit (by hand: every required row of the Clearfell Encampment in one visit, the first three done). Check: "3 done" and "+N more"',
       view: view('02-G1_town', (v) => {
         v.steps = route('encampment.json').steps.filter((s) => s.kind === 'objective' && !s.optional).map((s, i) => ({
@@ -363,25 +360,25 @@ export function panelStates(views) {
         await until(at, 700);
         if (document.querySelector('#input-areas [data-shield]')) fail('a quick answer: not released after the guard');
         previewToggle({});` },
-    { name: 'n15-level-good', note: 'The Grelwood at level 3 (area 4, the replay\'s view): the right level. Check: good, and locked the levels are no input area; the level the game logged wins over the route\'s',
+    { name: 'n15-level-good', note: 'The Grelwood at level 3 (area 4, the replay\'s view): the right level. Check: good, and locked the level is no input area; the level the game logged wins over the route\'s',
       view: view('04-G1_4'), status: 'locked', settings: defaults, backdrop: 'bright',
       check: `${fail}
         levelIs('good', /^Right level for this area$/);
-        if (levelsTakeMouse()) fail('locked, the levels take the mouse for "Right level for this area"');
+        if (levelTakesMouse()) fail('locked, the level takes the mouse for "Right level for this area"');
         previewTracker(${js(view('04-G1_4', (v) => { v.areaLevel = 9; return v; }))});
-        if (document.querySelector('.lv-area').textContent !== 'area 9') fail('the area level is "' + document.querySelector('.lv-area').textContent + '", not the logged 9 (the route says 4)');
+        if (document.querySelector('#zone-level').textContent !== 'lvl 9') fail('the level is "' + document.querySelector('#zone-level').textContent + '", not the logged 9 (the route says 4)');
         levelIs('under', /^6 levels under this area/);` },
-    { name: 'n16-level-under-band', note: 'The Red Vale (area 5) at level 1 (by hand: the level; no level line there): under the area by more than the full-XP band. Check: under, with the gap; locked, the levels are an input area',
+    { name: 'n16-level-under-band', note: 'The Red Vale (area 5) at level 1 (by hand: the level; no level line there): under the area by more than the full-XP band. Check: under, with the gap; locked, the level is an input area',
       view: view('07-G1_5', (v) => { v.level = 1; return v; }), status: 'locked', settings: defaults, backdrop: 'bright',
       check: `${fail}
         levelIs('under', /^4 levels under this area: less XP, harder monsters$/);
-        if (!levelsTakeMouse()) fail('locked, the levels take no mouse: no hover for "under"');` },
-    { name: 'n17-level-over', note: 'Clearfell (area 2) at level 7 (by hand: the level): over the area by more than the band. Check: over, with the gap; locked, the levels are an input area',
+        if (!levelTakesMouse()) fail('locked, the level takes no mouse: no hover for "under"');` },
+    { name: 'n17-level-over', note: 'Clearfell (area 2) at level 7 (by hand: the level): over the area by more than the band. Check: over, with the gap; locked, the level is an input area',
       view: view('03-G1_2', (v) => { v.level = 7; return v; }), status: 'locked', settings: defaults, backdrop: 'dark',
       check: `${fail}
         levelIs('over', /^5 levels over this area: less XP here$/);
-        if (!levelsTakeMouse()) fail('locked, the levels take no mouse: no hover for "over"');` },
-    { name: 'n18-level-note', note: 'The Red Vale at level 1 as n16, the levels hovered: the note on show (previewLevelNote). Check: one line over the panel, inside its box, the panel\'s height unchanged; a hover shows and hides it; locked, the levels are an input area',
+        if (!levelTakesMouse()) fail('locked, the level takes no mouse: no hover for "over"');` },
+    { name: 'n18-level-note', note: 'The Red Vale at level 1 as n16, the level hovered: the note on show (previewLevelNote). Check: one line over the panel, inside its box, the panel\'s height unchanged; a hover shows and hides it; locked, the level is an input area',
       view: view('07-G1_5', (v) => { v.level = 1; return v; }), status: 'locked', settings: defaults, backdrop: 'dark',
       after: `${fail}
         const panel = document.querySelector('.panel');
@@ -397,13 +394,13 @@ export function panelStates(views) {
         if (box.top < document.querySelector('#drag').getBoundingClientRect().bottom) fail('the note is not under the header');
         if (note.scrollWidth > note.clientWidth || box.height > parseFloat(getComputedStyle(note).lineHeight) + 8) fail('the note is not one line');
         previewInputAreas(true);
-        const levels = document.querySelector('#levels').getBoundingClientRect();
-        if (!areas().some((a) => hits(a, levels))) fail('locked, the levels are no input area: no hover');
+        const levels = document.querySelector('#zone-level').getBoundingClientRect();
+        if (!areas().some((a) => hits(a, levels))) fail('locked, the level is no input area: no hover');
         previewLevelNote(false);
         if (shown('#level-note')) fail('the note stays without a hover');
-        document.querySelector('#levels').dispatchEvent(new MouseEvent('mouseenter'));
+        document.querySelector('#zone-level').dispatchEvent(new MouseEvent('mouseenter'));
         if (!shown('#level-note')) fail('a hover does not show the note');
-        document.querySelector('#levels').dispatchEvent(new MouseEvent('mouseleave'));
+        document.querySelector('#zone-level').dispatchEvent(new MouseEvent('mouseleave'));
         if (shown('#level-note')) fail('the note stays after the hover');` },
     { name: 'n13-restart-failed', note: 'The Grelwood, a failed restart (the restart-status event). Check: the line stays with a view of the same zone and goes at the next zone entry',
       view: view('04-G1_4'), status: 'locked', settings: defaults, backdrop: 'dark',

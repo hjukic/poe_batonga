@@ -1,5 +1,10 @@
 # Where we stopped — 2026-11-13
 
+> **v0.1.132 (2026-12-05): one level in the header** (owner: "instead of area and you, can we
+> only have 1 thing: zone lvl and then color will changes coresponding to our lvl"). The chip
+> shows the zone's level ("lvl 4"): amber = level more, green = right, blue = over-levelled,
+> grey = your level not known yet; the reason on hover as before. A town shows no chip.
+
 > **v0.1.131 (2026-12-05): eleven more rows tick from the quest tracker** (owner: "can you add
 > those tracker for all missing quests?"): 128 rows now. Shambrin's quest and Lailuma's letter,
 > both trials, the clan relics (once both are held), the Heart of Keth, the caravan at the

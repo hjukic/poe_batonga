@@ -28,24 +28,21 @@ body[data-interactive="true"] .panel header { cursor: move; transition: backgrou
 /* Unlocked, the top bar is the drag handle: darken it on hover (not when over its buttons). */
 body[data-interactive="true"] .panel header:hover:not(:has(button:hover)) { background: rgb(0 0 0 / .35); }
 .zone { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* A name too long for one line next to the levels takes two smaller ones, in the same height. */
+/* A name too long for one line next to the level takes two smaller ones, in the same height. */
 .zone.wrap { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; font-size: 12.5px; line-height: 14px; }
-/* "area 4 [you 6]": the zone's level, muted, and the character's in a chip coloured by its
-   state (levelState), after the name, next to the lock; they never shrink. The chip is tinted
-   with the state's colour over a dark base, so the state reads over the sand too; no state
-   (a town, the level unknown): the dark base alone. */
-.levels { flex-shrink: 0; display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 400; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.levels[hidden], .lv-area[hidden], .lv-you[hidden] { display: none; }
-.lv-you { --state: 239 235 255; padding: 0 5px; border-radius: 9px; line-height: 18px; color: rgb(var(--state)); background: linear-gradient(rgb(var(--state) / .2), rgb(var(--state) / .2)), rgb(13 12 18 / .6); box-shadow: inset 0 0 0 1px rgb(var(--state) / .6); }
-/* Under (a level target on show, or under the area by more than the full-XP band): amber, as the
-   level line and the bright arrow. Right for the area: green. Over it: blue. */
-.lv-you[data-state="under"] { --state: 255 210 122; }
-.lv-you[data-state="good"] { --state: 128 226 146; }
-.lv-you[data-state="over"] { --state: 130 190 255; }
-.lv-you[data-state="none"] { background: rgb(13 12 18 / .6); box-shadow: inset 0 0 0 1px rgb(var(--state) / .18); }
-/* A known character whose level is not seen yet: "you ?", muted. */
-.lv-you.unknown { color: var(--muted); }
-/* The levels' note on hover: one line over the panel, under the header, right under the levels. */
+/* "lvl 4": the zone's level in a chip coloured by the character's level against it
+   (levelState), after the name, next to the lock; it never shrinks. The chip is tinted with
+   the state's colour over a dark base, so the state reads over the sand too; no state (no
+   character, or their level unknown): the dark base alone. */
+.zone-level { --state: 239 235 255; flex-shrink: 0; padding: 0 6px; border-radius: 9px; font-size: 12px; font-weight: 400; line-height: 18px; white-space: nowrap; font-variant-numeric: tabular-nums; color: rgb(var(--state)); background: linear-gradient(rgb(var(--state) / .2), rgb(var(--state) / .2)), rgb(13 12 18 / .6); box-shadow: inset 0 0 0 1px rgb(var(--state) / .6); }
+.zone-level[hidden] { display: none; }
+/* Under (a level target on show, or under the zone by more than the full-XP band): amber, as the
+   level line and the bright arrow. Right for the zone: green. Over it: blue. */
+.zone-level[data-state="under"] { --state: 255 210 122; }
+.zone-level[data-state="good"] { --state: 128 226 146; }
+.zone-level[data-state="over"] { --state: 130 190 255; }
+.zone-level[data-state="none"] { color: var(--muted); background: rgb(13 12 18 / .6); box-shadow: inset 0 0 0 1px rgb(var(--state) / .18); }
+/* The level's note on hover: one line over the panel, under the header, right under the level. */
 .panel header { position: relative; }
 .level-note { position: absolute; top: calc(100% + 4px); right: 8px; z-index: 4; max-width: calc(100% - 16px); margin: 0; padding: 3px 9px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: 8px; background: rgb(13 12 18 / .92); box-shadow: inset 0 0 0 1px rgb(239 235 255 / .1); font-size: 12px; line-height: 17px; font-weight: 400; color: #eeedf3; pointer-events: none; }
 .level-note[hidden] { display: none; }
@@ -61,7 +58,7 @@ button.icon:hover { background: rgb(239 235 255 / .12); }
 .problem, .restart-status.problem { margin: 0; padding: 6px 14px 0; font-size: 12px; line-height: 16px; color: #ffb7a3; overflow-wrap: anywhere; }
 .problem.action-error { padding-bottom: 6px; }
 .problem[hidden], .restart-status[hidden] { display: none; }
-/* Locked: the header is the name, the levels and the lock; the gear appears left of the lock
+/* Locked: the header is the name, the level and the lock; the gear appears left of the lock
    when unlocked (the lock never moves). Update and restart, and Quit, are in Settings. */
 body:not([data-interactive="true"]) #lock { opacity: .7; }
 body:not([data-interactive="true"]) #settings-toggle { display: none; }

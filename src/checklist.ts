@@ -31,7 +31,7 @@ const levels = (n: number) => `${n} level${n === 1 ? '' : 's'}`;
  * line, shown on hover; null where there is nothing to say.
  */
 export function levelState(level: number | null, areaLevel: number | null, targets: number[] = []): { state: LevelState | null; note: string | null } {
-  if (level === null) return { state: null, note: 'Level shows after your first level-up' };
+  if (level === null) return { state: null, note: 'Your level shows after your first level-up' };
   const unmet = targets.filter((target) => level < target);
   if (unmet.length) return { state: 'under', note: `Reach level ${Math.max(...unmet)} first` };
   if (areaLevel === null) return { state: null, note: null };
@@ -44,19 +44,15 @@ export function levelState(level: number | null, areaLevel: number | null, targe
   return { state: 'good', note: 'Right level for this area' };
 }
 
-/** The header's levels: the zone's ("area 4"; none in a town, which has no monsters, or while
- *  unknown) and the character's ("you 6"; "you ?" for a known character whose level is not seen
- *  yet, `unknown`; none without a character) with its `levelState`. */
-export function headerLevels(zoneLevel: number | null, level: number | null, targets: number[] = [], town = false, known = true) {
+/** The header's level: the zone's ("lvl 4"), coloured by the character's level against it
+ *  (`levelState`). None in a town, which has no monsters, or while the zone's level is unknown.
+ *  Without a state: no character, or a known character whose level is not seen yet (`unknown`,
+ *  the note says so). */
+export function headerLevel(zoneLevel: number | null, level: number | null, targets: number[] = [], town = false, known = true) {
   const area = town ? null : zoneLevel;
+  if (area === null) return { text: null, unknown: false, state: null, note: null };
   const { state, note } = known ? levelState(level, area, targets) : { state: null, note: null };
-  return {
-    area: area === null ? null : `area ${area}`,
-    you: level !== null ? `you ${level}` : known ? 'you ?' : null,
-    unknown: level === null && known,
-    state,
-    note,
-  };
+  return { text: `lvl ${area}`, unknown: level === null && known, state, note };
 }
 
 interface HeadingCandidate {
