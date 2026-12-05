@@ -96,9 +96,10 @@ export function youAt(way: Way, state: WayState): Stop | 'entrance' | null {
   return came === way.from ? 'entrance' : null;
 }
 
-/** False when no row of the drawing is on show and still open: nothing in the zone to find. */
+/** Drawn where at least two places have rows on show in this visit, done or not (so it stays for
+ *  the whole stay): one place on a line would only say "at the far end", which the lines say. */
 export function wayDrawable(way: Way, state: WayState): boolean {
-  return way.stops.some((stop) => { const placed = placeOf(stop, state); return placed !== null && placed.status !== 'done'; });
+  return way.stops.filter((stop) => placeOf(stop, state) !== null).length >= 2;
 }
 
 export function waySvg(way: Way, state: WayState): string {

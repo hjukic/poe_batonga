@@ -1,8 +1,8 @@
-// The way through a zone (src/guide-way.ts, data/guides/act1-ways.json): every place names rows of
-// its zone, every depth and every "on the way" is what the game's layout graphs say
-// (scripts/zone-layout.mjs, the same code scripts/zone-layout-stats.mjs prints), the rows to do now
-// are amber, and the player stands where the game last put them.
-import { readFile } from 'node:fs/promises';
+// The way through a zone (src/guide-way.ts, data/guides/act1-ways.json): every Act 1 zone has a way
+// or a reason it has none; every depth and every "on the way" is what the game's layout graphs say
+// (scripts/zone-layout.mjs, the same code scripts/zone-layout-stats.mjs prints); every place names
+// rows of its zone; the rows to do now are amber; the player stands where the game last put them.
+import { readFile, readdir } from 'node:fs/promises';
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import ts from 'typescript';
@@ -13,15 +13,29 @@ const load = async (path) => {
   const { outputText } = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } });
   return import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
 };
-const { waySvg, wayDrawable, youAt } = await load('../src/guide-way.ts');
-const ways = JSON.parse(await readFile(new URL('../data/guides/act1-ways.json', import.meta.url), 'utf8')).zones;
+const { waySvg, wayDrawable, youAt, BOSS_COLOR } = await load('../src/guide-way.ts');
+const file = JSON.parse(await readFile(new URL('../data/guides/act1-ways.json', import.meta.url), 'utf8'));
+const ways = file.zones;
 const routes = {};
+for (const name of await readdir(new URL('../data/routes/', import.meta.url))) {
+  const route = JSON.parse(await readFile(new URL(`../data/routes/${name}`, import.meta.url), 'utf8'));
+  routes[route.zone.id] = route.steps;
+}
+const graph = async (zone) => JSON.parse(await readFile(new URL(`../data/layouts/ggg/${zone}.json`, import.meta.url), 'utf8'));
+
+test('every Act 1 zone has a way or a reason it has none, not both', () => {
+  for (const zone of Object.keys(ZONES)) {
+    assert.ok(Boolean(ways[zone]) !== Boolean(file.without[zone]), `${zone}: a way or a reason, not both`);
+    if (file.without[zone]) assert.ok(file.without[zone].length > 20, `${zone}: the reason`);
+  }
+  for (const zone of [...Object.keys(ways), ...Object.keys(file.without)]) assert.ok(ZONES[zone], `${zone}: not an Act 1 zone`);
+});
 
 test('every depth and every "on the way" is what the layout graphs say; by hand only with a source', async () => {
   for (const [zone, way] of Object.entries(ways)) {
     const { from, far } = ZONES[zone];
     assert.equal(way.from, from, `${zone}: comes in from the area the measurement does`);
-    const data = JSON.parse(await readFile(new URL(`../data/layouts/ggg/${zone}.json`, import.meta.url), 'utf8'));
+    const data = await graph(zone);
     for (const stop of way.stops) {
       const name = `${zone} ${stop.steps[0]}`;
       assert.ok(stop.depth >= 0 && stop.depth <= 1, `${name}: depth ${stop.depth}`);
@@ -36,14 +50,22 @@ test('every depth and every "on the way" is what the layout graphs say; by hand 
   }
 });
 
-test('every row a place stands for is a row of its zone\'s route file', async () => {
-  const { readdir } = await import('node:fs/promises');
-  for (const file of await readdir(new URL('../data/routes/', import.meta.url))) {
-    const route = JSON.parse(await readFile(new URL(`../data/routes/${file}`, import.meta.url), 'utf8'));
-    routes[route.zone.id] = new Set(route.steps.map((step) => step.id));
-  }
+test('every place names rows of its zone, each row at most one place; every row the route sends to a tag or exit has its place', () => {
   for (const [zone, way] of Object.entries(ways)) {
-    for (const step of way.stops.flatMap((stop) => stop.steps)) assert.ok(routes[zone]?.has(step), `${zone}: "${step}" is not in its route file`);
+    const ids = new Set(routes[zone].map((step) => step.id));
+    const placed = way.stops.flatMap((stop) => stop.steps);
+    for (const step of placed) assert.ok(ids.has(step), `${zone}: "${step}" is not in its route file`);
+    assert.equal(new Set(placed).size, placed.length, `${zone}: a row on two places`);
+    for (const stop of way.stops) {
+      for (const field of ['label', 'kind']) {
+        if (typeof stop[field] === 'object') for (const step of Object.keys(stop[field])) assert.ok(stop.steps.includes(step), `${zone}: ${field} for "${step}", not a row of its place`);
+      }
+      if (typeof stop.label === 'object') for (const step of stop.steps) assert.ok(stop.label[step], `${zone}: "${step}" has no label`);
+    }
+    for (const step of routes[zone]) {
+      const target = step.navigationTarget;
+      if (target?.tag || (target?.exit && target.exit !== way.from)) assert.ok(placed.includes(step.id), `${zone}: "${step.id}" goes to ${target.tag ?? target.exit}, not drawn`);
+    }
   }
 });
 
@@ -52,28 +74,30 @@ const state = (zone, { now = [], done = [], here = [], current, cameFrom } = {})
   const listed = new Set(current ?? steps);
   return {
     current: (id) => listed.has(id), lit: (id) => now.includes(id), done: (id) => done.includes(id), here: (id) => here.includes(id),
-    style: (id) => (/^kill-/.test(id) ? 'boss' : null), order: steps, cameFrom: cameFrom === undefined ? ways[zone].from : cameFrom,
+    style: (id) => (/^kill-/.test(id) ? 'boss' : /^(talk|lever)-/.test(id) ? 'npc' : null), order: steps, cameFrom: cameFrom === undefined ? ways[zone].from : cameFrom,
   };
 };
 
 test('the rows to do now are amber, with the way to them; later rows grey', () => {
   const svg = waySvg(ways.G1_2, state('G1_2', { now: ['abandoned-stash', 'kill-beira'], current: ['abandoned-stash', 'kill-beira', 'enter-grelwood'] }));
-  assert.match(svg, /fill="#ffd27a"[^>]*\/>/);
   assert.equal((svg.match(/<circle[^>]*fill="#ffd27a"/g) ?? []).length, 2, 'the campsite and Beira amber');
   assert.match(svg, /stroke="#ffd27a"/, 'the way to them');
   assert.ok(!svg.includes('Mud Burrow'), 'an optional row not on show leaves its place out');
-  assert.match(svg, /fill="#f2777e"[^>]*>Beira</, 'a boss in the rows\' colour');
+  assert.match(svg, new RegExp(`fill="${BOSS_COLOR}"[^>]*>Beira<`), 'a boss in the rows\' colour');
+  assert.match(svg, /<rect[^>]*fill="none" stroke="#a7a1bf"[^>]*\/>/, 'the Grelwood later: a grey square');
 });
 
 test('the mark follows its row: the Miller round and red while his row is open, the exit to town a square after', () => {
   const miller = waySvg(ways.G1_1, state('G1_1', { now: ['kill-bloated-miller'], done: ['talk-wounded-man'], here: ['talk-wounded-man'] }));
-  assert.match(miller, /fill="#f2777e"[^>]*>Bloated Miller</);
+  assert.match(miller, new RegExp(`fill="${BOSS_COLOR}"[^>]*>Bloated Miller<`));
   assert.equal((miller.match(/<circle[^>]*fill="#ffd27a"/g) ?? []).length, 1, 'the Miller round and amber');
   assert.ok(!/<rect[^>]*fill="#ffd27a"/.test(miller), 'no square while his row is open');
   const town = waySvg(ways.G1_1, state('G1_1', { now: ['enter-clearfell-encampment'], done: ['talk-wounded-man', 'kill-bloated-miller'], here: ['kill-bloated-miller'] }));
   assert.match(town, />Encampment</);
   assert.match(town, /<rect[^>]*fill="#ffd27a"/, 'the exit to town a square');
   assert.ok(!town.includes('Bloated Miller'));
+  const draven = waySvg(ways.G1_8, state('G1_8', { now: ['mausoleum-back'], done: ['kill-draven', 'forgotten-riches'], here: ['kill-draven'] }));
+  assert.match(draven, />Cemetery</, 'the Mausoleum: Draven\'s room has the way back');
 });
 
 test('the player stands at the entrance, at the door they came back through, or where the game last ticked', () => {
@@ -85,8 +109,10 @@ test('the player stands at the entrance, at the door they came back through, or 
   assert.ok(!/stroke="#ffd27a"/.test(waySvg(ways.G1_11, state('G1_11', { now: ['enter-ogham-farmlands'], cameFrom: 'G1_town' }))), 'unknown: no way drawn');
 });
 
-test('nothing to find: no drawing', () => {
+test('drawn where two places have rows on show, done or not, so it stays the whole stay', () => {
   const steps = ways.G1_4.stops.flatMap((stop) => stop.steps);
-  assert.equal(wayDrawable(ways.G1_4, state('G1_4', { done: steps })), false);
-  assert.equal(wayDrawable(ways.G1_4, state('G1_4', { current: ['grelwood-portal-town'] })), false);
+  assert.equal(wayDrawable(ways.G1_4, state('G1_4', { done: steps })), true, 'all done: still drawn until you leave');
+  assert.equal(wayDrawable(ways.G1_4, state('G1_4', { current: ['grelwood-portal-town'] })), false, 'no place on show');
+  assert.equal(wayDrawable(ways.G1_8, state('G1_8', { current: ['kill-draven', 'mausoleum-back'] })), false, 'the Mausoleum without its optional cache: one place');
+  assert.equal(wayDrawable(ways.G1_8, state('G1_8')), true);
 });
