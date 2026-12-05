@@ -126,7 +126,7 @@ export function waySvg(way: Way, state: WayState): string {
   const you = at === 'entrance' ? 'entrance' : youStop;
 
   const parts: string[] = [];
-  parts.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" class="guide-svg guide-way"${you ? ` data-you="${you === 'entrance' ? 'entrance' : esc(you.stop.door ?? you.stop.steps[0])}"` : ''}>`);
+  parts.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" class="guide-way"${you ? ` data-you="${you === 'entrance' ? 'entrance' : esc(you.stop.door ?? you.stop.steps[0])}"` : ''}>`);
   // The line from where you come in to the farthest place, and the branches off it.
   // The lines stop short of the places (a mask), so a hollow mark stays hollow over any ground.
   const holes = all.map((p) => `<circle cx="${end(p)}" cy="${p.dotY}" r="${p.status === 'done' ? 0 : 1.9}" fill="#000"/>`).join('');
@@ -169,7 +169,7 @@ export function waySvg(way: Way, state: WayState): string {
     const quiet = p.status === 'later' && style ? ' fill-opacity="0.75"' : '';
     parts.push(`<text x="${x}" y="${p.y}" text-anchor="${right ? 'start' : 'end'}" fill="${colour}"${quiet} class="g-label${p.status === 'now' ? ' g-now' : ''}">${esc(p.label)}</text>`);
   }
-  parts.push(`<text x="${SPINE}" y="${H - 0.8}" text-anchor="middle" fill="${LATER}" class="g-label">${esc(way.entrance)}</text>`);
+  parts.push(`<text x="${SPINE}" y="${H - 1}" text-anchor="middle" fill="${LATER}" class="g-label">${esc(way.entrance)}</text>`);
   parts.push('</svg>');
   return parts.join('');
 }

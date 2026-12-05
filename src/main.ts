@@ -1,5 +1,4 @@
 import { guideFor, setPreviewGuide, type ZoneGuide } from './zone-guides';
-import { drawable, guideSvg, type Drawing } from './guide-svg';
 import { wayDrawable, waySvg, type Way } from './guide-way';
 import { kindOf, levelTargets, shownHints, type Hint, type HintContext } from './hints';
 import { clickGuard, confirmedClick, twoStep } from './two-step';
@@ -423,9 +422,7 @@ let guide: ZoneGuide | null = null;
 /** The same guide whether or not its lines are shown: the level's state reads its level targets
  *  (`renderHeader`), so the "Zone guide" switch does not change it. */
 let guideData: ZoneGuide | null = null;
-/** The zone's schematic. Null when "Layout guide" is off: the two are switched apart. */
-let layout: Drawing | null = null;
-/** The zone's way (guide-way.ts), drawn instead of the schematic where the zone has one. */
+/** The zone's way (guide-way.ts). Null when "Layout guide" is off: the two are switched apart. */
 let way: Way | null = null;
 /** What the guide's conditions are evaluated against (hints.ts). */
 let hintContext: HintContext | null = null;
@@ -433,26 +430,25 @@ function renderGuide(view: TrackerView) {
   const found = view.inZone ? guideFor(view.zone?.id) : null;
   guideData = found;
   guide = zoneGuide.checked ? found : null;
-  layout = layoutGuide.checked ? found?.drawing ?? null : null;
   way = layoutGuide.checked ? found?.way ?? null : null;
   hintContext = { level: view.level ?? null, steps: view.steps };
-  $('#zone-guide').hidden = !guide && !layout;
+  $('#zone-guide').hidden = !guide && !way;
   // The zone's lines (in town: the errands) follow the level and the steps on every update.
   $('#guide-general').replaceChildren(...(guide ? shownHints(guide.general, hintContext) : []).map((hint) => hintLine(hint, 'li')));
 }
 
-/** The markup the schematic was last drawn with: an unchanged drawing is not drawn again. */
+/** The markup the way was last drawn with: an unchanged drawing is not drawn again. */
 let drawnGuide = '';
 /**
- * The schematic follows the rows: the places and ways of the rows to do now (`nowSteps`) lit,
- * the rest dimmed, places of rows not listed in the zone (optional content off) left out. None
- * under a finished zone, or when nothing in it is lit (`drawable`).
+ * The way follows the rows: the places of the rows to do now (`nowSteps`) amber with the way to
+ * them from where the player stands, later rows grey, done rows a dot, places of rows not listed
+ * in this visit (optional content off) left out. Shown for the whole stay where at least two
+ * places have rows listed (`wayDrawable`); none under a finished zone.
  */
 function renderDrawing(now: Set<string>) {
   const view = lastTracker;
   const box = $('#guide-drawing');
-  const drawing = layout;
-  // No zone line on show and no schematic: no empty block under the rows.
+  // No zone line on show and no way: no empty block under the rows.
   const hideEmpty = () => { if (box.hidden && !$('#guide-general').childElementCount) $('#zone-guide').hidden = true; };
   if (view && way && panelMode(view, optionalContent.checked) !== 'completed') {
     const listedNow = new Set(listedSteps.filter((step) => optionalContent.checked || !step.optional).map((step) => step.id));
@@ -468,6 +464,7 @@ function renderDrawing(now: Set<string>) {
     };
     box.hidden = !wayDrawable(way, wayState);
     hideEmpty();
+    // Our own data (data/guides): no outside text reaches this markup.
     const markup = box.hidden ? '' : waySvg(way, wayState);
     if (markup !== drawnGuide) {
       drawnGuide = markup;
@@ -475,25 +472,8 @@ function renderDrawing(now: Set<string>) {
     }
     return;
   }
-  if (!view || !drawing || panelMode(view, optionalContent.checked) === 'completed') {
-    box.hidden = true;
-    hideEmpty();
-    return;
-  }
-  const listed = new Set(view.steps.filter((step) => optionalContent.checked || !step.optional).map((step) => step.id));
-  const current = new Set(listedSteps.map((step) => step.id));
-  const state = {
-    shown: (id: string) => listed.has(id), current: (id: string) => current.has(id), lit: (id: string) => now.has(id),
-    cameFrom: view.cameFrom ?? null,
-  };
-  box.hidden = !drawable(drawing, state);
+  box.hidden = true;
   hideEmpty();
-  // Our own data (data/guides): no outside text reaches this markup.
-  const markup = box.hidden ? '' : guideSvg(drawing, state);
-  if (markup !== drawnGuide) {
-    drawnGuide = markup;
-    box.innerHTML = markup;
-  }
 }
 
 function renderTracker(view: TrackerView) {
@@ -526,7 +506,7 @@ function renderTracker(view: TrackerView) {
     ? levelTargets(steps.filter((step) => step.state !== 'done').map((step) => guideData?.hints[step.id]), guideData.general, hintContext)
     : [];
   renderHeader(view, targets);
-  // The zone's lines and schematic go with the rows: none for a finished zone (its rows fold
+  // The zone's lines and way go with the rows: none for a finished zone (its rows fold
   // into one line), outside a zone, or before the character is known (the character line
   // says so; rows without a character's ticks would mislead).
   if (mode !== 'checklist') $('#zone-guide').hidden = true;
@@ -632,7 +612,7 @@ function measureName() {
 /** Where the compass points, as a step's target label; null when it has no target. */
 let guideTarget: string | null = null;
 /**
- * "Now" is one block, the same in the list and on the schematic (`nowSteps`): the open rows not
+ * "Now" is one block, the same in the list and on the way (`nowSteps`): the open rows not
  * passed, from the first through the row with the bright arrow (`headingStep`: the first open
  * row the app ticks by itself, so a row only a click can tick does not hold it). Now rows are
  * amber: an arrow where the app ticks the row (or it has the arrow), a ring where only a click

@@ -1,7 +1,8 @@
 // The way through a zone (src/guide-way.ts, data/guides/act1-ways.json): every Act 1 zone has a way
 // or a reason it has none; every depth and every "on the way" is what the game's layout graphs say
 // (scripts/zone-layout.mjs, the same code scripts/zone-layout-stats.mjs prints); every place names
-// rows of its zone; the rows to do now are amber; the player stands where the game last put them.
+// rows of its zone; the rows to do now are amber; the player stands where the game last put them;
+// the labels are readable and apart in every zone and state.
 import { readFile, readdir } from 'node:fs/promises';
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
@@ -13,9 +14,10 @@ const load = async (path) => {
   const { outputText } = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } });
   return import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
 };
-const { waySvg, wayDrawable, youAt, BOSS_COLOR } = await load('../src/guide-way.ts');
+const { waySvg, wayDrawable, youAt, BOSS_COLOR, NPC_COLOR } = await load('../src/guide-way.ts');
 const file = JSON.parse(await readFile(new URL('../data/guides/act1-ways.json', import.meta.url), 'utf8'));
 const ways = file.zones;
+const css = await readFile(new URL('../src/style.css', import.meta.url), 'utf8');
 const routes = {};
 for (const name of await readdir(new URL('../data/routes/', import.meta.url))) {
   const route = JSON.parse(await readFile(new URL(`../data/routes/${name}`, import.meta.url), 'utf8'));
@@ -115,4 +117,73 @@ test('drawn where two places have rows on show, done or not, so it stays the who
   assert.equal(wayDrawable(ways.G1_4, state('G1_4', { current: ['grelwood-portal-town'] })), false, 'no place on show');
   assert.equal(wayDrawable(ways.G1_8, state('G1_8', { current: ['kill-draven', 'mausoleum-back'] })), false, 'the Mausoleum without its optional cache: one place');
   assert.equal(wayDrawable(ways.G1_8, state('G1_8')), true);
+});
+
+// Every zone in many states: each row now in turn, rows done with the player at each place, back
+// through each door, optional rows hidden.
+function* states(zone) {
+  const way = ways[zone];
+  const steps = way.stops.flatMap((stop) => stop.steps);
+  const required = new Set(steps.filter((id) => !routes[zone].find((step) => step.id === id)?.optional));
+  for (const current of [steps, [...required]]) {
+    for (let k = 0; k <= steps.length; k++) {
+      const done = steps.slice(0, k);
+      const now = steps.slice(k, k + 2);
+      yield state(zone, { current, done, now });
+      if (k) yield state(zone, { current, done, now, here: [steps[k - 1]] });
+      for (const stop of way.stops.filter((s) => s.door)) yield state(zone, { current, done, now, cameFrom: stop.door });
+    }
+  }
+}
+const EM_PER_CHAR = 0.56;
+const fontSize = Number(css.match(/\.guide-way \.g-label \{[^}]*font-size: (\d+(?:\.\d+)?)px/)[1]);
+const labels = (svg) => [...svg.matchAll(/<text x="([\d.]+)" y="([\d.]+)" text-anchor="(start|end|middle)"[^>]*class="([^"]*)"[^>]*>([^<]*)<\/text>/g)]
+  .map(([, x, y, anchor, cls, text]) => {
+    const width = text.replace(/&\w+;/g, '_').length * EM_PER_CHAR * fontSize * (cls.includes('g-now') ? 1.05 : 1);
+    const left = anchor === 'start' ? Number(x) : anchor === 'end' ? Number(x) - width : Number(x) - width / 2;
+    return { text, left, right: left + width, top: Number(y) - 0.75 * fontSize, bottom: Number(y) + 0.25 * fontSize };
+  });
+
+test('labels are at least 11 px on screen, in the panel\'s font, inside the drawing, and no two overlap in any zone and state', () => {
+  const width = Number(css.match(/\.guide-drawing svg \{[^}]*width: (\d+(?:\.\d+)?)px/)[1]);
+  assert.ok((fontSize * width) / 100 >= 11, `${((fontSize * width) / 100).toFixed(1)} px`);
+  const rule = css.match(/\.guide-way \.g-label \{[^}]*\}/)[0];
+  assert.match(rule, /font-family: inherit/);
+  assert.doesNotMatch(rule, /system-ui/, 'not system-ui (another, wider font in the app\'s webview on Linux)');
+  let drawn = 0;
+  for (const zone of Object.keys(ways)) {
+    for (const s of states(zone)) {
+      if (!wayDrawable(ways[zone], s)) continue;
+      drawn++;
+      const svg = waySvg(ways[zone], s);
+      const boxes = labels(svg);
+      for (const a of boxes) assert.ok(a.left >= 0 && a.right <= 100 && a.top >= 0 && a.bottom <= 49, `${zone}: "${a.text}" outside the drawing`);
+      for (let i = 0; i < boxes.length; i++) {
+        for (let j = i + 1; j < boxes.length; j++) {
+          const [a, b] = [boxes[i], boxes[j]];
+          assert.ok(!(a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom), `${zone}: "${a.text}" and "${b.text}" overlap`);
+        }
+      }
+    }
+  }
+  assert.ok(drawn > 100, `${drawn} drawings checked`);
+});
+
+test('text holds over bright ground: a dark outline on every label, the panel\'s halo, no faint label', () => {
+  const rule = css.match(/\.guide-way \.g-label \{[^}]*\}/)[0];
+  assert.match(rule, /paint-order: stroke; stroke: rgb\(13 12 18 \/ \.9\); stroke-width: 1\.1px/);
+  assert.match(css, /--halo: 0 0 1px #000, 0 0 2px #000d,/);
+  assert.match(css, /\.panel \{[^}]*background: rgb\(13 12 18 \/ var\(--panel-opacity\)\)/, 'the panel stays translucent');
+  for (const zone of Object.keys(ways)) {
+    for (const s of states(zone)) {
+      const svg = waySvg(ways[zone], s);
+      for (const [, opacity] of svg.matchAll(/<text[^>]*fill-opacity="([\d.]+)"/g)) assert.ok(Number(opacity) >= 0.75, `${zone}: a label at ${opacity}`);
+      assert.doesNotMatch(svg, /<g opacity|filter=|Gradient/, `${zone}: no dimmed groups, glow or sheen`);
+    }
+  }
+});
+
+test('the names\' colours are the rows\' (style.css .boss, .npc)', () => {
+  assert.equal(css.match(/\n\.boss \{ color: (#[0-9a-f]{6}); \}/)[1], BOSS_COLOR);
+  assert.equal(css.match(/\n\.npc \{ color: (#[0-9a-f]{6}); \}/)[1], NPC_COLOR);
 });
