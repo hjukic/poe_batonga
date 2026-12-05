@@ -1,0 +1,75 @@
+[
+  {
+    "name": "nothing ticked here: nothing is passed",
+    "rows": [
+      { "id": "ring", "kind": "objective", "state": "manual", "tracked": false },
+      { "id": "gate", "kind": "objective", "state": "open", "tracked": true }
+    ],
+    "passed": []
+  },
+  {
+    "name": "a row the app ticked here passes the open click-only rows before it, and only those",
+    "rows": [
+      { "id": "ring", "kind": "objective", "state": "manual", "tracked": false },
+      { "id": "note", "kind": "note", "state": "note", "tracked": false },
+      { "id": "side-door", "kind": "objective", "state": "open", "tracked": true },
+      { "id": "stash", "kind": "objective", "state": "done", "source": "manual", "tracked": false },
+      { "id": "old-boss", "kind": "objective", "state": "manual", "tracked": false, "carried": true },
+      { "id": "gate", "kind": "objective", "state": "done", "source": "log", "tracked": true, "tickedHere": true },
+      { "id": "chest", "kind": "objective", "state": "manual", "tracked": false }
+    ],
+    "passed": ["ring"]
+  },
+  {
+    "name": "the last row ticked here counts: the rows between two of them are passed too",
+    "rows": [
+      { "id": "ring", "kind": "objective", "state": "manual", "tracked": false },
+      { "id": "gate", "kind": "objective", "state": "done", "source": "log", "tracked": true, "tickedHere": true },
+      { "id": "chest", "kind": "objective", "state": "manual", "tracked": false },
+      { "id": "boss", "kind": "objective", "state": "done", "source": "likely", "tracked": true, "tickedHere": true },
+      { "id": "shrine", "kind": "objective", "state": "manual", "tracked": false }
+    ],
+    "passed": ["ring", "chest"]
+  },
+  {
+    "name": "the first row ticked here: nothing lies before it",
+    "rows": [
+      { "id": "talk", "kind": "objective", "state": "done", "source": "screen", "tracked": true, "tickedHere": true },
+      { "id": "ring", "kind": "objective", "state": "manual", "tracked": false }
+    ],
+    "passed": []
+  },
+  {
+    "name": "an open row is no proof, whatever its flag",
+    "rows": [
+      { "id": "ring", "kind": "objective", "state": "manual", "tracked": false },
+      { "id": "gate", "kind": "objective", "state": "open", "tracked": true, "tickedHere": true }
+    ],
+    "passed": []
+  },
+  {
+    "name": "a tick by hand, or one made before this stay, passes nothing",
+    "rows": [
+      { "id": "ring", "kind": "objective", "state": "manual", "tracked": false },
+      { "id": "chest", "kind": "objective", "state": "done", "source": "manual", "tracked": false },
+      { "id": "tomb", "kind": "objective", "state": "done", "source": "log", "tracked": true, "tickedHere": false }
+    ],
+    "passed": []
+  },
+  {
+    "name": "a row that does not say whether the app can tick it counts as one it can: not passed",
+    "rows": [
+      { "id": "ring", "kind": "objective", "state": "open" },
+      { "id": "gate", "kind": "objective", "state": "done", "source": "log", "tickedHere": true }
+    ],
+    "passed": []
+  },
+  {
+    "name": "a note is no row ticked here",
+    "rows": [
+      { "id": "ring", "kind": "objective", "state": "manual", "tracked": false },
+      { "id": "note", "kind": "note", "state": "done", "tracked": false, "tickedHere": true }
+    ],
+    "passed": []
+  }
+]

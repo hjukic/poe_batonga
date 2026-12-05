@@ -132,7 +132,9 @@ Its states and their page checks: `scripts/panel-states.mjs`, run by `scripts/re
   player was last seen at in this stay (`lastSeen`: a log line, a change on the quest tracker
   read without a break, or a row ticked by hand, by time; ticked by hand, the triangle is
   hollow: `lastSeenByHand`, v0.1.136, since the game sees 41 of the 103 placed rows inside
-  zones and none in 16 of the 43 drawn zones); before that, at the door of an area without a
+  zones and none in 16 of the 43 drawn zones; not a row ticked by hand to clear it, one walked
+  past or carried from an earlier visit: the position stays as it was, "What the page gets");
+  before that, at the door of an area without a
   waypoint the player came back from (the Mausoleum, the Tomb, the Mud Burrow), or at the
   entrance when `cameFrom` is the area the entrance comes from. Once a row of the zone changes by anything that does not
   show where the player is (an untick, a "likely" kill, the map's grey icon, a catch-up reading
@@ -264,7 +266,18 @@ Each look compares the open file with the one at the path:
   ticked, since the zone was entered, by an observation at that moment, a log line or a watched
   change on the quest tracker (`Inner::look`, after each log line and each reading), or by hand
   (a click on an open row or one that confirms a "likely" kill; looked at when made,
-  `Inner::after_click`; `TrackerView.lastSeenByHand` is then true). A change
+  `Inner::click`; `TrackerView.lastSeenByHand` is then true). A tick by hand says where the
+  player stands only when the row, as it was listed when clicked, was not walked past and not
+  carried from an earlier visit (`Inner::stands_at`; council finding F7 of 2026-12-05: the
+  Cemetery's "Sarcophagus by checkpoint" ticked after the gate moved the hollow triangle back
+  to the checkpoint, and the amber way started there). Such a row is ticked and noted, and
+  `lastSeen`, `lastSeenByHand` and `changedUnseen` stay as they were. "Walked past" is the
+  page's rule for the now block (`passedSteps`: an open row the app cannot tick, listed before
+  a row the app ticked in this stay), decided in the core too (`tracker::passed`) over the
+  rows the panel lists (the visit on show, "Optional content" as set); the file
+  `src-tauri/src/passed-cases.json` holds the two to the same answers, a test on each side.
+  Just back from a detour that returns (the Mausoleum, the Tomb) nothing is walked past yet,
+  so the Sarcophagus ticked by hand there is still where the player stands. A change
   on the tracker is watched only when it was read without a break: the quest's earlier state
   confirmed on the turn of the reading loop just before the new state was first read, and the
   new state read on each turn since (leaving the list: its last state confirmed just before the

@@ -767,9 +767,7 @@ fn toggle_step(app: AppHandle, id: String) -> Result<tracker::TrackerView, Strin
     if !inner.in_zone || inner.characters.active.is_none() {
         return Err("Enter a zone and choose your character in settings first".into());
     }
-    let tracker::Inner { routes, progress, .. } = &mut *inner;
-    tracker::toggle(routes, progress, &id)?;
-    inner.after_click();
+    inner.click(&id)?;
     if inner.progress.completed.contains_key(&id) {
         inner.note_hand_tick(&id);
     }
