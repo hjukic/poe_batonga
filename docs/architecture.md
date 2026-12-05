@@ -230,6 +230,26 @@ screen ──> minimap / bigmap ──> recorder ──> navigator ──> layou
                                    └──> layouts/<area>/<seed>.json, .nav.json, .obs.jsonl
 ```
 
+## Following the log
+
+`tracker::follow` reads `Client.txt` read-only, twice a second, from the offset saved in
+`progress.json` (on a first run from the latest game start), at most 4 MB a look (`Tail`).
+Each look compares the open file with the one at the path:
+
+- **Cut short** (the path's file is shorter than the place read to) or **replaced** (another
+  file stands at the path: deleted and made again, rotated): the path is opened again and read
+  from 0, once; the player is out of a zone until its lines say otherwise. Before council
+  finding F8 (2026-12-05) the old file was read again from 0, or the new one never, while
+  the status said the log was connected.
+- **Which file it is:** on Unix the device and inode. On Windows the creation time, which is
+  what stable Rust gives (the file index is not); a file made within seconds under a name
+  just freed can inherit the old one's, so on every system the path's file being longer than
+  the open one is another file too (a file only grows while it is followed). The Windows rule
+  is type-checked from Linux, not yet run.
+- **The path missing** is no problem line for 5 s (`LOG_GONE`: a file being replaced is gone
+  for a moment); after that it is "Log read error", and the log is looked for again every 3 s.
+- Test: `a_replaced_log_is_read_from_its_start_once`.
+
 ## What the page gets beside the checklist
 
 - `TrackerView.areaLevel`: the level of the area the player is in, from the log's zone-entry

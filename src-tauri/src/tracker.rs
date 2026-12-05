@@ -22,6 +22,9 @@ const FIRST_RUN_LOOKBACK: u64 = 8 * 1024 * 1024;
 /// Upper bound on bytes read per poll, so a huge backlog can't stall the UI.
 const MAX_READ: u64 = 4 * 1024 * 1024;
 const POLL: Duration = Duration::from_millis(500);
+/// How long the log's path may be missing before it is a problem: a file being replaced is
+/// gone for a moment.
+const LOG_GONE: Duration = Duration::from_secs(5);
 
 // ---------- Route data ----------
 
@@ -1679,11 +1682,109 @@ pub fn spawn(app: AppHandle) {
     });
 }
 
-/// Follows one log file until an I/O error. Handles truncation by restarting at 0.
+/// The game's log as it is followed: the open file, how far it was read and the bytes of a
+/// line not complete yet. T2 (council F8): the file was opened once and only the path's length
+/// looked at, so a file replaced at the same path (deleted and made again, rotated) was read
+/// from 0 out of the old file, or never again, while the status said the log was connected.
+struct Tail {
+    path: PathBuf,
+    file: File,
+    pos: u64,
+    pending: Vec<u8>,
+    /// Since when the path has been missing.
+    gone: Option<std::time::Instant>,
+}
+
+/// What one look at the log gave (`Tail::poll`).
+#[derive(Debug, PartialEq)]
+enum Polled {
+    /// Complete lines, and the offset just after them.
+    Lines(Vec<u8>, u64),
+    /// Bytes of a line that is not complete yet.
+    Partial,
+    /// The file was cut short, or another file stands at the path: it is read from 0.
+    Restarted,
+    /// Nothing new; also while the path is missing for a moment (`LOG_GONE`).
+    Idle,
+}
+
+/// Whether the open file is not the one at the path any more. `open` is read after `at_path`.
+/// Unix: the device and the inode. Windows: the creation time is what stable Rust gives (the
+/// file index is not); a file made within seconds under a name just freed can inherit the old
+/// one's, so the length is looked at too. On every system: a file only grows while it is
+/// followed, so the path's file being longer than the open one, read after it, is another file.
+fn replaced(open: &std::fs::Metadata, at_path: &std::fs::Metadata) -> bool {
+    #[cfg(unix)]
+    let same = {
+        use std::os::unix::fs::MetadataExt;
+        open.dev() == at_path.dev() && open.ino() == at_path.ino()
+    };
+    #[cfg(windows)]
+    let same = {
+        use std::os::windows::fs::MetadataExt;
+        open.creation_time() == at_path.creation_time()
+    };
+    #[cfg(not(any(unix, windows)))]
+    let same = true;
+    !same || open.len() < at_path.len()
+}
+
+impl Tail {
+    fn open(path: &Path) -> std::io::Result<Self> {
+        Ok(Self { path: path.to_path_buf(), file: File::open(path)?, pos: 0, pending: Vec::new(), gone: None })
+    }
+
+    /// The offset just after the last complete line read.
+    fn read_through(&self) -> u64 {
+        self.pos - self.pending.len() as u64
+    }
+
+    /// One look: the next complete lines, at most `MAX_READ` bytes of them. A file cut short or
+    /// replaced is opened again and read from 0, once. A missing path is no error for `LOG_GONE`
+    /// (the open file is kept); after that, and for anything else, the error is returned.
+    fn poll(&mut self) -> std::io::Result<Polled> {
+        let at_path = match std::fs::metadata(&self.path) {
+            Ok(at_path) => at_path,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return self.missing(error),
+            Err(error) => return Err(error),
+        };
+        self.gone = None;
+        let len = at_path.len();
+        if len < self.pos || replaced(&self.file.metadata()?, &at_path) {
+            self.file = match File::open(&self.path) {
+                Ok(file) => file,
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => return self.missing(error),
+                Err(error) => return Err(error),
+            };
+            self.pos = 0;
+            self.pending.clear();
+            return Ok(Polled::Restarted);
+        }
+        if len == self.pos {
+            return Ok(Polled::Idle);
+        }
+        self.file.seek(SeekFrom::Start(self.pos))?;
+        let mut chunk = Vec::new();
+        (&mut self.file).take((len - self.pos).min(MAX_READ)).read_to_end(&mut chunk)?;
+        self.pos += chunk.len() as u64;
+        self.pending.extend_from_slice(&chunk);
+        let Some(last_newline) = self.pending.iter().rposition(|&b| b == b'\n') else { return Ok(Polled::Partial) };
+        let complete: Vec<u8> = self.pending.drain(..=last_newline).collect();
+        Ok(Polled::Lines(complete, self.read_through()))
+    }
+
+    fn missing(&mut self, error: std::io::Error) -> std::io::Result<Polled> {
+        let since = *self.gone.get_or_insert_with(std::time::Instant::now);
+        if since.elapsed() < LOG_GONE { Ok(Polled::Idle) } else { Err(error) }
+    }
+}
+
+/// Follows one log file until an I/O error. A file cut short or replaced at its path is read
+/// again from 0 (`Tail`).
 fn follow(app: &AppHandle, path: &Path) -> std::io::Result<()> {
-    let mut file = File::open(path)?;
+    let mut tail = Tail::open(path)?;
     let path_text = path.display().to_string();
-    let mut pos = {
+    tail.pos = {
         let tracker = app.state::<Tracker>();
         let saved = {
             let inner = crate::relock(&tracker.0);
@@ -1691,46 +1792,39 @@ fn follow(app: &AppHandle, path: &Path) -> std::io::Result<()> {
                 .then_some(inner.progress.log_offset)
                 .flatten()
         };
-        let len = file.metadata()?.len();
+        let len = tail.file.metadata()?.len();
         match saved {
             Some(offset) if offset <= len => offset,
-            _ => first_run_offset(&mut file, len)?,
+            _ => first_run_offset(&mut tail.file, len)?,
         }
     };
     // Replay the saved cursor before publishing live context. The saved zone may
     // belong to an earlier login, even though a game process is running now.
     set_log_status(app, true, Some(path), "Reading game log (read-only)");
 
-    let mut pending: Vec<u8> = Vec::new();
     // Lines read before first reaching the end of the file are history, not live play.
     let mut live = false;
     loop {
-        let len = std::fs::metadata(path)?.len();
-        if len < pos {
-            // Truncated or replaced: start over from the beginning.
-            pos = 0;
-            pending.clear();
-            set_in_zone(app, false);
-        }
-        if len > pos {
-            file.seek(SeekFrom::Start(pos))?;
-            let mut chunk = Vec::new();
-            (&mut file).take((len - pos).min(MAX_READ)).read_to_end(&mut chunk)?;
-            pos += chunk.len() as u64;
-            pending.extend_from_slice(&chunk);
-            let Some(last_newline) = pending.iter().rposition(|&b| b == b'\n') else {
+        match tail.poll()? {
+            Polled::Restarted => {
+                set_in_zone(app, false);
+                continue;
+            }
+            Polled::Lines(complete, read_through) => {
+                // A panic in one batch loses that batch, not the reading (the lock is taken
+                // back with `relock`).
+                crate::guarded("Tracker: a log batch", || process(app, &path_text, &complete, read_through, live));
+                continue; // more may be waiting beyond MAX_READ
+            }
+            Polled::Partial => {
                 std::thread::sleep(POLL);
                 continue;
-            };
-            let complete: Vec<u8> = pending.drain(..=last_newline).collect();
-            let read_through = pos - pending.len() as u64;
-            // A panic in one batch loses that batch, not the reading (the lock is taken
-            // back with `relock`).
-            crate::guarded("Tracker: a log batch", || process(app, &path_text, &complete, read_through, live));
-            continue; // more may be waiting beyond MAX_READ
+            }
+            Polled::Idle => {}
         }
         if !live {
-            restore_live_context(app, &mut file, pos - pending.len() as u64)?;
+            let read_through = tail.read_through();
+            restore_live_context(app, &mut tail.file, read_through)?;
             live = true;
         }
         crate::guarded("Tracker: between log lines", || {
@@ -3203,6 +3297,91 @@ mod tests {
         assert!(!save_due(false, Some(now - Duration::from_secs(5)), now), "only chat since");
         assert!(save_due(true, Some(now - Duration::from_secs(5)), now), "a step ticked");
         assert!(save_due(false, Some(now - SAVE_OFFSET_EVERY), now));
+    }
+
+    /// T2 (council F8): a log replaced at its path (renamed away or deleted, and made again) is
+    /// read from its start, once: no line of the old file again, none of the new one missed,
+    /// whether the new file is shorter or longer than the place the old one was read to. The
+    /// path gone for a moment is no error. (The Windows rule, creation time and length, is only
+    /// type-checked from Linux.)
+    #[test]
+    fn a_replaced_log_is_read_from_its_start_once() {
+        /// What the tail gives until it has nothing more: the lines, and how often it started over.
+        fn drain(tail: &mut Tail) -> (Vec<String>, usize) {
+            let (mut lines, mut restarts) = (Vec::new(), 0);
+            loop {
+                match tail.poll().unwrap() {
+                    Polled::Lines(bytes, _) => lines.extend(String::from_utf8(bytes).unwrap().lines().map(str::to_string)),
+                    Polled::Restarted => restarts += 1,
+                    Polled::Partial | Polled::Idle => return (lines, restarts),
+                }
+            }
+        }
+        let text = |lines: &[String]| lines.iter().map(|l| format!("{l}\n")).collect::<String>();
+        let append = |path: &Path, bytes: &str| {
+            use std::io::Write;
+            File::options().append(true).open(path).unwrap().write_all(bytes.as_bytes()).unwrap();
+        };
+        let dir = std::env::temp_dir().join(format!("batonga-tail-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("Client.txt");
+        let old = [enter("G1_1"), npc("Wounded Man", "Reach... Clearfell... Find the Miller..."), enter("G1_town")];
+        std::fs::write(&path, text(&old)).unwrap();
+        let mut tail = Tail::open(&path).unwrap();
+        assert_eq!(drain(&mut tail), (old.to_vec(), 0));
+        // Lines added are read as they come, once.
+        append(&path, &text(&[enter("G1_2")]));
+        assert_eq!(drain(&mut tail), (vec![enter("G1_2")], 0));
+        assert_eq!(drain(&mut tail), (vec![], 0));
+        assert_eq!(tail.read_through(), std::fs::metadata(&path).unwrap().len());
+
+        // Renamed away: the path gone for a moment is no error, and nothing is read.
+        let away = dir.join("Client.old.txt");
+        std::fs::rename(&path, &away).unwrap();
+        assert_eq!(tail.poll().unwrap(), Polled::Idle);
+        // A new file at the path, shorter than the place read to: its line once, no old one.
+        std::fs::write(&path, text(&[enter("G1_4")])).unwrap();
+        assert!(std::fs::metadata(&path).unwrap().len() < tail.pos);
+        assert_eq!(drain(&mut tail), (vec![enter("G1_4")], 1));
+        assert_eq!(drain(&mut tail), (vec![], 0));
+        // What is written to the old file from now on is not the log.
+        append(&away, &text(&[enter("G1_5")]));
+        assert_eq!(drain(&mut tail), (vec![], 0));
+
+        // Replaced by a file longer than the place read to: all of it once, from its start.
+        let longer = [enter("G1_7"), npc("Una", "Hello."), enter("G1_8")];
+        std::fs::rename(&path, dir.join("Client.older.txt")).unwrap();
+        std::fs::write(&path, text(&longer)).unwrap();
+        assert!(std::fs::metadata(&path).unwrap().len() > tail.pos);
+        assert_eq!(drain(&mut tail), (longer.to_vec(), 1));
+        // Deleted and made again with exactly as many bytes: another file all the same.
+        let same_length = [enter("G1_9"), npc("Una", "Adieu."), enter("G1_6")];
+        assert_eq!(text(&same_length).len(), text(&longer).len());
+        std::fs::remove_file(&path).unwrap();
+        std::fs::write(&path, text(&same_length)).unwrap();
+        assert_eq!(drain(&mut tail), (same_length.to_vec(), 1));
+        // Cut short in place (the same file): from 0, as before.
+        std::fs::write(&path, text(&[enter("G1_11")])).unwrap();
+        assert_eq!(drain(&mut tail), (vec![enter("G1_11")], 1));
+        // A line not complete yet waits for its end.
+        let line = enter("G1_12");
+        append(&path, &line[..20]);
+        assert_eq!(tail.poll().unwrap(), Polled::Partial);
+        append(&path, &format!("{}\n", &line[20..]));
+        assert_eq!(drain(&mut tail), (vec![line], 0));
+
+        // Gone for longer than a moment: the error the panel shows, and the log is looked for again.
+        std::fs::remove_file(&path).unwrap();
+        assert_eq!(tail.poll().unwrap(), Polled::Idle);
+        tail.gone = Some(std::time::Instant::now().checked_sub(LOG_GONE).unwrap());
+        assert_eq!(tail.poll().unwrap_err().kind(), std::io::ErrorKind::NotFound);
+        // Back within the moment: read from its start, and the wait forgotten.
+        tail.gone = Some(std::time::Instant::now());
+        std::fs::write(&path, text(&[enter("G1_13_1")])).unwrap();
+        assert_eq!(drain(&mut tail), (vec![enter("G1_13_1")], 1));
+        assert_eq!(tail.gone, None);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// T3 (council F9): a save that fails is said on the panel ("Progress not saved",
