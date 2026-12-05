@@ -672,8 +672,13 @@ fn watch(app: tauri::AppHandle, mut column: impl Column) {
     }
 }
 
-/// Starts reading the tracker (Windows, Linux; elsewhere nothing).
+/// Starts reading the tracker (Windows, Linux; elsewhere nothing). Not with
+/// `BATONGA_SCREEN_RECOGNITION=0` (`identity::switched_off`), on either system: no capture,
+/// no OCR, and no "Quest tracker not read" line, since nothing reports.
 pub fn spawn(app: tauri::AppHandle) {
+    if crate::identity::switched_off() {
+        return;
+    }
     #[cfg(target_os = "windows")]
     windows::spawn(app);
     #[cfg(target_os = "linux")]

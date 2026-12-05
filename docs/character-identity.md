@@ -631,7 +631,13 @@ at zone entry. `src-tauri/src/identity_linux.rs` watches the input and `identity
   (`identity::keeps_last`, as since v0.1.117): a screen read or a log line replaces it, and a
   login that leads straight into the Riverbank drops it ("A new character where the last one
   is kept"). On Windows a login still leaves the character unknown until one of them names it.
-- `BATONGA_SCREEN_RECOGNITION=0` turns the reading off.
+- `BATONGA_SCREEN_RECOGNITION=0` turns the reading off, on Windows too since 2026-12-05 (W1;
+  before, only Linux looked at it). One rule for both systems (`identity::switched_off`,
+  looked at in `identity::spawn` before either system's reader starts, and in
+  `quest_screen::spawn`): no input hooks or binds, no capture, no OCR; the character note says
+  "Screen recognition is switched off (BATONGA_SCREEN_RECOGNITION=0); your character is taken
+  from the game log, or chosen in settings". On Windows, in one `cmd` window: `set
+  BATONGA_SCREEN_RECOGNITION=0`, then start `poe-batonga.exe` from that window.
 
 Measured on the owner's selection screenshot (3840x2160, five characters, the fourth
 selected; also made 2560x1440 and 1920x1080): all five names, the level and league lines,

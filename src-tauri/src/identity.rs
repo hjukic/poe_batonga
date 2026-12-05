@@ -52,6 +52,26 @@ pub fn stop() {
     native::stop();
 }
 
+/// The switch that turns every reading of the game's screen off, on Windows and on Linux:
+/// `BATONGA_SCREEN_RECOGNITION=0` in the app's environment. No capture, no OCR, no input
+/// hooks or binds: the character screens (`spawn`) and the quest tracker
+/// (`quest_screen::spawn`) are not read, and the panel has no "Quest tracker not read" line.
+/// The log and the character chosen in Settings still tell who plays; the rows the quest
+/// tracker would tick are ticked by hand. It is the way out for a session where the reading
+/// misbehaves or costs frames, with no rebuild (W1, 2026-12-05: only Linux looked at it, and
+/// the Windows reader had never run on the co-owner's machine).
+pub fn switched_off() -> bool {
+    is_off(std::env::var(SWITCH).ok().as_deref())
+}
+
+const SWITCH: &str = "BATONGA_SCREEN_RECOGNITION";
+
+/// Only "0" switches it off. Spaces around it are dropped: `set NAME=0 && app.exe` in a
+/// Windows `cmd` sets "0 ".
+fn is_off(value: Option<&str>) -> bool {
+    value.map(str::trim) == Some("0")
+}
+
 /// Whether the last chosen character stays chosen while nothing names another: everywhere
 /// but on Windows (`Characters::keep_chosen`; the owner's Linux, 2026-11-13). There a screen
 /// read or a log line replaces it; on Windows a login leaves the character unknown until one
@@ -175,7 +195,15 @@ pub fn spawn(app: AppHandle) {
     let _ = TRACE.set(std::env::var_os("BATONGA_IDENTITY_DIAGNOSTICS").map(|p| (PathBuf::from(p), Mutex::new(()))));
     trace("startup", serde_json::json!({"version":app.package_info().version.to_string()}));
     #[cfg(any(target_os = "windows", target_os = "linux"))]
-    native::spawn(app);
+    {
+        if switched_off() {
+            let why = format!("Screen recognition is switched off ({SWITCH}=0)");
+            trace("ocr-unavailable", serde_json::json!({"reason":why}));
+            shared::report(&app, &format!("{why}; your character is taken from the game log, or chosen in settings"));
+            return;
+        }
+        native::spawn(app);
+    }
     #[cfg(not(any(target_os = "windows", target_os = "linux")))]
     {
         let tracker = app.state::<crate::tracker::Tracker>();
@@ -320,6 +348,16 @@ fn valid_name(name: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// W1: one rule for the switch on every system (`switched_off`).
+    #[test]
+    fn only_zero_switches_the_screen_reading_off() {
+        assert!(is_off(Some("0")));
+        assert!(is_off(Some("0 ")), "cmd: set NAME=0 && app.exe");
+        for on in [None, Some(""), Some("1"), Some("00"), Some("off"), Some("false")] {
+            assert!(!is_off(on), "{on:?}");
+        }
+    }
+
     #[test]
     fn logout_and_newer_input_reject_older_ocr_results() {
         let mut state = Recognition::default();

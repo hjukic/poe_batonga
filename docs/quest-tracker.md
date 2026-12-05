@@ -124,7 +124,15 @@ give the loop the column's lines of text.
   the tracker's. The models that read the character screens read it in process
   (`identity_ocr.rs`, `LineReader`: the detector and the small reader), on one thread at the
   lowest CPU priority; they are held only while a step is open to the tracker.
-  `BATONGA_SCREEN_RECOGNITION=0` turns this reading off too.
+- **The switch, on both systems:** `BATONGA_SCREEN_RECOGNITION=0` in the app's environment
+  turns this reading off, and the reading of the character screens with it
+  (`identity::switched_off`, looked at in `quest_screen::spawn` and `identity::spawn`): no
+  capture, no OCR, no "Quest tracker not read" line; the rows the tracker would tick are
+  ticked by hand. It is the way out for a session where the reading misreads or costs
+  frames, with no rebuild. Only Linux looked at it before 2026-12-05 (W1). On Windows, in
+  one `cmd` window: `set BATONGA_SCREEN_RECOGNITION=0`, then start `poe-batonga.exe` from
+  that window (a space after the 0 does no harm). Test:
+  `only_zero_switches_the_screen_reading_off`; the Windows start is type-checked only.
 - Lines compare normalized (lower case, letters and digits, apostrophes dropped) and within
   one edit per 10 letters (quest names one per 8; none below 8 letters). A quest name starts
   a block; a line said by several quests counts only under its quest's name. A line wrapped

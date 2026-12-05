@@ -66,11 +66,7 @@ impl Column for Models {
     }
 }
 
-/// `BATONGA_SCREEN_RECOGNITION=0` turns this reading off too (`identity_linux.rs`).
 pub fn spawn(app: AppHandle) {
-    if std::env::var("BATONGA_SCREEN_RECOGNITION").is_ok_and(|v| v == "0") {
-        return;
-    }
     std::thread::spawn(move || super::watch(app, Models::default()));
 }
 
