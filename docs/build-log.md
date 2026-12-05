@@ -1,5 +1,33 @@
 # Build log
 
+## The way in Acts 2 to 4, 2026-12-05 (v0.1.134)
+
+The owner asked for the layout drawing of v0.1.133 in the other acts. One data file per act
+(`data/guides/act<N>-ways.json`), so three builders in parallel after a prep commit that made
+the code read every act's file; each reviewed by the other provider; the chair kept the
+drawing code, the routes and the docs.
+
+| Package | Builder | Reviewer | Passes | Result |
+| --- | --- | --- | --- | --- |
+| Act 2 | Claude Opus, xhigh | GPT Sol, medium | 2 builds, 4 reviews | 12 of 18 zones drawn |
+| Act 3 | Claude Opus, xhigh | GPT Sol, medium | 1 build, 1 fix, 3 reviews | 11 of 18 |
+| Act 4 | GPT Sol, medium | Claude Opus, xhigh | 1 build, 2 fixes, 3 reviews | 10 of 17 |
+
+- **What changed the result.** The first pass matched graph tags to rows by tag names and
+  guide lines and drew 5 and 6 zones in Acts 2 and 4. Act 4's reviewer read the game's room
+  files instead (what stands in the room a node is made from) and found four zones' places the
+  builder had called unbacked; the method went to all three builders the same hour
+  (`docs/act1-zone-tips.md`, "The way in Acts 2 to 4"). It also corrected four checklist rows.
+- **Findings declined, the reviewer agreed after the evidence**: Deshar's vultures as a
+  branch (the decided measure is the straight-line detour, not graph dead ends); Kabala at
+  `miniboss`; the Queen of Filth's two pool spots; the Relic Altar at the waypoint room.
+- **Found by the reviews in the drawing**: marks covering each other at almost one depth
+  (fixed, `MARKS`); the sheet's drawings sharing one mask id (fixed in `way-sheet.mjs`).
+- **Closeout.** 6 agents, 11 follow-up passes in their live panes, 88 task-minutes. The wall
+  time was set by Act 2: its second pass with the room files was a second build. What would
+  have shortened it: the room files in the first brief (the tool was already documented in
+  `docs/data-sources.md`; the chair did not think of it for rule 4).
+
 ## Night build, 2026-11-12 (v0.1.11 → v0.1.43)
 
 The owner asked for the arrow and layout logic to be made to work with the datamined maps, a concise

@@ -137,9 +137,17 @@ Its states and their page checks: `scripts/panel-states.mjs`, run by `scripts/re
   seen at a row without a place.
   When it shows: where at least two places have rows listed in this visit, done or not, so one
   stay never shows it and then hides it (nothing jumps; `scripts/panel-states.mjs` checks every
-  stay of the replay). One place would only say "at the far end". Five Act 1 zones have none,
-  each with its reason in the data file (`without`): the Mud Burrow, the Red Vale, the Tomb,
-  Freythorn, Ogham Manor. None under a finished zone, in town, or in Acts 2–4.
+  stay of the replay). One place would only say "at the far end". 43 of the 71 zones of Acts 1
+  to 4 have a way (10 of 16, 12 of 18, 11 of 18, 10 of 17); each of the others has its reason
+  in its act's data file (`without`): one place, a row whose place is in no graph (three seals
+  in three directions), or a walk the straight-line depth would draw wrongly (Shrike Island's
+  spiral). None under a finished zone or in town.
+  Which graph node is a row's place: the route's `navigationTarget`, or what the game's own
+  room files show standing in the node's room (a boss's spawner, a named chest, a minimap icon
+  or title card of the place; read with `poe_data_tools`); each stop's `note` names its proof
+  (`docs/act1-zone-tips.md`, "The way in Acts 2 to 4"). Two marks on the line are never closer
+  than their size (`MARKS`): of two places at almost one depth, the nearer moves towards the
+  entrance.
   The depths and "on the way" are measured by `scripts/zone-layout.mjs` against each zone's
   entrance and far place (the data's `measure`), printed by `scripts/zone-layout-stats.mjs`;
   `scripts/guide-way.test.mjs` recomputes every one. `scripts/way-sheet.mjs` draws every way of

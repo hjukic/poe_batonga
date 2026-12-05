@@ -18,7 +18,7 @@ For the latest checkpoint and the next live test, read [session handoff](SESSION
   and how to refresh them after a patch.
 - [Overlay test](overlay-test.md): how to run the overlay and check it over the game.
 - [Windows minimap](windows-minimap.md): the Windows capture adapter and its limits.
-- [Build log](build-log.md): what the builds of 2026-11-12 changed, measured and left open.
+- [Build log](build-log.md): what the builds of 2026-11-12 and the ways of Acts 2 to 4 (2026-12-05) changed, measured and left open.
 - [Scope](scope.md) and [decisions](decisions.md): the agreed scope and the decision log.
 
 The GitHub repository, README and this folder are set up, and the second contributor has

@@ -1,5 +1,27 @@
 # Where we stopped — 2026-11-13
 
+> **v0.1.134 (2026-12-05): the way in Acts 2 to 4** (owner: "pls do the layouts for other
+> acts"). 33 of their 53 zones have the drawing now (Act 2: 12 of 18, Act 3: 11 of 18, Act 4:
+> 10 of 17); with Act 1, 43 of 71. The others have one place, or rows whose place is in no
+> graph, each with its reason in `data/guides/act<N>-ways.json`. Where each place lies was
+> proven with the game's own room files (what stands in the room a graph node is made from),
+> and every number is recomputed by the test: `docs/act1-zone-tips.md`, "The way in Acts 2 to
+> 4". Two marks at almost one depth no longer cover each other. Back from town into a zone
+> entered from town, with a row of it done: no triangle (a portal does not land at the
+> entrance). The checklist changed in four places, each by the room files: Deshar's
+> Unremembered is the first row; the Jungle Ruins' waypoint is "by the entrance" and first;
+> the Jungle Ruins' "Jungle Grave: summon Servi" is gone (the game has it once, in the
+> Waterways, as "Corpse by the Bog: Servi"); the Queen of Filth's target is her arena.
+> **Test:** a run through Acts 2 to 4: does a glance find the next place. To see on that run:
+> is the Relic Altar at the Valley's waypoint; is the Queen of Filth where the drawing says
+> (about halfway); does the Waterways' drawing read right (lever at the far end, then back to
+> the Bog's door). **Open for the owner:** split "Armoury, Forgotten Cells" into two rows (two
+> rooms; which gives the Jewel is not known)? Reorder optional rows that the list has before
+> a nearer place (Keth's Abandoned Prayer before Kabala, the Marsh's Orok Campsite before the
+> Hanging Tree, Traitor's Passage's Balbala before the Bell Chest, Whakapanu's Great White One
+> before Clawcrunch, the Prison's Armoury before Forael)? Guide lines the graphs contradict
+> (listed in the doc).
+
 > **v0.1.133 (2026-12-05): the layout drawing is "the way"** (owner: "i do not like how they are
 > currently made they are not clear what has to be done, the style is also strange they are glass
 > cylinders"; after a council of three prototypes: "i want c, decide yourself on the optimal for

@@ -128,7 +128,7 @@ What `data/guides/act1-ways.json` holds and how each number was found:
   (`game`), the Sarcophagus at the far wall (codex, maxroll, maxroll-secrets).
 - **On the way** (`way`): going to the place first makes the straight run from the entrance to
   the zone's far place at most 15% longer, in at least 60% of its nodes. The far place
-  (`ZONES` in `scripts/zone-layout.mjs`): the far exit, or the boss of a dead end. The Cemetery
+  (`measure` in the data file, per zone): the far exit, or the boss of a dead end. The Cemetery
   has none (its way leads to the two doors and back to the gate at the entrance): only the gate
   is on its line, and the Sarcophagus by its source.
 - **Lachlann's gate** (the Cemetery): "Talk to Lachlann" and "Open the Memorial Gate" are at
@@ -182,6 +182,7 @@ Zones without a drawing:
 | Zone | Why |
 |---|---|
 | Mud Burrow | One place: the Devourer at the far end (1.00, `boss`); the way back is the entrance. |
+| Root Hollow | One place: the Rotten Druid (optional; the area opens after Count Geonor). |
 | The Red Vale | The Rust King's place is in no graph and no source; the three obelisks are three spots in every direction (`encounter`, 0.44–0.64), no one place. |
 | Tomb of the Consort | One place: Asinia with the way back (0.83, `boss`, two candidates). The Haunted Treasure is one of two or three `secret` spots, 0.27 to 0.70 (and not at the junction in the graphs): no one place. |
 | Freythorn | The three ritual altars lie in every direction (`ritual_1–3`, 0.27 to 0.68), so no one place stands for the row; the King's arena alone (0.57) would be one place. |
@@ -190,6 +191,72 @@ Zones without a drawing:
 The way is also left out for a visit with fewer than two places listed: the Grim Tangle's
 first visit (the waypoint grab), the Grelwood from town (the seals), the Hunting Grounds and
 Ogham Village from town (one exit each), the Mausoleum with optional content off.
+
+## The way in Acts 2 to 4
+
+`data/guides/act2-ways.json`, `act3-ways.json`, `act4-ways.json` (2026-12-05, v0.1.134): 12 of
+18, 11 of 18 and 10 of 17 zones have a way. Every number is measured as in Act 1 and recomputed
+by the test; the tables are the files themselves (each stop: rows, node, depth, on the way, and
+a `note` with its proof; each zone without a way: its reason in `without`; each zone's entrance
+and far place in `measure`). `node scripts/way-sheet.mjs <act> <out.html>` draws an act.
+
+How a node was matched to a row, beyond Act 1's rules:
+
+- **The game's room files say what stands in a tagged room.** A graph node's `tag` is the tag
+  of the room file (`.arm`) it is made from, and that file lists the room's monsters and boss
+  spawners, chests, quest objects, waypoints, area transitions, and objects whose `.ot` file
+  names a minimap icon or shows a title card. Read-only, with `poe_data_tools`
+  (`extract "metadata/terrain/gallows/act<N>/**"` for the rooms and objects; `dump-tables` for
+  Chests, MinimapIcons, NPCs, MonsterVarieties, ClientStrings, WorldAreas). A node is a row's
+  place when its room holds the thing the row names and no other room of the zone does: the
+  Beckoning Clam's chest and icon in `treasure`, the Meeting House icon in `PaHoldout`, Matiki
+  and the well in `sinkhole_entrance`, the "Faridun War Cache" chest in `landmark`. A tag whose
+  room proves nothing has no mark (the Lost City's `boss`: an empty arena; the Ninth Treasure's
+  room is in no graph).
+- **A title object stands in the room of its thing** (`AncientSeal1Title` to `3Title` in the
+  three shrine rooms of the Valley of the Titans, the Queen's arena title, the final lever's):
+  so the Valley's Relic Altar is the waypoint room (`MedallionTitle`, "Offering to Amrit"); the
+  thing the player uses there (`MedallionUI`) is in no room file. To see on one run.
+- **An exit named only in a node's keys.** A node's `exit` names its first connection; others
+  are `entranceN` keys (the Titan Grotto's door on the Valley's arrival node, the Eye of
+  Hinekora's way down at `sinkhole`). Such a stop names the node's tag.
+- **A row of several rooms** has one mark, at the room the route sends it to or the one that
+  ends it, and the `note` names the others: the Abandoned Prison's "Armoury, Forgotten Cells"
+  at the armoury (the Cells are `boss`, 0.74); the Matlan Waterways' pressure pads at the final
+  lever (`boss`, 0.91; the pads before it in three rooms on the way there). The Waterways' far
+  place is that lever: the Azak Bog's door (0.42) is a branch on the way back.
+- **A room behind stairs or a way down** is drawn at the stairs: Keth's Abandoned Prayer
+  (`landmark_01`), the Buried Shrines' Heart of Keth with Azarian and the Water Goddess
+  (`bossentrance`).
+- **Two spots, one room** (`a|b`): the Apex of Filth's two pool nodes both carry the key
+  `shuffle1`, one room is the Queen's arena and the other empty; read from the key's name, the
+  game puts the arena at either spot, so the measure is over both (0.55 either way).
+- **No drawing where the straight-line depth would lie**: Shrike Island is a spiral to the
+  centre, and its Scourge (0.25) would be drawn before the Corpse Nest (0.43) that the walk
+  reaches first. The same lesson as Lachlann's gate.
+- **No `door` in Acts 2 to 4**: every area the player comes back from has a waypoint
+  (WorldAreas).
+
+What the room files corrected in the checklists (`data/routes/`):
+
+- Deshar: The Unremembered is the first row (its chest is 0.26 in; the Vultures 0.55).
+- Jungle Ruins: the waypoint stands in the entrance room, not by the Venom Crypts; the row says
+  so and is the zone's first.
+- Jungle Ruins: the row "Jungle Grave: summon Servi" is removed. The game has that event once,
+  at the Azak Bog's door in the Matlan Waterways ("Corpse by the Bog: Servi", the same belt).
+- Apex of Filth: the Queen's target is `filth_pools`; `boss` is the Cauldron Keeper's room.
+
+Not confirmed, each settled by one run: the Relic Altar at the Valley's waypoint; what
+`shuffle1` does (the Apex); whether "Armoury, Forgotten Cells" should be two rows (which of
+the two gives the Jewel); Asala's first gate drawn as a branch (on the way in half the
+layouts) though the caravan passes it.
+
+Lines the graphs or room files contradict, not changed: "Go the way the first titan face
+looks." (Valley of the Titans: the Titan Grotto's door is on the node the player arrives at);
+"In the north of the island." (the Great White One: west or east of the landing in six
+layouts of eight); "Altar top right, Black Chambers top left" (Aggorat: the directions differ
+by layout); the Azak Bog's "side entrance near the end of the zone" (a route's evidence text:
+its door is 0.42 in, the far end is the lever).
 
 ## Community claims the data does not back
 

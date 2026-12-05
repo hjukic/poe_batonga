@@ -27,7 +27,6 @@ const graph = async (zone) => JSON.parse(await readFile(new URL(`../data/layouts
 test('every zone with rows has a way or a reason it has none, not both, in its act\'s file', () => {
   for (const file of files) {
     const own = new RegExp(`^G${file.act}_(?!town$)`);
-    if (!Object.keys(file.measure).length) continue; // an act not mapped yet
     for (const zone of Object.keys(routes).filter((id) => own.test(id))) assert.ok(file.measure[zone], `${zone}: has rows, not in act ${file.act}'s measure`);
     for (const zone of Object.keys(file.measure)) {
       assert.match(zone, own, `${zone}: not an Act ${file.act} zone`);
