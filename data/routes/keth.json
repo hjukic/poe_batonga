@@ -15,19 +15,19 @@
       "evidence": "No log line known. Tick by hand."
     },
     {
+      "id": "kill-kabala",
+      "kind": "objective",
+      "parts": [{ "text": "Kill " }, { "text": "Kabala", "style": "boss" }, { "text": " (Venom Pit)" }, { "text": "2 Weapon Set Points", "style": "reward" }],
+      "trigger": null,
+      "evidence": "No kill line known. Tick by hand."
+    },
+    {
       "id": "abandoned-prayer",
       "kind": "objective",
       "optional": true,
       "parts": [{ "text": "Abandoned Prayer (stairs)" }, { "text": "Magic Amulet", "style": "reward" }],
       "trigger": null,
       "evidence": "No log line known. Tick by hand."
-    },
-    {
-      "id": "kill-kabala",
-      "kind": "objective",
-      "parts": [{ "text": "Kill " }, { "text": "Kabala", "style": "boss" }, { "text": " (Venom Pit)" }, { "text": "2 Weapon Set Points", "style": "reward" }],
-      "trigger": null,
-      "evidence": "No kill line known. Tick by hand."
     },
     {
       "id": "enter-lost-city",

@@ -122,12 +122,21 @@
         },
         {
           "steps": [
-            "armoury-cells"
+            "forgotten-cells"
+          ],
+          "label": "Forgotten Cells",
+          "depth": 0.74,
+          "node": "boss",
+          "note": "boss_01/02.arm hold the Forgotten Cells icon, the lever and the torture encounter."
+        },
+        {
+          "steps": [
+            "kill-fallen-quartermaster"
           ],
           "label": "Armoury",
           "depth": 0.77,
           "node": "armoury",
-          "note": "armoury_01.arm holds the Armoury icon and weapon racks. The same row also names Forgotten Cells: boss_01/02.arm hold its icon and torture encounter, a second place at boss depth 0.74, not drawn."
+          "note": "armoury_01.arm holds the Armoury icon, the weapon racks and the rare that guards them (ArmoryLandmarkGuardPack: Fallen Quartermaster)."
         },
         {
           "steps": [

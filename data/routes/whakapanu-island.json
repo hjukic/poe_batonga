@@ -12,6 +12,16 @@
       "evidence": "No log line known. Tick by hand."
     },
     {
+      "id": "kill-clawcrunch",
+      "kind": "objective",
+      "silent": true,
+      "navigationTarget": { "area": "G4_3_1", "label": "Crabshell Cavern", "tag": "CrabCave" },
+      "optional": true,
+      "parts": [{ "text": "Kill " }, { "text": "Clawcrunch", "style": "boss" }, { "text": "Support Gem", "style": "reward" }],
+      "trigger": null,
+      "evidence": "No kill line known. Tick by hand. Target: the one 'CrabCave' node in all 8 layouts."
+    },
+    {
       "id": "kill-great-white-one",
       "kind": "objective",
       "silent": true,
@@ -21,16 +31,6 @@
       "parts": [{ "text": "Kill " }, { "text": "Great White One", "style": "boss" }, { "text": "Shark Fin", "style": "reward" }],
       "trigger": null,
       "evidence": "No kill line known. Tick by hand. Target: the one 'boss' node in all 8 layouts (this area's boss is the Great White One)."
-    },
-    {
-      "id": "kill-clawcrunch",
-      "kind": "objective",
-      "silent": true,
-      "navigationTarget": { "area": "G4_3_1", "label": "Crabshell Cavern", "tag": "CrabCave" },
-      "optional": true,
-      "parts": [{ "text": "Kill " }, { "text": "Clawcrunch", "style": "boss" }, { "text": "Support Gem", "style": "reward" }],
-      "trigger": null,
-      "evidence": "No kill line known. Tick by hand. Target: the one 'CrabCave' node in all 8 layouts."
     },
     {
       "id": "enter-singing-caverns",

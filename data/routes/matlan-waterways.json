@@ -37,7 +37,7 @@
       "navigationTarget": { "area": "G3_2_2", "label": "The Azak Bog", "exit": "G3_7" },
       "parts": [{ "text": "Enter The Azak Bog" }],
       "trigger": { "type": "zoneEntered", "area": "G3_7" },
-      "evidence": "Zone-generation line for G3_7. The side entrance near the end of the zone."
+      "evidence": "Zone-generation line for G3_7. The door is 0.42 in, a branch off the way to the final lever (0.91); the guides: the lever first, then a checkpoint back (Celteron)."
     }
   ]
 }

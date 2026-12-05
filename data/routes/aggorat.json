@@ -5,11 +5,6 @@
   "source": "Domistae poe2-leveling f682e2b, poe2_act3_guide.html (patch 0.5.5); ids and levels from WorldAreas",
   "steps": [
     {
-      "id": "directions-aggorat",
-      "kind": "note",
-      "parts": [{ "text": "Altar top right, Black Chambers top left", "style": "direction" }]
-    },
-    {
       "id": "sacrificial-altar",
       "kind": "objective",
       "parts": [{ "text": "Find the Sacrificial Altar" }],

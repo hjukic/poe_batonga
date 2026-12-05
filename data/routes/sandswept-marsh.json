@@ -11,6 +11,14 @@
       "parts": [{ "text": "Talk to " }, { "text": "The Hooded One", "style": "npc" }]
     },
     {
+      "id": "hanging-tree-corpse",
+      "kind": "objective",
+      "optional": true,
+      "parts": [{ "text": "Hanging tree corpse" }, { "text": "Skill Gem", "style": "reward" }],
+      "trigger": null,
+      "evidence": "No log line known. Tick by hand."
+    },
+    {
       "id": "kill-rootdredge",
       "kind": "objective",
       "silent": true,
@@ -24,14 +32,6 @@
       "kind": "objective",
       "optional": true,
       "parts": [{ "text": "Basket at Orok Campsite" }, { "text": "Jeweller's Orb", "style": "reward" }],
-      "trigger": null,
-      "evidence": "No log line known. Tick by hand."
-    },
-    {
-      "id": "hanging-tree-corpse",
-      "kind": "objective",
-      "optional": true,
-      "parts": [{ "text": "Hanging tree corpse" }, { "text": "Skill Gem", "style": "reward" }],
       "trigger": null,
       "evidence": "No log line known. Tick by hand."
     },

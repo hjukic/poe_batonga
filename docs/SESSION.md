@@ -1,5 +1,17 @@
 # Where we stopped — 2026-11-13
 
+> **v0.1.135 (2026-12-05): the three open points of v0.1.134, done** (owner: "do recommended
+> changes"). (1) The Abandoned Prison's "Armoury, Forgotten Cells" is two rows: "Kill Fallen
+> Quartermaster (Armoury)" gives the Jewel (the list's own source), "Forgotten Cells (loot)"
+> is its own room; both are drawn. (2) Rows in the order of the walk in five zones, so the way
+> no longer runs out and back: Keth (Kabala, then the Abandoned Prayer), Sandswept Marsh
+> (Hanging Tree, Rootdredge, Orok Campsite), Traitor's Passage (Bell Chest, then Balbala),
+> Whakapanu (Clawcrunch, then the Great White One), Abandoned Prison (Forael, Forgotten Cells,
+> Armoury). (3) Lines the game's data contradicts: the Titan Grotto's line is now "The door is
+> where you came in."; dropped: "In the north of the island." (Great White One), "Up and left;
+> up and right if mirrored." (Ignagduk), Aggorat's "Altar top right, Black Chambers top left".
+> **Test:** with v0.1.134's run through Acts 2 to 4.
+
 > **v0.1.134 (2026-12-05): the way in Acts 2 to 4** (owner: "pls do the layouts for other
 > acts"). 33 of their 53 zones have the drawing now (Act 2: 12 of 18, Act 3: 11 of 18, Act 4:
 > 10 of 17); with Act 1, 43 of 71. The others have one place, or rows whose place is in no

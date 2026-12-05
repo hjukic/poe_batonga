@@ -220,12 +220,6 @@
   },
   "G4_3_1": {
    "hints": {
-    "kill-great-white-one": {
-     "text": "In the north of the island.",
-     "src": [
-      "celteron"
-     ]
-    },
     "kill-clawcrunch": {
      "text": "One chance: dying or respawning loses him.",
      "kind": "tip",

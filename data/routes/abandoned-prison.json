@@ -12,15 +12,6 @@
       "evidence": "No log line known. Tick by hand."
     },
     {
-      "id": "armoury-cells",
-      "kind": "objective",
-      "navigationTarget": { "area": "G4_5_1", "label": "Armoury", "tag": "armoury" },
-      "optional": true,
-      "parts": [{ "text": "Armoury, Forgotten Cells" }, { "text": "Jewel", "style": "reward" }],
-      "trigger": null,
-      "evidence": "No log line known. Tick by hand. Target: the one 'armoury' node in all 4 layouts."
-    },
-    {
       "id": "kill-forael",
       "kind": "objective",
       "silent": true,
@@ -28,6 +19,24 @@
       "parts": [{ "text": "Kill " }, { "text": "Forael", "style": "boss" }, { "text": " (Chapel)" }, { "text": "Flask choice", "style": "reward" }],
       "trigger": null,
       "evidence": "Then use the Goddess of Justice for the flask choice. No kill line known. Tick by hand. Target: the one 'prison_chapel' node in all 4 layouts."
+    },
+    {
+      "id": "forgotten-cells",
+      "kind": "objective",
+      "navigationTarget": { "area": "G4_5_1", "label": "Forgotten Cells", "tag": "boss" },
+      "optional": true,
+      "parts": [{ "text": "Forgotten Cells (loot)" }],
+      "trigger": null,
+      "evidence": "A lever opens the cells; loot only (Domistae). Its own room, not the Armoury: boss_01, boss_02.arm hold the Forgotten Cells icon, the lever and the encounter. No log line known. Tick by hand. Target: the one 'boss' node in all 4 layouts."
+    },
+    {
+      "id": "kill-fallen-quartermaster",
+      "kind": "objective",
+      "navigationTarget": { "area": "G4_5_1", "label": "Armoury", "tag": "armoury" },
+      "optional": true,
+      "parts": [{ "text": "Kill " }, { "text": "Fallen Quartermaster", "style": "boss" }, { "text": " (Armoury)" }, { "text": "Jewel", "style": "reward" }],
+      "trigger": null,
+      "evidence": "The rare that guards the Armoury's weapon racks drops the Jewel (Domistae: \"kill the elite for a Jewel\"; the game's files name him: armoury_01.arm, ArmoryLandmarkGuardPack, Fallen Quartermaster). No kill line known. Tick by hand. Target: the one 'armoury' node in all 4 layouts."
     },
     {
       "id": "enter-solitary-confinement",

@@ -220,11 +220,11 @@ How a node was matched to a row, beyond Act 1's rules:
 - **An exit named only in a node's keys.** A node's `exit` names its first connection; others
   are `entranceN` keys (the Titan Grotto's door on the Valley's arrival node, the Eye of
   Hinekora's way down at `sinkhole`). Such a stop names the node's tag.
-- **A row of several rooms** has one mark, at the room the route sends it to or the one that
-  ends it, and the `note` names the others: the Abandoned Prison's "Armoury, Forgotten Cells"
-  at the armoury (the Cells are `boss`, 0.74); the Matlan Waterways' pressure pads at the final
-  lever (`boss`, 0.91; the pads before it in three rooms on the way there). The Waterways' far
-  place is that lever: the Azak Bog's door (0.42) is a branch on the way back.
+- **A row of several rooms** has one mark, at the room that ends it, and the `note` names the
+  others: the Matlan Waterways' pressure pads at the final lever (`boss`, 0.91; the pads before
+  it in three rooms on the way there). The Waterways' far place is that lever: the Azak Bog's
+  door (0.42) is a branch on the way back. Two rooms with nothing in common are two rows (the
+  Abandoned Prison's Armoury and Forgotten Cells, below).
 - **A room behind stairs or a way down** is drawn at the stairs: Keth's Abandoned Prayer
   (`landmark_01`), the Buried Shrines' Heart of Keth with Azarian and the Water Goddess
   (`bossentrance`).
@@ -245,18 +245,31 @@ What the room files corrected in the checklists (`data/routes/`):
 - Jungle Ruins: the row "Jungle Grave: summon Servi" is removed. The game has that event once,
   at the Azak Bog's door in the Matlan Waterways ("Corpse by the Bog: Servi", the same belt).
 - Apex of Filth: the Queen's target is `filth_pools`; `boss` is the Cauldron Keeper's room.
+- Abandoned Prison (v0.1.135): "Armoury, Forgotten Cells" is two rows. "Kill Fallen
+  Quartermaster (Armoury)" gives the Jewel (Domistae: "Armoury (kill the elite for a Jewel +
+  Blackstone) & Forgotten Cells (loot)"; the rare's name from the room's guard pack);
+  "Forgotten Cells (loot)" is its own room (`boss`, 0.74).
+
+Rows in the order of the walk (v0.1.135, owner: "do recommended changes"): where the list had
+an optional place before a nearer one, the nearer comes first, so the way no longer runs out
+and back. Keth: Kabala (0.45), then the Abandoned Prayer (0.67). Sandswept Marsh: the Hanging
+Tree (0.43), Rootdredge (0.47), then the Orok Campsite (0.84). Traitor's Passage: the Bell
+Chest (0.52), then Balbala (0.77). Whakapanu: Clawcrunch (0.54), then the Great White One
+(0.76). Abandoned Prison: Forael (0.54), the Forgotten Cells (0.74), the Armoury (0.77). An
+optional row is never ticked by a later one, so no tick changes.
 
 Not confirmed, each settled by one run: the Relic Altar at the Valley's waypoint; what
-`shuffle1` does (the Apex); whether "Armoury, Forgotten Cells" should be two rows (which of
-the two gives the Jewel); Asala's first gate drawn as a branch (on the way in half the
+`shuffle1` does (the Apex); Asala's first gate drawn as a branch (on the way in half the
 layouts) though the caravan passes it.
 
-Lines the graphs or room files contradict, not changed: "Go the way the first titan face
-looks." (Valley of the Titans: the Titan Grotto's door is on the node the player arrives at);
-"In the north of the island." (the Great White One: west or east of the landing in six
-layouts of eight); "Altar top right, Black Chambers top left" (Aggorat: the directions differ
-by layout); the Azak Bog's "side entrance near the end of the zone" (a route's evidence text:
-its door is 0.42 in, the far end is the lever).
+Lines the graphs or room files contradict, corrected in v0.1.135: "Go the way the first
+titan face looks." (Valley of the Titans) is now "The door is where you came in." (the Titan
+Grotto's door is on the node the player arrives at; source `data`). Dropped, since no
+direction holds over the layouts: "In the north of the island." (the Great White One: west or
+east of the landing in six layouts of eight), "Up and left; up and right if mirrored."
+(Ignagduk: four directions over eight layouts), and the route's note "Altar top right, Black
+Chambers top left" (Aggorat: both differ by layout). The Azak Bog door's evidence text no
+longer says "near the end of the zone" (it is 0.42 in; the far end is the lever).
 
 ## Community claims the data does not back
 

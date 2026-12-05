@@ -385,16 +385,6 @@
      ]
     }
    }
-  },
-  "G3_7": {
-   "hints": {
-    "kill-ignagduk": {
-     "text": "Up and left; up and right if mirrored.",
-     "src": [
-      "celteron"
-     ]
-    }
-   }
   }
  }
 }

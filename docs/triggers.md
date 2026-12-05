@@ -203,6 +203,7 @@ completion turned up; "not looked up" means the step was not searched in depth.
 | G3_11 | `kill-queen-of-filth` Kill Queen of Filth | only fight barks; no death line |
 | G4_3_1 | `kill-great-white-one` Kill Great White One | no NPC row speaks for it: no line at all |
 | G4_3_1 | `kill-clawcrunch` Kill Clawcrunch | no NPC row speaks for it: no line at all |
+| G4_5_1 | `kill-fallen-quartermaster` Kill Fallen Quartermaster (Armoury) | a rare monster: no line known |
 | G4_7 | `kill-scourge-of-the-skies` Kill Scourge of the Skies | no NPC row speaks for it: no line at all |
 | G4_5_1 | `kill-forael` Kill Forael (Chapel) | no NPC row speaks for it: no line at all |
 | G4_5_2 | `kill-the-prisoner` Kill The Prisoner | only fight barks; no death line |
@@ -324,7 +325,7 @@ completion turned up; "not looked up" means the step was not searched in depth.
 | MapHideoutShoreline_Claimable | `clear-hideout` Clear the hideout | no line found |
 | G4_7 | `corpse-nest` Corpse Nest (Impaled Karui) | loot, chest or secret: no line |
 | G4_5_1 | `chapel-key` Kill mobs for Chapel Key | loot |
-| G4_5_1 | `armoury-cells` Armoury, Forgotten Cells | loot, chest or secret: no line |
+| G4_5_1 | `forgotten-cells` Forgotten Cells (loot) | loot, chest or secret: no line |
 | G4_1_1 | `flayed-sailor` Flayed Sailor (shore) | loot, chest or secret: no line |
 | G4_1_1 | `doomed-mine` Doomed Mine (delve) | loot, chest or secret: no line |
 | G4_1_1 | `beast-pen` Beast Pen | loot, chest or secret: no line |
