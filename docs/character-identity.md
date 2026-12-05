@@ -518,6 +518,50 @@ The log alone does not name a character that neither levels nor dies: the owner'
 (2026-11-13) named only the levelling Ranger, in 17 lines, and never the level 93-97
 characters. That is what the screen is read for.
 
+### A new character where the last one is kept (council finding F5, 2026-12-05)
+
+Everywhere but on Windows the last character stays chosen after a login (`keep_chosen`,
+source `kept`) until the screen or the log names another. A new character made at the league
+start played its first minute on the old one's profile: the Riverbank showed the old
+character's finished rows, its first ticks went into the old profile and were open again when
+the level-up made the new one.
+
+- **The sign:** a login that leads straight into the Riverbank (`G1_1` is the first zone
+  entered after a login or game start line) while the kept profile is past the Riverbank (it
+  has a tick of another zone, or the Riverbank's "Enter Clearfell Encampment"). The game puts a
+  character back where it left; only one that has not reached the encampment starts in the
+  Riverbank (`Inner::meets_new_character`, `Session::login`, `past_first_zone`).
+- **Not the sign:** any entry into the Riverbank. A character can walk back into it from the
+  encampment (the game's connections: `data/layouts/ggg/G1_town.json` lists The Riverbank;
+  `docs/map-reading.md` has the owner doing it). The owner's log (2026-11-11 to 2026-12-05):
+  13 logins led into the Riverbank, each a character not yet in the encampment; the 5 other
+  Riverbank entries followed a death there, with no login before them.
+- **What happens:** the kept binding is dropped before the entry's ticks
+  (`Characters::expect_new`), as on Windows after a login. The panel says "Character not known
+  yet"; the ticks are held (the progress of no character, and `unbound` for live lines) and go
+  to the character named next: by the screen at once where the creation screen was read
+  (`bind_pending`), else by the log at its first level-up or death (about a minute in). That
+  character starts with those ticks only: it does not take over the "Default" profile or the
+  progress from before profiles (`bind_from_log`), which cannot be a new character's. The kept
+  profile is unchanged.
+- **How long:** until a character is named or chosen, or the login ends (`new_character`,
+  cleared by `new_session` and `select`); it is saved, so a restart of the app in that minute
+  does not bring the old character back. A disconnect before anything named it: the old one is
+  kept again and dropped again at the Riverbank entry; what was ticked before the disconnect
+  is not carried over (as on Windows), a later tick implies it.
+- **Never dropped:** a binding by the log, the screen or by hand; a character kept in a later
+  zone (a restart of the app or the game mid-run ticks at once, as before); a character still
+  in the Riverbank that logs in there; the first entry the app reads after its own start
+  without a login line before it.
+- **Wrong only when** a character past the Riverbank walked back into it, left the game there
+  and logs in again: it is "not known yet" until its next level-up or death, and loses no
+  tick. **Not covered:** a new character made while the kept profile is itself still in the
+  Riverbank (a character abandoned there): its first ticks go into that profile until the log
+  names it.
+- Windows is unchanged: no binding is `kept` there.
+- Tests: `a_login_into_the_riverbank_past_it_is_a_new_character`,
+  `the_kept_character_ticks_at_once_where_no_new_one_shows`.
+
 ## Linux screen recognition (v0.1.120): PaddleOCR's models, in process
 
 Linux reads the creation and selection screens again, under Hyprland, as Windows does: one
@@ -550,8 +594,9 @@ at zone entry. `src-tauri/src/identity_linux.rs` watches the input and `identity
   screen takes about 1 s. The models hold about 300 MB and are let go in a zone
   (`keep_binds`); loading them again takes about 60 ms.
 - **The last character stays chosen** on Linux while nothing names another
-  (`identity::keeps_last`, as since v0.1.117): a screen read or a log line replaces it. On
-  Windows a login still leaves the character unknown until one of them names it.
+  (`identity::keeps_last`, as since v0.1.117): a screen read or a log line replaces it, and a
+  login that leads into the Riverbank past it drops it ("A new character where the last one is
+  kept"). On Windows a login still leaves the character unknown until one of them names it.
 - `BATONGA_SCREEN_RECOGNITION=0` turns the reading off.
 
 Measured on the owner's selection screenshot (3840x2160, five characters, the fourth

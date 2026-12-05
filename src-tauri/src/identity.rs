@@ -248,6 +248,8 @@ pub fn identity_observed(app: AppHandle, epoch: u64, seq: u64, result: ScreenRes
         let crate::tracker::Inner { characters, progress, .. } = &mut *inner;
         characters.clear_binding(progress);
         characters.session = boundary;
+        // Back at the menu: whoever enters next is not the new character waited for.
+        characters.new_character = false;
         characters.keep_chosen(progress);
         inner.identity.seq = seq;
         inner.identity.submitted = submitted;

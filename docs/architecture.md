@@ -179,8 +179,10 @@ Its states and their page checks: `scripts/panel-states.mjs`, run by `scripts/re
   the list, above the version, so the row just clicked does not move: a failed action
   (`toggle_step`, `select_character`, `reset_progress`, `lastError`) until the next view or
   status. Settings keeps only the shortcut's error.
-- **No character, outside a zone.** In a zone before the character is known: one muted line
-  "Character not known yet", no rows, no zone lines, no way. Outside a zone: the app's
+- **No character, outside a zone.** In a zone before the character is known (on Windows after
+  a login; elsewhere a new character's first minute in the Riverbank,
+  `docs/character-identity.md`): one muted line "Character not known yet", no rows, no zone
+  lines, no way. Outside a zone: the app's
   name and nothing else (a problem line when one is true; "Recognized: X (awaiting zone)" when
   the character screen was read). How the character is found stays in Settings.
 - **A visit the route does not plan** (`visit` one past the last): one muted line "Nothing to

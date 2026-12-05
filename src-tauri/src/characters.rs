@@ -21,6 +21,11 @@ pub struct Characters {
     /// 2026-11-13, item 4). Not saved.
     #[serde(skip)]
     pub unbound: Vec<(String, crate::tracker::LogEvent, Option<String>)>,
+    /// A new character is playing whom nothing has named yet (`expect_new`): the last one is
+    /// not kept (`keep_chosen`) until this login ends or a character is named or chosen. Saved:
+    /// a restart of the app in a new character's first minutes does not bring the last one back.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub new_character: bool,
 }
 
 /// Events kept while unbound; a login's own entry is the one that matters.
@@ -49,8 +54,19 @@ impl Characters {
             return false;
         }
         self.session = session;
+        self.new_character = false;
         self.clear_binding(progress);
         true
+    }
+
+    /// The character kept is not the one playing: a new one is (the sign is the tracker's,
+    /// `Inner::meets_new_character`). The binding is dropped, as on Windows after a login: the
+    /// panel says "Character not known yet", the ticks are held (`unbound`, and the progress of
+    /// no character) for the character the log or the screen names next (`select`), and the
+    /// kept profile stays as it was. `keep_chosen` does nothing until then.
+    pub fn expect_new(&mut self, progress: &mut Progress) {
+        self.clear_binding(progress);
+        self.new_character = true;
     }
 
     /// Everywhere but on Windows (`identity::keeps_last`), the last character chosen stays
@@ -58,9 +74,9 @@ impl Characters {
     /// one holds the progress kept before profiles. Each restart, login or game exit cleared
     /// the binding, and with nothing to bind it again the ticks went into an empty, unsaved
     /// progress (the owner's 40 ticks were moved aside on 2026-11-13). Call after anything
-    /// that clears the binding.
+    /// that clears the binding. Not while a new character is expected (`expect_new`).
     pub fn keep_chosen(&mut self, progress: &mut Progress) {
-        if crate::identity::keeps_last() {
+        if crate::identity::keeps_last() && !self.new_character {
             self.keep_chosen_anyway(progress);
         }
     }
@@ -91,6 +107,8 @@ impl Characters {
     /// active profile. The "Default" profile (progress kept before any name was known) is taken
     /// over by the first character the log names that has no profile of its own; where the
     /// last character is kept (`identity::keeps_last`), the progress from before profiles too.
+    /// Not a new character (`expect_new`): progress kept from before is not its own, it starts
+    /// with the ticks held since it entered the game.
     /// True when the profile changed.
     pub fn bind_from_log(&mut self, progress: &mut Progress, name: &str) -> bool {
         let same = |other: &str| other.to_lowercase() == name.to_lowercase();
@@ -98,7 +116,8 @@ impl Characters {
             self.active_source = Some("log".into());
             return false;
         }
-        if !self.profiles.keys().any(|key| same(key)) {
+        let new = self.new_character;
+        if !new && !self.profiles.keys().any(|key| same(key)) {
             if let Some(kept) = self.profiles.remove(DEFAULT_PROFILE) {
                 self.profiles.insert(name.to_string(), kept);
                 if self.last.as_deref() == Some(DEFAULT_PROFILE) {
@@ -112,7 +131,7 @@ impl Characters {
                 }
             }
         }
-        let import = crate::identity::keeps_last() && self.legacy.is_some() && !self.profiles.keys().any(|key| same(key));
+        let import = !new && crate::identity::keeps_last() && self.legacy.is_some() && !self.profiles.keys().any(|key| same(key));
         if self.select(progress, name, import).is_err() {
             return false;
         }
@@ -175,6 +194,7 @@ impl Characters {
         next.log_path = progress.log_path.clone();
         next.log_offset = progress.log_offset;
         *progress = next;
+        self.new_character = false;
         self.active = Some(name.to_string());
         self.last = Some(name.to_string());
         self.active_source = Some("manual".into());

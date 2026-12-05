@@ -870,6 +870,9 @@ pub struct Session {
     /// character's: a character switch does not move it.
     last: Option<String>,
     came_from: Option<String>,
+    /// A login or a game start was read and no zone entered since: the next entry is where the
+    /// game puts the character (`Inner::meets_new_character`). False when the app starts.
+    login: bool,
     /// The ticks as they stood just after the last zone entry (with the entry's own ticks), and
     /// the character they are of (`Inner::ticked_here`).
     entered: Option<(Option<String>, BTreeMap<String, Completion>)>,
@@ -897,11 +900,86 @@ fn by_hand(done: &Completion) -> bool {
 }
 
 impl Inner {
+    /// One line of the game's log, in the order `process` reads them: who is playing, a login,
+    /// the line's ticks, the session. `live`: not the backlog read on start; `running`: the
+    /// game's process is there. Returns whether anything to show or save changed, and the
+    /// line's event.
+    pub fn read_line(&mut self, line: &str, live: bool, running: bool) -> (bool, Option<LogEvent>) {
+        if live && is_death(line) {
+            self.fight = None;
+        }
+        // Who is playing, from the log (the main source on every platform), and its level.
+        let mut changed = note_character(self, line);
+        if session_boundary(line) {
+            self.identity.invalidate();
+            let Inner { progress, characters, .. } = self;
+            changed |= characters.new_session(progress, Some(line.to_string()));
+            characters.keep_chosen(progress);
+            self.in_zone = false;
+            self.fight = None;
+            self.recent.clear();
+        }
+        let parsed = parse_line(line);
+        if let Some((timestamp, event)) = &parsed {
+            if let LogEvent::ZoneEntered { area, .. } = event {
+                changed |= self.meets_new_character(area);
+            }
+            let Inner { routes, progress, recent, fight, in_zone, characters, skip_optional, .. } = self;
+            // Not the backlog read on start: it may be another character's.
+            if live && characters.active.is_none() {
+                if characters.unbound.len() == crate::characters::UNBOUND_EVENTS {
+                    characters.unbound.remove(0);
+                }
+                characters.unbound.push((timestamp.clone(), event.clone(), progress.current_area.clone()));
+            }
+            changed |= apply(routes, progress, timestamp, event);
+            match event {
+                // A new zone: whatever fight there was is behind the player.
+                LogEvent::ZoneEntered { .. } => {
+                    *fight = None;
+                    *in_zone = running && live;
+                }
+                LogEvent::Dialogue { speaker, text } if live && *in_zone => {
+                    changed |= hear_boss(routes, progress, fight, *skip_optional, speaker, text);
+                }
+                LogEvent::Dialogue { .. } => {}
+            }
+            if let (true, LogEvent::Dialogue { speaker, text }) = (live, event) {
+                recent.push_back((timestamp.clone(), speaker.clone(), text.clone()));
+                if recent.len() > RECENT_LINES {
+                    recent.pop_front();
+                }
+            }
+        }
+        // After the line's ticks: an entry's own ticks are not made in the zone entered.
+        self.follow_session(line);
+        (changed, parsed.map(|(_, event)| event))
+    }
+
+    /// T4 (council F5): where the last character is kept (`identity::keeps_last`), a login that
+    /// leads straight into the Riverbank while the kept profile is past it is a new character:
+    /// the game puts a character back where it left, and only one that has not reached the
+    /// encampment starts there. The kept binding is dropped (`Characters::expect_new`) before
+    /// the entry's ticks, so the new character's Riverbank does not show the old one's rows and
+    /// its ticks do not go into the old profile. Not any entry into the Riverbank: a character
+    /// can walk back to it from the encampment (the game's connections, `data/layouts/ggg/`).
+    /// Wrong only for a character that walked back, left the game there and logs in again: it
+    /// is "not known yet" until its next level-up or death, and loses no tick. A binding by the
+    /// log, the screen or by hand in this login is never dropped. True when it was dropped.
+    fn meets_new_character(&mut self, area: &str) -> bool {
+        let kept = self.characters.active_source.as_deref() == Some("kept");
+        if area != FIRST_ZONE || !self.session.login || !kept || !past_first_zone(&self.routes, &self.progress) {
+            return false;
+        }
+        self.characters.expect_new(&mut self.progress);
+        true
+    }
+
     /// Follows one log line, after its ticks are applied: a login or game start forgets the
     /// session, a zone entry is noted (`entered_zone`).
     pub fn follow_session(&mut self, line: &str) {
         if session_boundary(line) {
-            self.session = Session::default();
+            self.session = Session { login: true, ..Default::default() };
         }
         if let Some((_, LogEvent::ZoneEntered { area, .. })) = parse_line(line) {
             self.entered_zone(area);
@@ -916,6 +994,7 @@ impl Inner {
         if session.last.as_deref() != Some(area.as_str()) {
             session.came_from = session.last.replace(area);
         }
+        session.login = false;
         session.entered = Some((self.characters.active.clone(), self.progress.completed.clone()));
         session.seen = None;
         session.by_hand = false;
@@ -1019,6 +1098,19 @@ fn save_due(changed: bool, saved_at: Option<std::time::Instant>, now: std::time:
 
 /// The log line of a game start.
 const GAME_START: &str = "[STARTUP] Game Start";
+
+/// The zone a new character starts in: the Riverbank.
+const FIRST_ZONE: &str = "G1_1";
+
+/// Whether the profile has a tick only a character past the first zone can have: a row of
+/// another zone, or the first zone's row for the way out.
+fn past_first_zone(routes: &[Route], progress: &Progress) -> bool {
+    routes.iter().any(|route| {
+        route.steps.iter().any(|step| {
+            progress.completed.contains_key(&step.id) && (route.zone.id != FIRST_ZONE || leaves(step, FIRST_ZONE))
+        })
+    })
+}
 
 /// Login/reconnect boundaries observed in Client.txt. They do not identify a character.
 fn session_boundary(line: &str) -> bool {
@@ -1732,59 +1824,19 @@ fn process(app: &AppHandle, path: &str, bytes: &[u8], read_through: u64, live: b
     let running = crate::game::running() == Some(true);
     // Every line is handled in order; one event never hides the rest of a batch.
     for line in String::from_utf8_lossy(bytes).lines() {
-        if live && is_death(line) {
-            inner.fight = None;
-        }
-        // Who is playing, from the log (the main source on every platform), and its level.
-        changed |= note_character(&mut inner, line);
         if session_boundary(line) {
             crate::identity::trace("session-boundary",serde_json::json!({"epoch":inner.identity.epoch,"seq":inner.identity.seq,"pending":inner.identity.pending,"live":live}));
-            inner.identity.invalidate();
             crate::identity::set_context(false, false);
-            let Inner { progress, characters, .. } = &mut *inner;
-            changed |= characters.new_session(progress, Some(line.to_string()));
-            characters.keep_chosen(progress);
-            inner.in_zone = false;
-            inner.fight = None;
-            inner.recent.clear();
         }
-        if let Some((timestamp, event)) = parse_line(line) {
-            let Inner { routes, progress, recent, fight, in_zone, characters, skip_optional, .. } = &mut *inner;
-            // Not the backlog read on start: it may be another character's.
-            if live && characters.active.is_none() {
-                if characters.unbound.len() == crate::characters::UNBOUND_EVENTS {
-                    characters.unbound.remove(0);
-                }
-                characters.unbound.push((timestamp.clone(), event.clone(), progress.current_area.clone()));
+        let (line_changed, event) = inner.read_line(line, live, running);
+        changed |= line_changed;
+        if let (true, Some(event)) = (crate::RADAR, &event) {
+            if let LogEvent::ZoneEntered { area, .. } = event {
+                // The big map's exit labels are read against this zone's exit names.
+                crate::minimap::set_label_candidates(exit_names(area));
             }
-            changed |= apply(routes, progress, &timestamp, &event);
-            match &event {
-                // A new zone: whatever fight there was is behind the player.
-                LogEvent::ZoneEntered { .. } => {
-                    *fight = None;
-                    *in_zone = running && live;
-                }
-                LogEvent::Dialogue { speaker, text } if live && *in_zone => {
-                    changed |= hear_boss(routes, progress, fight, *skip_optional, speaker, text);
-                }
-                LogEvent::Dialogue { .. } => {}
-            }
-            if crate::RADAR {
-                if let LogEvent::ZoneEntered { area, .. } = &event {
-                    // The big map's exit labels are read against this zone's exit names.
-                    crate::minimap::set_label_candidates(exit_names(area));
-                }
-                recorder.on_log(&event, live);
-            }
-            if let (true, LogEvent::Dialogue { speaker, text }) = (live, &event) {
-                recent.push_back((timestamp, speaker.clone(), text.clone()));
-                if recent.len() > RECENT_LINES {
-                    recent.pop_front();
-                }
-            }
+            recorder.on_log(event, live);
         }
-        // After the line's ticks: an entry's own ticks are not made in the zone entered.
-        inner.follow_session(line);
     }
     inner.progress.log_path = Some(path.to_string());
     inner.progress.log_offset = Some(read_through);
@@ -3721,6 +3773,135 @@ mod tests {
         assert_eq!(again.view().zone.unwrap().level, 7);
         again.progress.area_level = None;
         assert_eq!(again.view().zone.unwrap().level, 4);
+    }
+
+    /// A login's line; each is another one, as in the log (its time).
+    fn login() -> String {
+        static LOGINS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+        let n = LOGINS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        format!("2026/12/11 20:00:00 {n} 3ef23348 [INFO Client 308] Async connecting to fra.login.pathofexile2.com:21267")
+    }
+
+    fn level_up(name: &str, level: u32) -> String {
+        line("INFO", &format!(": {name} (Ranger) is now level {level}"))
+    }
+
+    /// Live log lines, read as `process` reads them. True when something changed.
+    fn read(inner: &mut Inner, lines: &[String]) -> bool {
+        lines.iter().fold(false, |changed, l| inner.read_line(l, true, true).0 | changed)
+    }
+
+    /// "Old" played past the Riverbank into Clearfell; the app was closed and started again.
+    fn old_kept() -> Inner {
+        let mut inner = playing();
+        inner.characters.select(&mut inner.progress, "Old", false).unwrap();
+        let wounded_man = npc("Wounded Man", "Reach... Clearfell... Find the Miller...");
+        play(&mut inner, &[enter("G1_1"), wounded_man, enter("G1_town"), enter("G1_2")]);
+        let inner = restart(&inner);
+        assert_eq!((inner.characters.active.as_deref(), inner.characters.active_source.as_deref()), (Some("Old"), Some("kept")));
+        assert!(inner.progress.completed.contains_key("enter-clearfell-encampment"));
+        inner
+    }
+
+    fn profile(inner: &Inner, name: &str) -> serde_json::Value {
+        serde_json::to_value(&inner.characters.profiles[name]).unwrap()
+    }
+
+    /// T4 (council F5): where the last character is kept, a login that leads straight into the
+    /// Riverbank while the kept profile is past it is a new character. It does not play on the
+    /// old profile: the binding is dropped, the ticks are held and go to the character the log
+    /// names next, and the old profile stays as it was.
+    #[test]
+    fn a_login_into_the_riverbank_past_it_is_a_new_character() {
+        let wounded_man = || npc("Wounded Man", "Reach... Clearfell... Find the Miller...");
+        let mut inner = old_kept();
+        // Progress kept from before any name was known (the owner's file has such a profile).
+        let before_names = inner.characters.profiles["Old"].clone();
+        inner.characters.profiles.insert(crate::characters::DEFAULT_PROFILE.into(), before_names);
+        let old = profile(&inner, "Old");
+        // The league start: a login, a character made, the Riverbank.
+        assert!(read(&mut inner, &[login(), enter("G1_1")]));
+        assert_eq!(inner.characters.active, None, "the kept character is not the one playing");
+        let view = inner.view();
+        assert_eq!((view.character, view.in_zone), (None, true), "the panel: Character not known yet");
+        assert_eq!(view.zone.unwrap().id, "G1_1");
+        assert!(view.steps.iter().all(|s| s.state != "done"), "the Riverbank's rows are open, not the old character's");
+        assert_eq!(profile(&inner, "Old"), old);
+        // Its ticks show at once and are held.
+        assert!(read(&mut inner, &[wounded_man()]));
+        assert!(inner.progress.completed.contains_key("talk-wounded-man"));
+        assert_eq!(inner.characters.unbound.len(), 2, "the entry and the line, for the character named next");
+        // A restart of the app in that first minute does not bring the old character back.
+        assert_eq!(restart(&inner).characters.active, None);
+        // The first level-up names it: its own profile, with what was held and nothing else.
+        assert!(read(&mut inner, &[level_up("New", 2)]));
+        assert_eq!((inner.characters.active.as_deref(), inner.characters.active_source.as_deref()), (Some("New"), Some("log")));
+        assert_eq!(inner.progress.completed.keys().collect::<Vec<_>>(), ["talk-wounded-man"]);
+        assert_eq!(inner.characters.profiles["New"].completed.keys().collect::<Vec<_>>(), ["talk-wounded-man"]);
+        assert_eq!(inner.view().level, Some(2));
+        assert_eq!(profile(&inner, "Old"), old, "the old profile is unchanged");
+        assert!(inner.characters.profiles.contains_key(crate::characters::DEFAULT_PROFILE), "progress from before names is not a new character's");
+        // From here on it is an ordinary character: kept over the next login, in the Riverbank too.
+        read(&mut inner, &[login(), enter("G1_1")]);
+        assert_eq!((inner.characters.active.as_deref(), inner.characters.active_source.as_deref()), (Some("New"), Some("kept")));
+
+        // The app started after the character was made: the same from the lines read on start.
+        let mut late = old_kept();
+        for l in [login(), enter("G1_1"), wounded_man()] {
+            late.read_line(&l, false, true);
+        }
+        assert_eq!(late.characters.active, None);
+        assert!(late.characters.unbound.is_empty(), "the backlog is not held as events");
+        read(&mut late, &[level_up("New", 2)]);
+        assert_eq!(late.characters.profiles["New"].completed.keys().collect::<Vec<_>>(), ["talk-wounded-man"]);
+        assert_eq!(profile(&late, "Old"), profile(&old_kept(), "Old"));
+
+        // A new login before anything named it (a disconnect): the old one is kept again, until
+        // the Riverbank is entered.
+        let mut cut = old_kept();
+        read(&mut cut, &[login(), enter("G1_1"), login()]);
+        assert_eq!(cut.characters.active.as_deref(), Some("Old"));
+        read(&mut cut, &[enter("G1_1")]);
+        assert_eq!(cut.characters.active, None);
+    }
+
+    /// T4: the character kept stays, and its ticks are made at once, wherever the sign is not
+    /// there: a restart of the app or of the game mid-run, a walk back into the Riverbank, a
+    /// character that has not left the Riverbank yet.
+    #[test]
+    fn the_kept_character_ticks_at_once_where_no_new_one_shows() {
+        let kept = |inner: &Inner, name: &str| {
+            assert_eq!((inner.characters.active.as_deref(), inner.characters.active_source.as_deref()), (Some(name), Some("kept")));
+        };
+        // The app restarted mid-run, the character in Clearfell: the next entry ticks at once.
+        let mut inner = old_kept();
+        assert!(!inner.progress.completed.contains_key("enter-grelwood"));
+        assert!(read(&mut inner, &[enter("G1_4")]));
+        kept(&inner, "Old");
+        assert!(inner.progress.completed.contains_key("enter-grelwood"));
+        // The game restarted: it puts the character back where it left.
+        read(&mut inner, &[login(), enter("G1_4"), enter("G1_5")]);
+        kept(&inner, "Old");
+        // A walk back from the encampment into the Riverbank is no login.
+        read(&mut inner, &[login(), enter("G1_town"), enter("G1_1")]);
+        kept(&inner, "Old");
+        assert!(inner.progress.completed.contains_key("enter-grelwood"), "its ticks are there");
+        // The first entry the app reads after its own start is not known to follow a login.
+        let mut started = old_kept();
+        read(&mut started, &[enter("G1_1")]);
+        kept(&started, "Old");
+        // A character still in the Riverbank logs in there: the same one, as far as anyone knows.
+        let mut young = playing();
+        play(&mut young, &[enter("G1_1"), npc("Wounded Man", "Reach... Clearfell... Find the Miller...")]);
+        let mut young = restart(&young);
+        read(&mut young, &[login(), enter("G1_1")]);
+        kept(&young, "Hero");
+        assert!(young.progress.completed.contains_key("talk-wounded-man"));
+        // A character the log named in this login is not dropped by a later one's first entry
+        // alone: only a kept binding is.
+        let mut named = old_kept();
+        read(&mut named, &[login(), enter("G1_2"), level_up("Old", 9), enter("G1_town"), enter("G1_1")]);
+        assert_eq!((named.characters.active.as_deref(), named.characters.active_source.as_deref()), (Some("Old"), Some("log")));
     }
 
     /// R4: which rows the app can tick by itself, and the waypoint row implied by a later entry.
