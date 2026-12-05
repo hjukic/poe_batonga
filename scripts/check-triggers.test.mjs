@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { check, linesFromTables, loadLines, loadRoutes, shownText, triggerLines, variantStem } from './check-triggers.mjs';
+import { check, LOG_SPEAKERS, linesFromTables, loadLines, loadRoutes, shownText, triggerLines, variantStem } from './check-triggers.mjs';
 
 const ROUTES = fileURLToPath(new URL('../data/routes/', import.meta.url));
 const routes = loadRoutes(ROUTES);
@@ -62,6 +62,7 @@ test('a trigger that matches the tables passes; kinds come from the tables', () 
       step('b', one([{ id: 'Renly_Talk_A1', speaker: 'Renly', text: 'Take care.' }]), 'panel'),
     ]),
     lines,
+    {},
   );
   assert.deepEqual(result, { triggers: 2, errors: [], warnings: [] });
 });
@@ -76,6 +77,7 @@ test('a patch that changes or drops a line is an error that says what changed', 
       step('b', one([{ id: 'RenlyRuneSpikes', speaker: 'Renly', text: 'Here are your spikes.' }])),
     ]),
     linesFromTables(patched),
+    {},
   );
   assert.equal(errors.length, 2, errors.join('\n'));
   assert.match(errors[0], /RustKingEmerge text changed\n {4}was: "This is our land\. We stand united!"\n {4}now: "This land is ours!"/);
@@ -86,9 +88,33 @@ test('the speaker must be the Name the log shows, not the ShortName', () => {
   const { errors } = check(
     route([step('a', one([{ id: 'RustKingEmerge', speaker: 'Rust King', text: 'This is our land. We stand united!' }]))]),
     linesFromTables(tables),
+    {},
   );
   assert.equal(errors.length, 1);
   assert.match(errors[0], /speaker is The Rust King, the trigger says Rust King \(that is its ShortName/);
+});
+
+test('a line the log names another speaker for passes only as recorded in LOG_SPEAKERS', () => {
+  assert.deepEqual(LOG_SPEAKERS.RustKingEmerge, { table: 'The Rust King', log: 'Ghostly Voice' });
+  const text = 'This is our land. We stand united!';
+  const run = (speaker, t = tables) => check(route([step('a', one([{ id: 'RustKingEmerge', speaker, text }]), 'bark')]), linesFromTables(t));
+  // The recorded pair: the table says The Rust King, the trigger the log's Ghostly Voice.
+  assert.deepEqual(run('Ghostly Voice'), { triggers: 1, errors: [], warnings: [] });
+  // Another trigger speaker for that id, the table's own included: the log would not match it.
+  for (const speaker of ['The Rust King', 'Rust King', 'Mortimer']) {
+    const { errors } = run(speaker);
+    assert.equal(errors.length, 1, speaker);
+    assert.match(errors[0], new RegExp(`RustKingEmerge is logged as Ghostly Voice \\(LOG_SPEAKERS\\), the trigger says ${speaker}$`));
+  }
+  // Another table speaker: a patch moved the line, the recorded pair no longer holds.
+  const patched = structuredClone(tables);
+  patched.npctextaudio[2].NPCs.Ids = ['Metadata/NPC/Four_Act1/Renly'];
+  const { errors } = run('Ghostly Voice', patched);
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /RustKingEmerge speaker is Renly, LOG_SPEAKERS records The Rust King \(logged as Ghostly Voice\)$/);
+  // A second speaker added to the table is a change too.
+  patched.npctextaudio[2].NPCs.Ids = ['Metadata/Monsters/Four_Act1/RustKing', 'Metadata/NPC/Four_Act1/Renly'];
+  assert.match(run('Ghostly Voice', patched).errors[0], /speaker is The Rust King \/ Renly, LOG_SPEAKERS records/);
 });
 
 test('a missing variant, another zone and a wrong evidenceKind are warnings', () => {

@@ -12,7 +12,8 @@
     "desktop:build": "tauri build --no-bundle",
     "layouts:update": "scripts/update-layouts.sh",
     "icons:update": "scripts/update-icons.sh",
-    "triggers:check": "scripts/check-triggers.sh"
+    "triggers:check": "scripts/check-triggers.sh",
+    "release:check": "scripts/release-check.sh"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.0.0"

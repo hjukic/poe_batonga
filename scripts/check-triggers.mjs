@@ -13,6 +13,8 @@
 // NPCTalkDialogueTextAudio, its text in shown form is the trigger's text, and the speaker is
 // the `Name` of one of the row's NPCs (NPCTextAudio.NPCs, NPCTalkDialogueTextAudio.NPC1).
 // A line without an id (the two first triggers) is looked up by speaker and text.
+// A line the log names another speaker for than the table (LOG_SPEAKERS) passes only with the
+// recorded pair on both sides.
 // Warnings: random or class variants of a line that the trigger lacks, a trigger bound to
 // another zone than its checklist's, an evidenceKind that does not match the table, and a
 // line said in more than one way: its text in another row of the same speaker, its row
@@ -137,8 +139,19 @@ export function triggerLines(trigger) {
   return trigger.lines ?? [{ speaker: trigger.speaker, text: trigger.text }];
 }
 
-/** Checks every npcLine trigger. Returns {triggers, errors, warnings}; each finding names the step. */
-export function check(routes, lines) {
+/** Lines whose speaker the log names differently from the game's table, by id: the table's
+ *  speaker, the log's, and where that was seen. The check passes such a line only when both
+ *  sides are as recorded: another table speaker, or a trigger that names anyone but the log's
+ *  speaker, is still an error. */
+export const LOG_SPEAKERS = {
+  // The Rust King rises at the third obelisk; the owner's Red Vale logs (2026-11-12 and
+  // 2026-11-13) record his line from "Ghostly Voice" (data/routes/red-vale.json, v0.1.111).
+  RustKingEmerge: { table: 'The Rust King', log: 'Ghostly Voice' },
+};
+
+/** Checks every npcLine trigger. Returns {triggers, errors, warnings}; each finding names the step.
+ *  logSpeakers: the lines the log names another speaker for (LOG_SPEAKERS). */
+export function check(routes, lines, logSpeakers = LOG_SPEAKERS) {
   const errors = [];
   const warnings = [];
   const byText = new Map();
@@ -182,7 +195,14 @@ export function check(routes, lines) {
         if (row.text !== want.text) {
           errors.push(`${where}: ${row.id} text changed\n    was: ${JSON.stringify(want.text)}\n    now: ${JSON.stringify(row.text)}`);
         }
-        if (!row.speakers.includes(want.speaker)) {
+        const recorded = logSpeakers[row.id];
+        if (recorded) {
+          if (want.speaker !== recorded.log) {
+            errors.push(`${where}: ${row.id} is logged as ${recorded.log} (LOG_SPEAKERS), the trigger says ${want.speaker}`);
+          } else if (row.speakers.length !== 1 || row.speakers[0] !== recorded.table) {
+            errors.push(`${where}: ${row.id} speaker is ${row.speakers.join(' / ') || 'nobody'}, LOG_SPEAKERS records ${recorded.table} (logged as ${recorded.log})`);
+          }
+        } else if (!row.speakers.includes(want.speaker)) {
           const short = row.shortNames.includes(want.speaker) ? ' (that is its ShortName; the log shows Name)' : '';
           errors.push(`${where}: ${row.id} speaker is ${row.speakers.join(' / ') || 'nobody'}, the trigger says ${want.speaker}${short}`);
         }
@@ -201,7 +221,8 @@ export function check(routes, lines) {
       // The same line said another way: the trigger may tick at another time or not at all.
       const speakers = new Set(triggerLines(trigger).map((l) => l.speaker));
       for (const row of found) {
-        const others = row.speakers.filter((s) => !speakers.has(s));
+        const recorded = logSpeakers[row.id];
+        const others = row.speakers.filter((s) => !speakers.has(s) && !(recorded && speakers.has(recorded.log) && s === recorded.table));
         if (others.length) warnings.push(`${where}: ${row.id} is also spoken by ${others.join(' / ')}`);
         // Another row with this text only matters when the log could name the same speaker:
         // the tracker matches speaker and text ("As you wish." is also many vendors' line).
