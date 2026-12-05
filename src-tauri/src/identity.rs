@@ -440,7 +440,7 @@ mod tests {
             routes: vec![], progress: Default::default(), characters: Default::default(),
             identity: Default::default(), log: crate::tracker::LogStatus {
                 connected: false, path: None, message: String::new(),
-            }, save_path: None, skip_optional: false, recent: Default::default(),
+            }, save_path: None, skip_optional: false, quest_reading: crate::quest_screen::READS, recent: Default::default(),
             fight: None, in_zone: false, saved_at: Default::default(), session: Default::default(), problems: Default::default(),
         }
     }

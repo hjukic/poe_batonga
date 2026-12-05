@@ -46,9 +46,11 @@ own kill row. While "Optional content" is off, an optional boss
 (Kedge Bay's Doran, Traitor's Passage's Balbala) starts no fight: its row is not listed, so it
 neither hides the panel nor becomes "probably done"; its kill line still ticks it.
 
-Each row the panel gets says whether the app can tick it by itself on this platform
-(`tracked`): a log trigger, a boss kill (its fight starts when the boss speaks) and a
-quest-tracker rule (Windows, Linux). Other rows tick by a click or by inference only.
+Each row the panel gets says whether the app can tick it by itself in this run
+(`tracked`): a log trigger, a boss kill (its fight starts when the boss speaks) and, while
+the quest tracker is read, a quest-tracker rule (Windows, Linux; not with
+`BATONGA_SCREEN_RECOGNITION=0`, `docs/quest-tracker.md`). Other rows tick by a click or by
+inference only.
 
 One log event ticks at most one row of a list: when several match, the last whose `after`
 holds (the caravan's late Trial entry ticks "Waypoint to the Trial", not the skipped early

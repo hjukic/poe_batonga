@@ -130,6 +130,18 @@ give the loop the column's lines of text.
   one `cmd` window: `set BATONGA_SCREEN_RECOGNITION=0`, then start `poe-batonga.exe` from
   that window (a space after the 0 does no harm). Test:
   `only_zero_switches_the_screen_reading_off`; the Windows start is type-checked only.
+- **With the switch set, the rows only the tracker can tick are click-only rows** (W1b,
+  2026-12-06). Whether the tracker is read is asked once, when the app starts
+  (`quest_screen::reading`: the system reads it and the switch is not set;
+  `Inner::quest_reading`). Without it a row with a quest-tracker rule and nothing else (no
+  log trigger, no boss fight) is sent as `tracked: false`, state `manual`, like any hand
+  row: the ring for "a click ticks it" and not the arrow; the heading goes to the first
+  open row the app can tick, as past any hand row; and it can be walked past. Rows the log or a boss fight
+  ticks are tracked either way. Before, `tracked` followed the system's constant alone
+  (`READS`), so with the switch set such a row kept the marker of a row the app ticks and
+  the player waited for a tick that could not come. A reader that fails (the panel's "Quest
+  tracker not read") changes no marker: it may read again. Test:
+  `rows_only_the_quest_tracker_ticks_are_click_only_while_it_is_not_read`.
 - Lines compare normalized (lower case, letters and digits, apostrophes dropped) and within
   one edit per 10 letters (quest names one per 8; none below 8 letters). A quest name starts
   a block; a line said by several quests counts only under its quest's name. A line wrapped
