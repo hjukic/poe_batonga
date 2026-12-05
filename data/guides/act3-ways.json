@@ -1,7 +1,132 @@
 {
  "act": 3,
- "about": "The way through each Act 3 zone: the fields are those of act1-ways.json (its about).",
- "measure": {},
- "zones": {},
- "without": {}
+ "about": "The way through each Act 3 zone: the fields are those of act1-ways.json (its about). Beyond Act 1: what a tag stands for was checked in the game's own room files (read with poe_data_tools: the room the graphs' tag is filled with and the objects in it), not taken from the tag's name; a stop's note names the room where that decided it. Several rows sit in the room the player comes in by, which the graphs keep as one node: node entrance (or Entrance) is that room, depth 0 (the Jungle Ruins' waypoint, Stone Altar and Waterways door; the Machinarium's and the Sanctum's Alva; Zicoatl, whose arena is the Sanctum's entrance). A node of two tags (a|b) is a room the game shuffles between two spots (the Apex of Filth's filth pools). Where the route's target tag is not the row's place, the stop has the place's node and its note says why (the Apex's boss tag is the cauldron). measure: far is the exit the campaign takes last, except the Jungle Ruins, whose last exit (the Matlan Waterways) is in its entrance room: there the way runs to the Infested Barrens (to_outskirts: two layouts name no area on it); null where the far place is in no graph (the Temple of Chaos's door to the Trial) or where the zone is a dead end back to its entrance (Jiquani's Sanctum). Every zone here is entered first from where measure's from says; a later visit by waypoint or portal shows no triangle.",
+ "measure": {
+  "G3_1": {"from": "G2_town", "far": "exit:G3_town"},
+  "G3_3": {"from": "G3_town", "far": "to_outskirts"},
+  "G3_4": {"from": "G3_3", "far": "boss"},
+  "G3_2_1": {"from": "G3_3", "far": "exit:G3_5"},
+  "G3_5": {"from": "G3_2_1", "far": "exit:G3_6_1"},
+  "G3_10_Airlock": {"from": "G3_5", "far": null},
+  "G3_10": {"from": "G3_10_Airlock", "far": "trialmaster"},
+  "G3_6_1": {"from": "G3_5", "far": "exit:G3_6_2"},
+  "G3_6_2": {"from": "G3_6_1", "far": null},
+  "G3_2_2": {"from": "G3_3", "far": "exit:G3_7"},
+  "G3_7": {"from": "G3_2_2", "far": "boss"},
+  "G3_8": {"from": "G3_town", "far": "exit:G3_9"},
+  "G3_9": {"from": "G3_8", "far": "boss"},
+  "G3_11": {"from": "G3_8", "far": "filth_pools|filth_pools_fake"},
+  "G3_12": {"from": "G3_town", "far": "sun_above_left|sun_above_right"},
+  "G3_14": {"from": "G3_town", "far": "exit:G3_16"},
+  "G3_16": {"from": "G3_14", "far": "exit:G3_17"},
+  "G3_17": {"from": "G3_16", "far": "boss"}
+ },
+ "zones": {
+  "G3_1": {
+   "from": "G2_town",
+   "entrance": "From the Caravan",
+   "stops": [
+     {"steps": ["marsh-hooded-one"], "label": "Hooded One", "depth": 0, "way": true, "node": "entrance", "note": "The Hooded One stands in the entrance room (sand/entrance_01: HoodedMentorSandsweptMarsh, beside the caravan's stash and waypoint)."},
+     {"steps": ["hanging-tree-corpse"], "label": "Hanging Tree", "depth": 0.43, "way": true, "node": "landmark", "note": "sand/landmark_01: the Hanging Tree minimap icon (SandsweptMarshCorpseSecret), hanging bodies."},
+     {"steps": ["kill-rootdredge"], "label": "Rootdredge", "depth": 0.47, "way": true, "node": "boss", "note": "sand/boss_01: the boss room (BossRoomMinimapIcon), the zone's only."},
+     {"steps": ["enter-ziggurat-encampment"], "label": "Encampment", "kind": "exit", "depth": 0.79, "way": true, "node": "exit:G3_town"},
+     {"steps": ["orok-campsite-basket"], "label": "Orok Campsite", "depth": 0.84, "node": "carver", "note": "landmark_01: the Basket chest and two named rares (Ranbu the Pale Shaman, Garkam), the zone's only; the game's icon calls it the Azak Campfire."}
+   ]
+  },
+  "G3_3": {
+   "from": "G3_town",
+   "entrance": "From town",
+   "stops": [
+     {"steps": ["jungle-ruins-waypoint", "large-soul-core-altar", "enter-matlan-waterways"], "label": {"jungle-ruins-waypoint": "Waypoint", "large-soul-core-altar": "Stone Altar", "enter-matlan-waterways": "Matlan Waterways"}, "kind": {"enter-matlan-waterways": "exit"}, "depth": 0, "way": true, "node": "entrance", "note": "The room the player comes in by from town (entrance_01, entrance_02) holds the waypoint, the Stone Altar (WaterwaysUnlockControl) and the door to the Matlan Waterways (WaterwaysTransition) side by side, about 33 tiles straight out from the town's door. The graphs name no exit to the Waterways; the route's \"Waypoint by Venom Crypts\" does not hold."},
+     {"steps": ["enter-venom-crypts"], "label": "Venom Crypts", "kind": "exit", "depth": 0.45, "way": true, "node": "to_snek", "note": "to_snek is the crypts' door (exit_snakepit_01). The other exit to the crypts, snake_exit (0.86), is the one-way way out of them, next to the exit to the Infested Barrens."},
+     {"steps": ["kill-silverfist"], "label": "Silverfist", "depth": 0.56, "way": true, "node": "clearing_boss", "note": "clearingfeatures/bossclearing_01: the boss room (BossRoomMinimapIcon)."},
+     {"steps": ["troubled-camp-gwendolyn"], "label": "Troubled Camp", "depth": 0.62, "node": "landmark", "note": "The landmark room is the troubled camp (landmark_01: Gwendolyn Albright, TroubledCampLandmarkTitle)."},
+     {"steps": ["enter-infested-barrens"], "label": "Infested Barrens", "kind": "exit", "depth": 0.86, "way": true, "node": "to_outskirts", "note": "The exit to the Infested Barrens (exit_jungleanterior); two layouts name no area on it."}
+   ]
+  },
+  "G3_4": {
+   "from": "G3_3",
+   "entrance": "From the Ruins",
+   "stops": [
+     {"steps": ["crypts-sarcophagus"], "label": "Sarcophagus", "depth": 0.59, "node": "story_glyph", "note": "story_room: the Priesthood Crypt icon and the landmark sarcophagi (magic, rare); the Combo room has only plain ones."},
+     {"steps": ["orok-poison"], "label": "Orok Poison", "depth": 0.93, "way": true, "node": "boss", "note": "unique/boss_01, boss_02: the Den of the Serpent Priestess with the Corpse chest (SnakeLadyPotionChest) and the one-way exit back; one of the two rooms per layout."}
+   ]
+  },
+  "G3_2_1": {
+   "from": "G3_3",
+   "entrance": "From the Ruins",
+   "stops": [
+     {"steps": ["barrens-waypoint"], "label": "Waypoint", "depth": 0, "way": true, "node": "entrance", "note": "The waypoint is in the room the player comes in by (entrance_jungledepths_01). No room holds Alva: no mark."},
+     {"steps": ["troubled-camp-sebastian"], "label": "Troubled Camp", "depth": 0.4, "way": true, "node": "landmark", "note": "The landmark room is the troubled camp (landmark_01, landmark_01_v2: Sebastian Carroway, TroubledCampLandmarkTitle)."},
+     {"steps": ["enter-chimeral-wetlands"], "label": "Chimeral Wetlands", "kind": "exit", "depth": 0.87, "way": true, "node": "exit:G3_5"}
+   ]
+  },
+  "G3_5": {
+   "from": "G3_2_1",
+   "entrance": "From the Barrens",
+   "stops": [
+     {"steps": ["ravaged-camp-logbook"], "label": "Ravaged Camp", "depth": 0.4, "way": true, "node": "encampment", "note": "The encampment room is the ravaged camp (landmark_01: RavagedCampGlyph, RavagedCampLandmarkTitle). The landmark room is the toxic maze, no row's."},
+     {"steps": ["temple-of-chaos-wp"], "label": "Temple of Chaos", "kind": "exit", "depth": 0.6, "node": "exit:G3_10_Airlock"},
+     {"steps": ["kill-xyclucian", "enter-machinarium"], "label": {"kill-xyclucian": "Xyclucian", "enter-machinarium": "Machinarium"}, "kind": {"enter-machinarium": "exit"}, "depth": 0.75, "way": true, "node": "exit:G3_6_1", "note": "Xyclucian's arena holds the door to the Machinarium (exit_01: the boss's pillars, its force-field doors and Machinarium_AreaTransition; key teleport1disabled-Arena)."}
+   ]
+  },
+  "G3_6_1": {
+   "from": "G3_5",
+   "entrance": "From the Wetlands",
+   "stops": [
+     {"steps": ["machinarium-alva", "small-soul-core-altar"], "label": {"machinarium-alva": "Alva", "small-soul-core-altar": "Altar"}, "depth": 0, "way": true, "node": "Entrance", "note": "Alva is summoned and the first core placed in the room the player comes in by (entrance_2: SummonAlly, KeyPedestal_Entrance)."},
+     {"steps": ["kill-blackjaw"], "label": "Blackjaw", "depth": 1, "node": "bossoffice"},
+     {"steps": ["enter-jiquanis-sanctum"], "label": "Jiquani's Sanctum", "kind": "exit", "depth": 0.83, "way": true, "node": "exit:G3_6_2"}
+   ]
+  },
+  "G3_6_2": {
+   "from": "G3_6_1",
+   "entrance": "From the Machinarium",
+   "stops": [
+     {"steps": ["sanctum-alva", "kill-zicoatl", "sanctum-to-jungle-ruins"], "label": {"sanctum-alva": "Alva", "kill-zicoatl": "Zicoatl", "sanctum-to-jungle-ruins": "Waypoint"}, "depth": 0, "way": true, "node": "entrance", "note": "The room the player comes in by is Zicoatl's arena and holds Alva and the waypoint (entrance_01: ZicoatlaBossArenaTitle, BossPowerGem, SummonAlly, the waypoint; keys teleport1disabled-Arena)."},
+     {"steps": ["medium-soul-cores"], "label": "Generators", "depth": 0.79, "node": "generator", "note": "Two generator rooms per layout (workshop_generator_01), both at about the same depth: one mark for both."}
+   ]
+  },
+  "G3_2_2": {
+   "from": "G3_3",
+   "entrance": "From the Ruins",
+   "stops": [
+     {"steps": ["kill-narag"], "label": "Narag", "depth": 0.15, "way": true, "node": "waterways_lake", "note": "waterways_lake_01 to 04: the Shaman's Hut icon and Narag of the Vile Word, the zone's only."},
+     {"steps": ["bog-corpse-servi", "enter-azak-bog"], "label": {"bog-corpse-servi": "Corpse", "enter-azak-bog": "Azak Bog"}, "kind": {"enter-azak-bog": "exit"}, "depth": 0.42, "way": true, "node": "exit:G3_7", "note": "exit_carverbog_01, 02: the door to the Azak Bog with Servi's son's grave (the Jungle Grave icon, ServiSonGraveTitle) and the waypoint. The pressure pads (VaalPressurePlate icons) are in three rooms: no mark."}
+   ]
+  },
+  "G3_7": {
+   "from": "G3_2_2",
+   "entrance": "From the Waterways",
+   "stops": [
+     {"steps": ["flameskin-rituals"], "label": "Flameskin", "depth": 0.49, "way": true, "node": "burningman", "note": "The burningman room is the effigy landmark whose burning gives the zone's landmark buff (burningman_01: BurningManEffigyCentral, EffigyRoomTitle, CarverBogLandmarkBuffReceived)."},
+     {"steps": ["kill-ignagduk"], "label": "Ignagduk", "depth": 0.88, "way": true, "node": "boss"}
+   ]
+  },
+  "G3_11": {
+   "from": "G3_8",
+   "entrance": "From the Drowned City",
+   "stops": [
+     {"steps": ["apex-cauldron"], "label": "Cauldron", "depth": 0.33, "node": "boss", "note": "The node tagged boss is the cauldron keeper's room (boss_01: LandmarkCauldron, CauldronKeeperTitle), not the Queen's."},
+     {"steps": ["kill-queen-of-filth"], "label": "Queen of Filth", "depth": 0.55, "way": true, "node": "filth_pools|filth_pools_fake", "note": "The Queen's arena is the filth pools room (filth_pools_01: QueenOfFilthArenaEntranceTitle, BossRoomMinimapIcon); both pool nodes carry shuffle1, so it is either of the two."}
+   ]
+  },
+  "G3_16": {
+   "from": "G3_14",
+   "entrance": "From Utzaal",
+   "stops": [
+     {"steps": ["sacrificial-altar", "place-the-heart"], "label": "Sacrificial Altar", "depth": 0.39, "node": "boss", "note": "The node tagged boss is the sacrifice table (boss_01: SacrificialHeartPlace, SacrificeTableTitle)."},
+     {"steps": ["enter-black-chambers"], "label": "Black Chambers", "kind": "exit", "depth": 0.56, "way": true, "node": "exit:G3_17"}
+   ]
+  }
+ },
+ "without": {
+  "G3_10_Airlock": "The graph is one small room and its roof, with no exit to the Trial: the waypoint and the Trial's door have no place to measure.",
+  "G3_10": "One row, the trial itself: a line of rooms from the door to the Trialmaster.",
+  "G3_8": "Each visit lists one place at most: the Apex of Filth's exit, then the Molten Vault's, then the waypoint (no tag) with the optional Drowned Quarters (three interior rooms, no one place).",
+  "G3_9": "One place: Mektul's arena (boss, 0.43), from which the player portals out.",
+  "G3_12": "One place: Ketzuli's arena at the top, where Alva is summoned after him (sun_above_left or sun_above_right, 0.71: boss_01 to boss_04, KetzuliBossArenaTitle, SummonAlva). The way back is the entrance.",
+  "G3_14": "One place: Napuatzi's arena with the exit to Aggorat (boss, 0.68). The heart drops from Vaal Goliaths anywhere; the idols are behind three side doors (interior rooms 0.25 to 0.94): no one place.",
+  "G3_17": "One place: Doryani's arena (boss, 0.76), where the loot also falls; the way back is a portal."
+ }
 }
