@@ -1,7 +1,82 @@
 {
  "act": 2,
- "about": "The way through each Act 2 zone: the fields are those of act1-ways.json (its about).",
- "measure": {},
- "zones": {},
- "without": {}
+ "about": "The way through each Act 2 zone: the fields are those of act1-ways.json (its about). Most zones are entered from the Ardura Caravan (G2_town: \"From the Caravan\"), the first from Clearfell Encampment (G1_town). A node's exit names only the first area it leads to; the others are in its keys (entranceN leads to the zone's Nth connection; \"disabled\" while shut). Where a row's exit is such a key, its node is that node's tag and its note says so: the Vastiri Outskirts' way to the caravan and the Valley of the Titans' door to the Titan Grotto are both on the node the player arrives at. An arena the graphs set beside the map without edges (the Heart of Keth below the Buried Shrines) has no depth of its own; its place is the way down. Kabala's place is the node the snake corridors end at (edge kind BuriedLevel1RoomsSnake), the vultures' the dead-end room the graphs tag boss. Thirteen of the eighteen zones show one place or none (without).",
+ "measure": {
+  "G2_1": {"from": "G1_town", "far": "boss"},
+  "G2_3a": {"from": "G2_town", "far": null},
+  "G2_10_1": {"from": "G2_town", "far": "exit:G2_10_2"},
+  "G2_10_2": {"from": "G2_10_1", "far": "bossman"},
+  "G2_2": {"from": "G2_town", "far": "exit:G2_3"},
+  "G2_3": {"from": "G2_2", "far": "boss"},
+  "G2_13": {"from": "G2_town", "far": null},
+  "G2_5_1": {"from": "G2_town", "far": "exit:G2_5_2"},
+  "G2_5_2": {"from": "G2_5_1", "far": "boss"},
+  "G2_4_1": {"from": "G2_town", "far": "exit:G2_4_2"},
+  "G2_4_2": {"from": "G2_4_1", "far": "exit:G2_4_3"},
+  "G2_4_3": {"from": "G2_4_2", "far": "bossentrance"},
+  "G2_6": {"from": "G2_town", "far": null},
+  "G2_7": {"from": "G2_6", "far": "boss"},
+  "G2_8": {"from": "G2_town", "far": "exit:G2_9_1"},
+  "G2_9_1": {"from": "G2_8", "far": "exit:G2_9_2"},
+  "G2_9_2": {"from": "G2_9_1", "far": "boss"},
+  "G2_12": {"from": "G2_town", "far": "boss"}
+ },
+ "zones": {
+  "G2_1": {
+   "from": "G1_town",
+   "entrance": "From the Encampment",
+   "stops": [
+     {"steps": ["kill-rathbreaker"], "label": "Rathbreaker", "depth": 0.83, "way": true, "node": "boss"},
+     {"steps": ["enter-ardura-caravan"], "label": "Ardura Caravan", "kind": "exit", "depth": 0, "way": true, "node": "entrance1", "note": "The way to the caravan is on the node the player arrives at: tagged entrance1, its keys entrance2 and entrance3 are the zone's two connections to the Ardura Caravan (its exit field names only the first, Clearfell Encampment). The route's \"Portal back to the start\" says the same."}
+   ]
+  },
+  "G2_2": {
+   "from": "G2_town",
+   "entrance": "From the Caravan",
+   "stops": [
+     {"steps": ["kill-balbala"], "label": "Balbala", "depth": 0.77, "node": "boss_entrance"},
+     {"steps": ["enter-halani-gates"], "label": "The Halani Gates", "kind": "exit", "depth": 0.93, "way": true, "node": "exit:G2_3"}
+   ]
+  },
+  "G2_4_1": {
+   "from": "G2_town",
+   "entrance": "From the Caravan",
+   "stops": [
+     {"steps": ["kill-kabala"], "label": "Kabala", "depth": 0.45, "way": true, "node": "miniboss", "note": "The graphs tag no boss in Keth. The node tagged miniboss (one per layout) is where the snake corridors end: in all 8 layouts every edge of kind BuriedLevel1RoomsSnake belongs to one network that ends there, and all three of its edges are such corridors. The sources: snakes mean you are on her way (angormus, celteron), in the first half (celteron). The exit to the Lost City carries teleport1disabled-Arena, elsewhere the key of a boss's arena; what that arena holds is not known."},
+     {"steps": ["enter-lost-city"], "label": "The Lost City", "kind": "exit", "depth": 0.77, "way": true, "node": "exit:G2_4_2"}
+   ]
+  },
+  "G2_6": {
+   "from": "G2_town",
+   "entrance": "From the Caravan",
+   "stops": [
+     {"steps": ["enter-titan-grotto"], "label": "The Titan Grotto", "kind": "exit", "depth": 0, "way": true, "node": "centre", "note": "The Titan Grotto's door is on the node the player arrives at: tagged centre, its key entrance3disabled is the zone's third connection, the Titan Grotto, shut until the seals are found (its exit field names only the first, the caravan). The three seals lie in three directions (shrine_1 to shrine_3, 0.53 to 1.00): no one place, no mark."},
+     {"steps": ["relic-altar"], "label": "Relic Altar", "depth": 0.53, "node": "altar"}
+   ]
+  },
+  "G2_8": {
+   "from": "G2_town",
+   "entrance": "From the Caravan",
+   "stops": [
+     {"steps": ["the-unremembered"], "label": "The Unremembered", "depth": 0, "way": true, "src": ["angormus", "celteron"]},
+     {"steps": ["kill-vultures"], "label": "Vultures", "depth": 0.55, "way": true, "node": "boss", "note": "The node tagged boss: one per layout, in all 8 layouts a dead-end room off the pillared hall next to the exit (the row's \"side area\"); the only fight among the rows. No source names the tag."},
+     {"steps": ["enter-path-of-mourning"], "label": "Path of Mourning", "kind": "exit", "depth": 0.79, "way": true, "node": "exit:G2_9_1"}
+   ]
+  }
+ },
+ "without": {
+  "G2_3a": "One room in the graphs, the start, which is also the way back to the caravan; Asala has no place of her own.",
+  "G2_10_1": "One place: the exit to Mawdun Mine (0.67). The Faridun War Cache has no tag; the sources say only that it lies by the wall in an open area.",
+  "G2_10_2": "One place: Rudja's room (bossman, 0.80), where Risu shouts for his cage to be broken as Rudja dies; the way out is a portal.",
+  "G2_3": "One place: Jamanra (boss, 0.70). The gate where Asala is summoned and the stairs down to the checkpoint have no tag; the way out is a portal.",
+  "G2_13": "One room in the graphs, the entrance: the trial's rooms are not in them and the waypoint has no tag.",
+  "G2_5_1": "One place: the exit to the Bone Pits at the far end (1.00). No source places the Shrine of Bones (sculpture_glyph, one per layout at 0.41, may be it).",
+  "G2_5_2": "One place: Iktab and Ekbab at the far end (boss, 1.00). The Sun Clan Relic drops from any hyena: no one place.",
+  "G2_4_2": "One place: the exit to the Buried Shrines (0.85). No source places the Ninth Treasure (the boss tag, one of two nodes per layout at 0.80 and next to the exit in four of six layouts, may be it); the Golden Tomb has no tag.",
+  "G2_4_3": "One place: the way down to the Heart of Keth (bossentrance, 0.53), where Azarian is fought; his arena is set beside the map without edges, so it has no depth of its own. No source places the Water Goddess, the guarded sarcophagus or the offering.",
+  "G2_7": "One place: Zalmarath at the far end (boss, 0.93); the way out is a portal.",
+  "G2_9_1": "One place: the exit to the Spires of Deshar (0.75). The Hushed Urn has no tag.",
+  "G2_9_2": "One place: Tor Gul (boss, 0.65). No source places the Sisters of Garukhan shrine (landmark, one per layout at 0.27, may be it).",
+  "G2_12": "One place: Jamanra at the far end (boss, 0.78); the way out is a portal or a log-out."
+ }
 }
