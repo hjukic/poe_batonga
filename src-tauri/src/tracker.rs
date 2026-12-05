@@ -671,14 +671,14 @@ fn is_boss(step: &Step) -> bool {
     step.parts.iter().any(|p| p.style.as_deref() == Some("boss"))
 }
 
-/// Whether the app can tick a step by itself on this platform: a log trigger, a boss kill
-/// (its fight starts when the boss speaks and ends with the kill line or as "likely" after
+/// Whether the app can tick a step by itself in this run: a log trigger, a boss kill (its
+/// fight starts when the boss speaks and ends with the kill line or as "likely" after
 /// `FIGHT_QUIET`; not a boss marked `silent`: it never speaks, so no fight is seen), and
-/// where the quest tracker is read (`quest_screen::READS`) a quest-tracker rule. Otherwise a
-/// click or an implied tick only.
-pub fn tracked(step: &Step) -> bool {
+/// while the quest tracker is read (`quest_reading`: `Inner::quest_reading`) a quest-tracker
+/// rule. Otherwise a click or an implied tick only.
+pub fn tracked(step: &Step, quest_reading: bool) -> bool {
     step.kind == "objective"
-        && (step.trigger.is_some() || (is_boss(step) && !step.silent) || (crate::quest_screen::READS && !step.screen.is_empty()))
+        && (step.trigger.is_some() || (is_boss(step) && !step.silent) || (quest_reading && !step.screen.is_empty()))
 }
 
 /// Whether a step's trigger is a zone entry into another area: it leaves the zone.
@@ -879,6 +879,12 @@ pub struct Inner {
     /// The page's "Optional content" is off: the compass passes over optional steps, and an
     /// optional boss starts no fight (`hear_boss`).
     pub skip_optional: bool,
+    /// Whether the quest tracker is read in this run (`quest_screen::reading`, asked once at
+    /// the start): the system reads it and `BATONGA_SCREEN_RECOGNITION=0` is not set. Without
+    /// it a row only the quest tracker can tick is a click-only row: not `tracked`, state
+    /// "manual" (W1b, 2026-12-06: with the switch set such a row kept the marker of a row the
+    /// app ticks, and the player waited for a tick that could not come).
+    pub quest_reading: bool,
     /// The last dialogue lines seen live: (timestamp, speaker, text), oldest first.
     pub recent: std::collections::VecDeque<(String, String, String)>,
     /// A boss fight under way (see `Fight`).
@@ -1554,7 +1560,7 @@ impl Inner {
                     "note"
                 } else if done.is_some() {
                     "done"
-                } else if step.trigger.is_some() || (crate::quest_screen::READS && !step.screen.is_empty()) {
+                } else if step.trigger.is_some() || (self.quest_reading && !step.screen.is_empty()) {
                     "open"
                 } else {
                     "manual"
@@ -1567,7 +1573,7 @@ impl Inner {
                     target: step.navigation_target.as_ref().map(|t| t.label.clone()),
                     state: state.into(),
                     source: done.map(|c| c.source.clone()),
-                    tracked: tracked(step),
+                    tracked: tracked(step, self.quest_reading),
                     visit,
                     carried,
                     ticked_here: self.ticked_here(&step.id),
@@ -1675,6 +1681,7 @@ pub fn init(app: &AppHandle) -> Tracker {
         log: LogStatus { connected: false, path: None, message: "Looking for Client.txt".into() },
         save_path,
         skip_optional: false,
+        quest_reading: crate::quest_screen::reading(),
         recent: Default::default(),
         fight: None,
         in_zone: false,
@@ -2583,7 +2590,7 @@ mod tests {
             routes: vec![route], progress: Progress::default(), characters: Default::default(),
             identity: Default::default(),
             log: LogStatus { connected: true, path: None, message: String::new() },
-            save_path: None, skip_optional: false, recent: Default::default(), fight: None,
+            save_path: None, skip_optional: false, quest_reading: crate::quest_screen::READS, recent: Default::default(), fight: None,
             in_zone: false, saved_at: Default::default(), session: Default::default(), problems: Default::default(),
         };
         // The hero did the detour last login.
@@ -3405,7 +3412,7 @@ mod tests {
             identity: Default::default(),
             log: LogStatus { connected: false, path: None, message: String::new() },
             save_path: None,
-            skip_optional: false,
+            skip_optional: false, quest_reading: crate::quest_screen::READS,
             recent: Default::default(),
             fight: None,
             in_zone: true,
@@ -3879,7 +3886,7 @@ mod tests {
             identity: Default::default(),
             log: LogStatus { connected: false, path: None, message: String::new() },
             save_path: None,
-            skip_optional: false,
+            skip_optional: false, quest_reading: crate::quest_screen::READS,
             recent: Default::default(),
             fight: None,
             in_zone: true,
@@ -3961,7 +3968,7 @@ mod tests {
             routes: load_routes(), progress: Progress::default(), characters: Default::default(),
             identity: Default::default(),
             log: LogStatus { connected: true, path: None, message: String::new() },
-            save_path: None, skip_optional: false, recent: Default::default(), fight: None,
+            save_path: None, skip_optional: false, quest_reading: crate::quest_screen::READS, recent: Default::default(), fight: None,
             in_zone: false, saved_at: Default::default(), session: Default::default(), problems: Default::default(),
         };
         inner.progress.current_area = Some("G1_1".into());
@@ -4080,7 +4087,7 @@ mod tests {
             routes: load_routes(), progress: Progress::default(), characters: Default::default(),
             identity: Default::default(),
             log: LogStatus { connected: true, path: None, message: String::new() },
-            save_path: None, skip_optional: false, recent: Default::default(), fight: None,
+            save_path: None, skip_optional: false, quest_reading: crate::quest_screen::READS, recent: Default::default(), fight: None,
             in_zone: true, saved_at: Default::default(), session: Default::default(), problems: Default::default(),
         };
         inner.characters.select(&mut inner.progress, "Hero", false).unwrap();
@@ -4584,7 +4591,7 @@ mod tests {
         assert!(tracked("enter-red-vale"), "a log trigger");
         assert!(!tracked("kill-areagne"), "a boss that never speaks: no fight is seen");
         let clearfell = inner.routes.iter().find(|r| r.zone.id == "G1_2").unwrap();
-        assert!(super::tracked(clearfell.steps.iter().find(|s| s.id == "kill-beira").unwrap()), "a boss: her fight starts when she speaks");
+        assert!(super::tracked(clearfell.steps.iter().find(|s| s.id == "kill-beira").unwrap(), false), "a boss: her fight starts when she speaks");
         assert!(!tracked("grelwood-waypoint"), "a hand row");
         assert_eq!(tracked("grelwood-talk-una"), crate::quest_screen::READS, "a quest-tracker rule, where the tracker is read");
         play(&mut inner, &[enter("G1_6")]);
@@ -4592,6 +4599,39 @@ mod tests {
         // R-F5: the Grim Tangle entered without the Grelwood's waypoint: it stays open (the
         // seals trip needs it).
         assert!(!inner.progress.completed.contains_key("grelwood-waypoint"));
+    }
+
+    /// W1b (follow-up of 2026-12-06): while the quest tracker is not read in this run (the
+    /// switch `BATONGA_SCREEN_RECOGNITION=0`; `Inner::quest_reading`, passed in here), a row
+    /// only it can tick is a click-only row in the view: not tracked, state "manual". The
+    /// page's marker, heading and walked-past rules take both from the view. Rows the log or
+    /// a boss fight ticks are tracked either way.
+    #[test]
+    fn rows_only_the_quest_tracker_ticks_are_click_only_while_it_is_not_read() {
+        let mut inner = playing();
+        play(&mut inner, &[enter("G1_town"), enter("G1_2"), enter("G1_4")]);
+        let row = |inner: &Inner, id: &str| {
+            let view = inner.view();
+            let step = view.steps.iter().find(|s| s.id == id).unwrap();
+            (step.tracked, step.state.clone())
+        };
+        for reading in [true, false] {
+            inner.quest_reading = reading;
+            let only_the_tracker = if reading { (true, "open".to_string()) } else { (false, "manual".to_string()) };
+            assert_eq!(row(&inner, "grelwood-talk-una"), only_the_tracker, "a quest-tracker rule, reading {reading}");
+            assert_eq!(row(&inner, "enter-red-vale"), (true, "open".to_string()), "a log trigger, reading {reading}");
+            assert_eq!(row(&inner, "grelwood-waypoint"), (false, "manual".to_string()), "a hand row, reading {reading}");
+            assert!(!row(&inner, "kill-areagne").0, "a boss that never speaks, reading {reading}");
+        }
+        // Over every route: the rows only the quest tracker ticks, and the others.
+        let mut only_tracker = 0;
+        for step in inner.routes.iter().flat_map(|r| &r.steps).filter(|s| s.kind == "objective") {
+            let otherwise = step.trigger.is_some() || (is_boss(step) && !step.silent);
+            assert_eq!(tracked(step, false), otherwise, "{}: not read", step.id);
+            assert_eq!(tracked(step, true), otherwise || !step.screen.is_empty(), "{}: read", step.id);
+            only_tracker += usize::from(!otherwise && !step.screen.is_empty());
+        }
+        assert!(only_tracker > 10, "{only_tracker} rows only the quest tracker ticks");
     }
 
     /// R-F5: implied ticks are what a later step proves. Pickups and rows the compass leads to

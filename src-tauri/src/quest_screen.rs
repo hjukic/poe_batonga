@@ -36,6 +36,14 @@ pub const TRACKER_WIDTH: f64 = 0.75;
 /// Whether this platform reads the tracker (Windows; Linux on Hyprland).
 pub const READS: bool = cfg!(any(target_os = "windows", target_os = "linux"));
 
+/// Whether the tracker is read in this run of the app: the system reads it and the reading is
+/// not switched off (`identity::switched_off`). Asked once, when the tracker's state is made
+/// (`tracker::Inner::quest_reading`): the rows only this reading can tick are click-only rows
+/// without it (W1b, 2026-12-06).
+pub fn reading() -> bool {
+    READS && !crate::identity::switched_off()
+}
+
 #[derive(Debug, Clone, Deserialize)]
 pub struct Quest {
     pub name: String,
