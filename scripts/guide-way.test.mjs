@@ -198,6 +198,9 @@ test('labels are at least 11 px on screen, in the panel\'s font, inside the draw
       drawn++;
       const svg = waySvg(ways[zone], s);
       const boxes = labels(svg);
+      // No mark on the line covers another (a done place is a dot, which covers nothing).
+      const marks = [...svg.matchAll(/<(?:circle cx="42" cy="([\d.]+)" r="1.45"|rect x="40.6" y="([\d.]+)" width="2.8")/g)].map(([, cy, y]) => (cy ? Number(cy) : Number(y) + 1.4)).sort((a, b) => a - b);
+      for (let i = 1; i < marks.length; i++) assert.ok(marks[i] - marks[i - 1] >= 3.5, `${zone}: two marks on the line ${(marks[i] - marks[i - 1]).toFixed(1)} apart`);
       for (const a of boxes) assert.ok(a.left >= 0 && a.right <= 100 && a.top >= 0 && a.bottom <= 49, `${zone}: "${a.text}" outside the drawing`);
       for (let i = 0; i < boxes.length; i++) {
         for (let j = i + 1; j < boxes.length; j++) {

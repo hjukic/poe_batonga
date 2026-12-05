@@ -49,6 +49,8 @@ const LEFT = 29;
 const ORIGIN = 43;
 const yOf = (depth: number) => 39 - depth * 33;
 const GAP = 4.4;
+/** Two marks on the line no closer than this, so neither covers the other. */
+const MARKS = 3.6;
 
 type Status = 'now' | 'later' | 'done';
 type Side = 'way' | 'right' | 'left';
@@ -71,11 +73,11 @@ function placeOf(stop: Stop, state: WayState): Unplaced | null {
   return { stop, status, step, label, kind, side };
 }
 
-/** Lines on one side at least GAP apart, top to bottom, the lowest no lower than `bottom`: each
+/** Lines on one side at least `gap` apart, top to bottom, the lowest no lower than `bottom`: each
  *  one's y, in the order given. */
-function spread(ys: number[], bottom: number): number[] {
+function spread(ys: number[], bottom: number, gap = GAP): number[] {
   const order = ys.map((y, i) => ({ y, i })).sort((a, b) => a.y - b.y);
-  for (let k = 1; k < order.length; k++) order[k].y = Math.max(order[k].y, order[k - 1].y + GAP);
+  for (let k = 1; k < order.length; k++) order[k].y = Math.max(order[k].y, order[k - 1].y + gap);
   const over = order.length ? order[order.length - 1].y - bottom : 0;
   if (over > 0) for (const item of order) item.y -= over;
   const out = [...ys];
@@ -121,14 +123,19 @@ export function waySvg(way: Way, state: WayState): string {
   const leftSide = placed.filter((p) => (p.side === 'way' && named(p)) || p.side === 'left');
   const rightSide = placed.filter((p) => p.side === 'right');
   const all: Placed[] = [];
-  const leftYs = spread(leftSide.map((p) => yOf(p.stop.depth) + (p.side === 'way' ? 1.3 : 0)), 41.5);
-  leftSide.forEach((p, i) => all.push(p.side === 'way' ? { ...p, y: leftYs[i], dotY: yOf(p.stop.depth) } : { ...p, y: leftYs[i] + 1.3, dotY: leftYs[i] }));
+  // The places on the line, done or not (so none moves when another is done): where two lie at
+  // almost one depth, the nearer one's mark moves towards the entrance.
+  const onLine = placed.filter((p) => p.side === 'way');
+  const lineYs = spread(onLine.map((p) => yOf(p.stop.depth)), yOf(0), MARKS);
+  const markY = (p: Unplaced) => lineYs[onLine.indexOf(p)];
+  const leftYs = spread(leftSide.map((p) => (p.side === 'way' ? markY(p) + 1.3 : yOf(p.stop.depth))), 41.5);
+  leftSide.forEach((p, i) => all.push(p.side === 'way' ? { ...p, y: leftYs[i], dotY: markY(p) } : { ...p, y: leftYs[i] + 1.3, dotY: leftYs[i] }));
   const rightYs = spread(rightSide.map((p) => yOf(p.stop.depth)), 40);
   rightSide.forEach((p, i) => all.push({ ...p, y: rightYs[i] + 1.3, dotY: rightYs[i] }));
-  for (const p of placed) if (p.side === 'way' && !named(p)) all.push({ ...p, y: 0, dotY: yOf(p.stop.depth) });
+  for (const p of placed) if (p.side === 'way' && !named(p)) all.push({ ...p, y: 0, dotY: markY(p) });
   const end = (p: Placed) => (p.side === 'way' ? SPINE : p.side === 'left' ? LEFT : RIGHT);
   const knee = (p: Placed) => (p.side === 'left' ? LEFT + 4 : RIGHT - 4);
-  const attach = (p: Placed) => yOf(p.stop.depth);
+  const attach = (p: Placed) => (p.side === 'way' ? p.dotY : yOf(p.stop.depth));
   const branch = (p: Placed) => `M${SPINE} ${attach(p)} L${knee(p)} ${p.dotY} H${end(p)}`;
   const top = Math.min(ORIGIN, ...all.map(attach));
   const youStop = at && at !== 'entrance' ? all.find((p) => p.stop === at) ?? null : null;
