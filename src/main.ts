@@ -7,7 +7,7 @@ import { invoke, isTauri } from '@tauri-apps/api/core';
 import { emit, listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import './style.css';
-import { headerLevel, headingStep, logProblem, nowSteps, panelMode, passedSteps, takesClickLocked } from './checklist';
+import { headerLevel, headingStep, logProblem, nowSteps, panelMode, passedSteps, saveProblem, takesClickLocked } from './checklist';
 import { recognizeScreen, learnKnownCharacters, matchKey, type OcrFrame, type KnownCharacter } from './character-screen.mjs';
 
 interface Status {
@@ -77,6 +77,8 @@ interface TrackerView {
   /** The visit under way: only its steps are listed. */
   visit: number;
   log: { connected: boolean; path: string | null; message: string };
+  /** The last save of the progress failed: "Progress not saved" until one works. Missing: false. */
+  notSaved?: boolean;
 }
 
 interface MinimapView {
@@ -161,6 +163,7 @@ document.querySelector<HTMLElement>('#app')!.innerHTML = `
     </header>
     <div class="problems">
       <p class="problem" id="log-problem" role="alert" hidden></p>
+      <p class="problem" id="save-problem" role="alert" hidden></p>
       <p class="restart-status" id="restart-status" role="status" hidden></p>
       <p class="problem" id="start-error" role="alert" hidden></p>
     </div>
@@ -500,6 +503,7 @@ function renderTracker(view: TrackerView) {
   // The log not connected: a short line on the panel, the full message (with the
   // POE2_CLIENT_LOG hint) in Settings. A failed action's line goes with a new view.
   showMessage('#log-problem', logProblem(view.log));
+  showMessage('#save-problem', saveProblem(view));
   showMessage('#log-warning', view.log.connected ? null : view.log.message);
   showMessage('#action-error', null);
   // A failed restart's line goes at the next zone entry.

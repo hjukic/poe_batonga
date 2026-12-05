@@ -173,7 +173,9 @@ Its states and their page checks: `scripts/panel-states.mjs`, run by `scripts/re
   `previewInputAreas(true)` outlines the areas (a shield dashed).
 - **Problems** are lines in one look, shown only while true, locked too. Under the header: the
   log not connected ("Game log not found" / "Game log unreadable", `logProblem`; the full
-  message stays in Settings), a failed restart until the next zone entry, a start error. Below
+  message stays in Settings), "Progress not saved" while the last save of `progress.json`
+  failed (`TrackerView.notSaved`, `saveProblem`; "What it writes"), a failed restart until the
+  next zone entry, a start error. Below
   the list, above the version, so the row just clicked does not move: a failed action
   (`toggle_step`, `select_character`, `reset_progress`, `lastError`) until the next view or
   status. Settings keeps only the shortcut's error.
@@ -280,3 +282,14 @@ In the app's data folder (on Linux `~/.local/share/com.poebatonga.overlaytest/`)
 `settings.json`, `progress.json` and `step-observations.jsonl` (the tracker), `layouts/`
 (recordings, navigator memory, flight recordings, `layout-history.jsonl`) and `samples/`
 (a few captures as PPM, for checking the reader).
+
+`settings.json` and `progress.json` are written through a temporary file and a rename
+(`write_through_temp`), the temporary file flushed to the disk first (`sync_all`), then the
+folder where the system lets a folder be flushed (Unix): after a crash or a power cut the file
+is the old one or the new one, whole. Measured on the owner's disk (btrfs, a 12 kB
+`progress.json`): about 10 ms a save, 17 ms at most, where the unflushed write took 0.05 ms;
+the tracker's lock is held that long, on a tick, a zone entry and every 30 s for the log's
+offset. A save that fails leaves the old file, shows "Progress not saved" on the panel
+(`Problems::not_saved`; a release build on Windows has no terminal to print to) and is tried
+again with the next change and with every batch of log lines until one works; the line goes
+then.

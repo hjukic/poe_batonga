@@ -132,6 +132,12 @@ export function takesClickLocked(step: { state: string; source?: string | null }
   return step.state !== 'done' || step.source === 'likely' || step.source === 'manual';
 }
 
+/** The last save of the progress failed (`TrackerView.notSaved`), as one short line for the
+ *  panel: ticks made since are not on disk. Null while saves work. */
+export function saveProblem(view: { notSaved?: boolean }): string | null {
+  return view.notSaved ? 'Progress not saved' : null;
+}
+
 /** The game log not connected, as one short line for the panel (the full message stays in
  *  Settings): not found, or found but unreadable. Null while connected, and while the app is
  *  still looking at its start. */

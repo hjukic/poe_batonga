@@ -822,6 +822,9 @@ pub struct TrackerView {
     /// The visit under way: the page lists its steps only (`StepView::visit`).
     visit: usize,
     log: LogStatus,
+    /// The last save of `progress.json` failed (`Inner::save`): the panel says "Progress not
+    /// saved" until one works.
+    not_saved: bool,
 }
 
 pub struct Inner {
@@ -845,6 +848,16 @@ pub struct Inner {
     pub saved_at: std::cell::Cell<Option<std::time::Instant>>,
     /// What this session's zone entries tell (`Session`).
     pub session: Session,
+    /// What the panel shows in its problems block, beside the log's state (`Problems`).
+    pub problems: Problems,
+}
+
+/// Trouble the player must know of, shown as short lines under the panel's header
+/// (`TrackerView`); each is true only while it lasts.
+#[derive(Debug, Default)]
+pub struct Problems {
+    /// The last save of `progress.json` failed; cleared by the next one that works.
+    pub not_saved: std::cell::Cell<bool>,
 }
 
 /// What this session's zone entries tell: where the player came from and what the app ticked
@@ -1392,6 +1405,7 @@ impl Inner {
             steps,
             visit: route.map_or(0, |r| r.current_visit(&self.progress)),
             log: self.log.clone(),
+            not_saved: self.problems.not_saved.get(),
         }
     }
 
@@ -1417,21 +1431,28 @@ impl Inner {
         }
     }
 
-    pub fn save(&self) {
-        let Some(path) = &self.save_path else { return };
+    /// Writes `progress.json` (flushed to the disk, `write_through_temp`). A save that fails
+    /// leaves the file as it was and sets `Problems::not_saved`: the panel says "Progress not
+    /// saved" (a release build on Windows has no terminal to print to), until a save works. It
+    /// is tried again with the next change, and with every log batch meanwhile (`save_due`:
+    /// `saved_at` stays at the last save that worked). True when "not saved" changed: a caller
+    /// that would not send the view anyway sends it then.
+    pub fn save(&self) -> bool {
+        let Some(path) = &self.save_path else { return false };
         let result = (|| -> std::io::Result<()> {
-            if let Some(dir) = path.parent() {
-                std::fs::create_dir_all(dir)?;
-            }
             let mut characters = self.characters.clone();
             characters.remember(&self.progress);
             let saved = crate::characters::SavedProgress { progress: self.progress.clone(), characters };
             crate::write_through_temp(path, &serde_json::to_vec_pretty(&saved)?)
         })();
+        let was = self.problems.not_saved.replace(result.is_err());
         match result {
             Ok(()) => self.saved_at.set(Some(std::time::Instant::now())),
-            Err(error) => eprintln!("Tracker: could not save progress: {error}"),
+            // Said once per failure, not with every retry.
+            Err(error) if !was => eprintln!("Tracker: could not save progress: {error}"),
+            Err(_) => {}
         }
+        was != self.problems.not_saved.get()
     }
 }
 
@@ -1469,7 +1490,7 @@ pub fn init(app: &AppHandle) -> Tracker {
         recent: Default::default(),
         fight: None,
         in_zone: false,
-        saved_at: Default::default(), session: Default::default(),
+        saved_at: Default::default(), session: Default::default(), problems: Default::default(),
     }))
 }
 
@@ -1774,7 +1795,8 @@ fn process(app: &AppHandle, path: &str, bytes: &[u8], read_through: u64, live: b
     changed |= crate::identity::bind_pending(&mut inner);
     changed |= inner.in_zone != was_in_zone;
     if save_due(changed, inner.saved_at.get(), std::time::Instant::now()) {
-        inner.save();
+        // "Progress not saved" appearing or going is a change to show.
+        changed |= inner.save();
     }
     if changed {
         inner.sync_navigation(app);
@@ -2295,7 +2317,7 @@ mod tests {
             identity: Default::default(),
             log: LogStatus { connected: true, path: None, message: String::new() },
             save_path: None, skip_optional: false, recent: Default::default(), fight: None,
-            in_zone: false, saved_at: Default::default(), session: Default::default(),
+            in_zone: false, saved_at: Default::default(), session: Default::default(), problems: Default::default(),
         };
         // The hero did the detour last login.
         inner.characters.select(&mut inner.progress, "Hero", false).unwrap();
@@ -3034,7 +3056,7 @@ mod tests {
             recent: Default::default(),
             fight: None,
             in_zone: true,
-            saved_at: Default::default(), session: Default::default(),
+            saved_at: Default::default(), session: Default::default(), problems: Default::default(),
         };
         let miller = ["The Bloated Miller".to_string()];
         assert!(!inner.tick_dead_bosses(&miller), "no zone yet");
@@ -3131,6 +3153,64 @@ mod tests {
         assert!(save_due(false, Some(now - SAVE_OFFSET_EVERY), now));
     }
 
+    /// T3 (council F9): a save that fails is said on the panel ("Progress not saved",
+    /// `TrackerView::not_saved`), leaves the old file whole, is tried again with the next due
+    /// save and clears with the first one that works.
+    #[test]
+    fn a_failed_save_is_shown_until_one_works() {
+        let dir = std::env::temp_dir().join(format!("batonga-save-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let path = dir.join(PROGRESS_FILE);
+        let mut inner = playing();
+        inner.save_path = Some(path.clone());
+        play(&mut inner, &[enter("G1_1")]);
+        assert!(!inner.save(), "a first save that works changes nothing to show");
+        assert!(!inner.view().not_saved);
+        let saved_at = inner.saved_at.get().expect("saved");
+        let old = std::fs::read(&path).unwrap();
+        let ticks = |bytes: &[u8]| crate::characters::load(bytes).unwrap().characters.profiles["Hero"].completed.len();
+        assert_eq!(ticks(&old), 0);
+        // The write fails (the temporary file's name is taken by a folder: on every system, as
+        // any user). A tick made now is not on disk, and the panel says so.
+        let blocker = dir.join(format!("{PROGRESS_FILE}.tmp"));
+        std::fs::create_dir(&blocker).unwrap();
+        play(&mut inner, &[npc("Wounded Man", "Reach... Clearfell... Find the Miller...")]);
+        assert!(inner.save(), "the problem appeared");
+        assert!(inner.view().not_saved);
+        assert_eq!(std::fs::read(&path).unwrap(), old, "the old file is whole");
+        assert!(!inner.save(), "still failing: nothing new to show");
+        assert!(inner.view().not_saved);
+        // The next due save tries again: the time of the last save that worked stands.
+        assert_eq!(inner.saved_at.get(), Some(saved_at));
+        assert!(save_due(false, inner.saved_at.get(), saved_at + SAVE_OFFSET_EVERY));
+        // It works again: the line goes, and the tick is on disk.
+        std::fs::remove_dir(&blocker).unwrap();
+        assert!(inner.save(), "the problem went");
+        assert!(!inner.view().not_saved);
+        assert_eq!(ticks(&std::fs::read(&path).unwrap()), 1);
+        // An unwritable folder (Unix; a user the permissions do not hold for is not tested).
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = |mode: u32| std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(mode)).unwrap();
+            mode(0o555);
+            if std::fs::write(dir.join("probe"), b"").is_err() {
+                let before = std::fs::read(&path).unwrap();
+                play(&mut inner, &[npc("Mortimer", "Well done! Please come inside.")]);
+                assert!(inner.save() && inner.view().not_saved, "an unwritable folder");
+                assert_eq!(std::fs::read(&path).unwrap(), before);
+                mode(0o755);
+                assert!(inner.save() && !inner.view().not_saved);
+                assert_eq!(ticks(&std::fs::read(&path).unwrap()), 2);
+            }
+            mode(0o755);
+        }
+        // No file to write (a test's tracker): never a problem.
+        inner.save_path = None;
+        assert!(!inner.save() && !inner.view().not_saved);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     #[test]
     fn a_fight_ends_with_the_kill_or_a_quiet_boss() {
         let mut inner = Inner {
@@ -3144,7 +3224,7 @@ mod tests {
             recent: Default::default(),
             fight: None,
             in_zone: true,
-            saved_at: Default::default(), session: Default::default(),
+            saved_at: Default::default(), session: Default::default(), problems: Default::default(),
         };
         let fight = |ago: Duration| Some(Fight { step: "kill-bloated-miller".into(), last_line: std::time::Instant::now() - ago, earlier: Vec::new() });
         assert!(!inner.settle_fight(), "no fight");
@@ -3223,7 +3303,7 @@ mod tests {
             identity: Default::default(),
             log: LogStatus { connected: true, path: None, message: String::new() },
             save_path: None, skip_optional: false, recent: Default::default(), fight: None,
-            in_zone: false, saved_at: Default::default(), session: Default::default(),
+            in_zone: false, saved_at: Default::default(), session: Default::default(), problems: Default::default(),
         };
         inner.progress.current_area = Some("G1_1".into());
         inner.progress.shown_zone = Some("G1_1".into());
@@ -3342,7 +3422,7 @@ mod tests {
             identity: Default::default(),
             log: LogStatus { connected: true, path: None, message: String::new() },
             save_path: None, skip_optional: false, recent: Default::default(), fight: None,
-            in_zone: true, saved_at: Default::default(), session: Default::default(),
+            in_zone: true, saved_at: Default::default(), session: Default::default(), problems: Default::default(),
         };
         inner.characters.select(&mut inner.progress, "Hero", false).unwrap();
         inner

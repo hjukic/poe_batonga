@@ -113,16 +113,33 @@ fn save_settings(app: &AppHandle, settings: &Settings) -> Result<(), String> {
 }
 
 /// Writes `bytes` to `path` through a temporary file and a rename, so a crash or a full
-/// disk leaves the old file or the new one, never half of one.
+/// disk leaves the old file or the new one, never half of one. The temporary file is flushed
+/// to the disk before the rename: a rename of data still in the system's cache can survive a
+/// power cut as an empty file under the real name. Then the folder is flushed where the
+/// system lets a folder be (Unix), so the rename itself is on disk; a refusal there is
+/// ignored, the file is whole either way. A write that fails leaves the old file as it was.
 pub fn write_through_temp(path: &std::path::Path, bytes: &[u8]) -> std::io::Result<()> {
-    if let Some(dir) = path.parent() {
+    use std::io::Write;
+    let dir = path.parent();
+    if let Some(dir) = dir {
         std::fs::create_dir_all(dir)?;
     }
     let mut name = path.file_name().unwrap_or_default().to_os_string();
     name.push(".tmp");
     let tmp = path.with_file_name(name);
-    std::fs::write(&tmp, bytes)?;
-    std::fs::rename(tmp, path)
+    let written = std::fs::File::create(&tmp).and_then(|mut file| {
+        file.write_all(bytes)?;
+        file.sync_all()
+    });
+    if let Err(error) = written.and_then(|()| std::fs::rename(&tmp, path)) {
+        let _ = std::fs::remove_file(&tmp);
+        return Err(error);
+    }
+    #[cfg(unix)]
+    if let Some(dir) = dir {
+        let _ = std::fs::File::open(dir).and_then(|folder| folder.sync_all());
+    }
+    Ok(())
 }
 
 /// A file of ours that does not parse: renamed to `<name>.bad` (the last broken one is
@@ -1148,6 +1165,28 @@ mod tests {
         presence.hidden_by_watcher.store(true, std::sync::atomic::Ordering::SeqCst);
         presence.owner_chose();
         assert!(!presence.hidden_by_watcher.load(std::sync::atomic::Ordering::SeqCst));
+    }
+
+    /// T3 (council F9): a write that fails leaves the old file whole, and no half-written
+    /// temporary file behind; the next write that works replaces it.
+    #[test]
+    fn a_failed_write_leaves_the_old_file_whole() {
+        let dir = std::env::temp_dir().join(format!("poe-batonga-test-write-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let path = dir.join("progress.json");
+        write_through_temp(&path, b"old").unwrap();
+        // The temporary file cannot be made (a folder has its name): on every system, as any user.
+        std::fs::create_dir(dir.join("progress.json.tmp")).unwrap();
+        assert!(write_through_temp(&path, b"new").is_err());
+        assert_eq!(std::fs::read(&path).unwrap(), b"old");
+        std::fs::remove_dir(dir.join("progress.json.tmp")).unwrap();
+        write_through_temp(&path, b"new").unwrap();
+        assert_eq!(std::fs::read(&path).unwrap(), b"new");
+        assert!(!dir.join("progress.json.tmp").exists());
+        // The folder cannot be made (a file stands where it should be): an error, nothing written.
+        assert!(write_through_temp(&path.join("inside.json"), b"x").is_err());
+        assert_eq!(std::fs::read(&path).unwrap(), b"new");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

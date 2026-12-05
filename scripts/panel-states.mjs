@@ -187,7 +187,7 @@ export function panelStates(views) {
       view: idle, status: 'locked', settings: defaults, backdrop: 'dark',
       check: `${fail}
         if (document.querySelector('.zone').textContent !== 'Leveling batonge') fail('not the app name');
-        for (const s of ['#character-display', '#route', '#zone-guide', '#log-problem', '#action-error']) if (shown(s) && document.querySelector(s).textContent.trim()) fail(s + ' shows');` },
+        for (const s of ['#character-display', '#route', '#zone-guide', '#log-problem', '#save-problem', '#action-error']) if (shown(s) && document.querySelector(s).textContent.trim()) fail(s + ' shows');` },
     { name: '11-no-checklist', note: 'A zone without a checklist (by hand: no zone; areaLevel 52 from the log, level 50). Check: its line and both levels',
       view: { ...idle, inZone: true, character: 'Hero', currentArea: 'G5_1', areaLevel: 52, level: 50, identityNote: 'Tracking: Hero' },
       status: 'locked', settings: defaults, backdrop: 'dark',
@@ -263,6 +263,15 @@ export function panelStates(views) {
         if (shown('#settings')) fail('Settings open while locked');
         previewTracker(${js(idle)});
         if (shown('#log-problem')) fail('the line stays with the log back');` },
+    { name: 'n20-progress-not-saved', note: 'The Grelwood, locked, the last save failed (by hand: notSaved; the tracker sets it when progress.json cannot be written). Check: "Progress not saved" under the header, with the rows; it goes with the next view that was saved',
+      view: view('04-G1_4', (v) => { v.notSaved = true; return v; }), status: 'locked', settings: defaults, backdrop: 'dark',
+      check: `${fail}
+        if (!shown('#save-problem') || document.querySelector('#save-problem').textContent !== 'Progress not saved') fail('no "Progress not saved" while locked');
+        if (!document.querySelectorAll('#route .step').length) fail('the rows went with the line');
+        const line = document.querySelector('#save-problem').getBoundingClientRect();
+        if (line.top < document.querySelector('#drag').getBoundingClientRect().bottom || line.bottom > document.querySelector('#route').getBoundingClientRect().top) fail('the line is not between the header and the rows');
+        previewTracker(${js(view('04-G1_4'))});
+        if (shown('#save-problem')) fail('the line stays after a save that worked');` },
     { name: 'n04-failed-tick-locked', note: 'The Grelwood, locked: a click on "Take the waypoint" failed (the preview\'s toggle_step fails). Check: the line shows below the list, the clicked row does not move, and the line goes with the next view',
       view: view('04-G1_4'), status: 'locked', settings: defaults, backdrop: 'dark',
       after: `${fail}
