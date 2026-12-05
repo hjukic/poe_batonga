@@ -123,8 +123,9 @@ What `data/guides/act1-ways.json` holds and how each number was found:
 - **Depth**: the place's distance from the entrance the player comes in by (campaign order) as
   a share of the farthest node's, the median over every layout and every node that stands for
   it (where a layout has several candidates, as the Cemetery's doors, all of them). By hand only
-  with a source in `src`: the Wounded Man at the start (`game`), the Sarcophagus at the far
-  wall (codex, maxroll, maxroll-secrets).
+  with a source in `src`, and then not a measurement: one of the two rough positions the
+  sources give, 0 at the entrance and 0.9 on the far side. The Wounded Man at the start
+  (`game`), the Sarcophagus at the far wall (codex, maxroll, maxroll-secrets).
 - **On the way** (`way`): going to the place first makes the straight run from the entrance to
   the zone's far place at most 15% longer, in at least 60% of its nodes. The far place
   (`ZONES` in `scripts/zone-layout.mjs`): the far exit, or the boss of a dead end. The Cemetery
@@ -136,7 +137,7 @@ What `data/guides/act1-ways.json` holds and how each number was found:
 
 | Zone | Place (rows) | Depth | Middle half | On the way | Tag or source |
 |---|---|---|---|---|---|
-| The Riverbank | Wounded Man | 0 | | on (start) | `game` |
+| The Riverbank | Wounded Man | entrance (0, by hand) | | on (start) | `game` |
 | | Bloated Miller / Encampment | 0.81 | 0.52–0.91 | 100%: on | `exit:G1_town` |
 | Clearfell | Campsite | 0.64 | 0.57–0.80 | 45%: off | `campsite` |
 | | Beira | 0.66 | 0.55–0.73 | 40%: off | `boss` |
@@ -153,7 +154,7 @@ What `data/guides/act1-ways.json` holds and how each number was found:
 | Cemetery of the Eternals | Lachlann, Memorial Gate, Hunting Grounds | 0 | | on (entrance) | `arena_gate` (the entrance node; his arena lies behind it) |
 | | Tomb (opposite wall) | 0.48 | 0.36–0.79 | no far place | `exit:G1_9`, three candidates; side: codex |
 | | Mausoleum | 0.49 | 0.36–0.61 | no far place | `exit:G1_8`, two or three candidates |
-| | Sarcophagus | 0.9 | | on (source) | codex, maxroll, maxroll-secrets: "Far wall" |
+| | Sarcophagus | far side (0.9, by hand) | | on (source) | codex, maxroll, maxroll-secrets: "Far wall" |
 | Mausoleum of the Praetor | Forgotten Riches (optional) | 0.63 | 0.56–0.73 | 0%: off | `secret_chamber` |
 | | Draven / Cemetery | 0.66 | 0.58–0.80 | the far place | `boss` (also the exit) |
 | Hunting Grounds | Ritual | 0.42 | 0.32–0.55 | 67%: on | `ritual`, `ritual_ledge_*`, `ritual_wall_cc` |

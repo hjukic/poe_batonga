@@ -41,7 +41,11 @@ test('every depth and every "on the way" is what the layout graphs say; by hand 
     for (const stop of way.stops) {
       const name = `${zone} ${stop.steps[0]}`;
       assert.ok(stop.depth >= 0 && stop.depth <= 1, `${name}: depth ${stop.depth}`);
-      if (!stop.node) { assert.ok(stop.src?.length, `${name}: a place by hand names its source`); continue; }
+      if (!stop.node) {
+        assert.ok(stop.src?.length, `${name}: a place by hand names its source`);
+        assert.ok([0, 0.9].includes(stop.depth), `${name}: a depth by hand is a rough position, 0 (the entrance) or 0.9 (the far side), not ${stop.depth}`);
+        continue;
+      }
       const m = measure(data, from, stop.node, far);
       assert.ok(m, `${name}: no node of the graphs is "${stop.node}"`);
       assert.ok(Math.abs(m.depth - stop.depth) < 0.005, `${name}: depth ${stop.depth}, the graphs say ${m.depth.toFixed(2)}`);
