@@ -201,7 +201,7 @@ export function panelStates(views) {
         document.querySelector('#settings-toggle').click()` },
     { name: '16-guides-off', note: '"Zone guide" and "Layout guide" off: the rows alone',
       view: view('04-G1_4'), status: 'locked', settings: { ...defaults, 'zone-guide': false, 'layout-guide': false }, backdrop: 'dark' },
-    { name: '17-act2', note: 'Act 2, Halani Gates (from its route file): guide lines, no schematic',
+    { name: '17-act2', note: 'Act 2, Halani Gates (from its route file): guide lines, no way drawn (Act 1 only)',
       view: fromRoute('halani-gates', 19), status: 'locked', settings: defaults, backdrop: 'bright' },
     { name: '18-act2-optional', note: 'Act 2, Traitor\'s Passage with "Optional content" on (from its route file). Check: the arrow on Balbala',
       view: fromRoute('traitors-passage', 18), status: 'locked', settings: { ...defaults, 'optional-content': true }, backdrop: 'bright',
@@ -415,7 +415,31 @@ export function panelStates(views) {
   ];
 }
 
-/** One state per view of the replay, locked, as the player would see it (`--every-view`). */
+/** The zones with a way (data/guides/act1-ways.json). */
+const ways = JSON.parse(readFileSync(new URL('../data/guides/act1-ways.json', import.meta.url), 'utf8')).zones;
+
+/**
+ * One state per view of the replay, locked, as the player would see it (`--every-view`). The
+ * first view of each stay in a zone (the views of one zone entry: `07-G1_5`, `07-G1_5-said1`)
+ * checks the whole stay: nothing jumps, so the way has one height in every view of it, and a zone
+ * entered with a talk first (the Riverbank, the Cemetery) shows its way at once, not from the
+ * first row with a place on.
+ */
 export function everyView(views) {
-  return Object.entries(views).map(([name, view]) => ({ name, note: 'a view of the replay', view, status: 'locked', settings: defaults, backdrop: 'dark' }));
+  const names = Object.keys(views);
+  const stay = (name) => name.replace(/-(said|killed)\d*$/, '');
+  return names.map((name) => {
+    const state = { name, note: 'a view of the replay', view: views[name], status: 'locked', settings: defaults, backdrop: 'dark' };
+    const same = names.filter((other) => stay(other) === stay(name));
+    if (same[0] !== name) return state;
+    const first = views[name].steps.find((step) => step.kind === 'objective' && step.state !== 'done');
+    const talkFirst = Boolean(ways[views[name].zone?.id] && first?.id.startsWith('talk-'));
+    state.check = `${fail}
+      const height = () => { const box = document.querySelector('#guide-drawing'); return box.hidden ? 0 : Math.round(box.getBoundingClientRect().height); };
+      const heights = [];
+      for (const v of ${js(same.map((other) => views[other]))}) { previewTracker(v); heights.push(height()); }
+      if (new Set(heights).size > 1) fail('the way changes height within the stay: ' + heights.join(', ') + ' px');
+      if (${talkFirst} && !heights[0]) fail('entered with a talk first: no way at once');`;
+    return state;
+  });
 }
