@@ -37,9 +37,44 @@ found it not ready: [the review](docs/review-2026-11-13-levelling-council.md),
 5. Town errands, boss lines and place tricks for Act 1; the schematic follows the step.
 6. **Guide text for Acts 2–4 from Angormus's 0.5.5 run** (v0.1.125, owner 2026-12-04:
    "now do the same for acts 2-4 from his video"; `docs/act1-zone-tips.md`, "Acts 2–4 from
-   Angormus"). On release day: `npm run layouts:update`, `icons:update`, `triggers:check`,
-   then check the routes and the Acts 2–4 lines against the first 1.0 guides and add the
-   rows for Acts 5–6.
+   Angormus"). On release day: `npm run release:check` (below), then check the routes and the
+   Acts 2–4 lines against the first 1.0 guides and add the rows for Acts 5–6.
+
+## Release day (council 2026-12-05)
+
+Once 1.0 is installed, before playing: `npm run release:check` (another game folder:
+`npm run release:check -- "<folder>"`). About 2 minutes (on 2026-12-05, Steam build
+26744644: 127 s with a fresh `cargo test` build, 80 s with a warm one). It reads the
+game's files read-only with `poe_data_tools` and runs, without stopping at the first difference:
+the layouts (`layouts:update`), the quest tracker's states (`data/quests/states.json`), the
+npcLine triggers (`triggers:check`), each route's zone id, name and level and each way's `from`
+and `door` against the game's WorldAreas (`scripts/check-areas.mjs`), `node --test scripts/` and
+`cargo test`. It ends with one list: what changed under `data/` and which checks failed, each
+with its file and row; exit code 1 when anything did. `icons:update` is left out: it only feeds
+the parked radar.
+
+What to do with each kind (commit what you keep; `git checkout -- data/` throws a run away):
+
+- **A zone renamed or re-levelled** (areas: `data/routes/<file>: zone <id>: …`): set `zone.name`
+  or `zone.level` in that route file to what the game says.
+- **A graph changed** (`data/layouts/ggg/` in the list): keep it; if the node tests then name a
+  zone of `data/guides/act<N>-ways.json`, remeasure it (`node scripts/zone-layout-stats.mjs data/layouts/ggg <zone>`)
+  and update that zone's depths, or move it to `without` with the reason.
+- **A quest state gone or reworded** (`data/quests/states.json` in the list; `cargo test` names
+  the route file and step whose `screen` condition no longer exists): point the condition at
+  the new line, or drop it (the row then ticks by its log line or by click).
+- **A trigger line gone or changed** (triggers: `<file> <step>: …`): take the new id, text or
+  speaker from the report, or set the trigger to `null` (tick by hand) until a log shows it.
+- **`poe_data_tools` cannot read 1.0's tables** (steps 1–3 fail with a read error, nothing
+  imported): keep the 0.5.5 data (`git checkout -- data/`). Ticks by log line and by click still
+  work. If the quest-tracker reading misreads, `BATONGA_SCREEN_RECOGNITION=0` turns it off
+  (Linux; Windows has no such switch yet). Update the tool (`cargo +nightly install --git
+  https://github.com/adamthedash/poe_data_tools`) and run the check again once it reads 1.0.
+
+The day's setup, the owner's open choice (council recommendation): run a release build
+(`npm run desktop:build`, `src-tauri/target/release/poe-batonga`) made the evening before, on
+both machines. In dev mode (`npm run desktop`) every saved file under `src-tauri/` or `data/`
+rebuilds and restarts the overlay mid-run.
 
 ## Zone tips (owner, 2026-11-13)
 

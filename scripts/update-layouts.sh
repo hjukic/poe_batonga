@@ -8,6 +8,9 @@
 # areas name (with their master.tsi, .fgp and sub-graph files), import them (one JSON per
 # area, index.json, stale files removed), check them.
 # Works in a temporary folder under ~/.cache and removes it at the end. Safe to re-run.
+# When the graphs and the areas are the same as before, index.json keeps its old stamp (the
+# date, Steam build and tool it was imported with), so a patch that changes nothing here
+# changes no file.
 set -euo pipefail
 
 game="${1:-$HOME/.local/share/Steam/steamapps/common/Path of Exile 2}"
@@ -57,8 +60,21 @@ updated="$(sed -n 's/^\s*"LastUpdated"\s*"\([0-9]*\)".*/\1/p' "$manifest" 2>/dev
 
 echo "3/4 import (${#graphs[@]} graphs, $(find "$work/files" -type f | wc -l) files)"
 cd "$repo"
+cp data/layouts/ggg/index.json "$work/index.before.json" 2>/dev/null || true
 node scripts/import-topologies.mjs "$work/tables" "$work/files" \
   ${build:+--game-build "$build"} ${updated:+--game-updated "$updated"} --tool "$("$tool" --version)" | grep -E "^removed|areas, "
+
+# Only the stamp differs (no graph file and no area changed): keep the old index.json.
+if [[ -f "$work/index.before.json" ]] &&
+  [[ -z "$(git status --porcelain -- data/layouts/ggg ':!data/layouts/ggg/index.json')" ]] &&
+  node -e '
+    const [a, b] = process.argv.slice(1).map((f) => JSON.parse(require("fs").readFileSync(f, "utf8")));
+    process.exit(JSON.stringify(a.areas) === JSON.stringify(b.areas) ? 0 : 1);
+  ' "$work/index.before.json" data/layouts/ggg/index.json; then
+  stamp() { node -e 'const i = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")); console.log(`build ${i.game?.steamBuild}, imported ${i.imported}`)' "$1"; }
+  echo "unchanged: the graphs and areas are the same as at $(stamp "$work/index.before.json") (now build ${build:-?}); index.json kept"
+  cp "$work/index.before.json" data/layouts/ggg/index.json
+fi
 
 echo "4/4 check"
 node --test --test-reporter=tap scripts/import-topologies.test.mjs >"$work/test.log" 2>&1 || { cat "$work/test.log" >&2; exit 1; }
