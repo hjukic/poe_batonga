@@ -76,10 +76,16 @@ What to do with each kind (commit what you keep; `git checkout -- data/` throws 
 
 **After the check:** routes, quest states and guides are compiled into the binary, so a fix under
 `data/` reaches no panel until it is rebuilt. Commit and push what you kept with a version bump
-(the tests green first: a route that does not parse stops the app at its start). Then, on both
-machines, "Update and restart" in Settings (it pulls and runs `desktop:build`; the old overlay
-runs meanwhile) or `git pull && npm run desktop:build` and start the new binary. The panel's
-version shows the change reached it.
+(the tests green first: a route that does not parse stops the app at its start). Then:
+
+- **Linux:** "Update and restart" in Settings (it pulls and runs `desktop:build`; the old overlay
+  runs meanwhile), or `git pull && npm run desktop:build` and start the new binary.
+- **Windows:** close the overlay first (a build cannot replace a running `.exe`: "Access is
+  denied"), then `git pull && npm run desktop:build`, then start
+  `src-tauri\target\release\poe-batonga.exe`. "Update and restart" was never run there on a
+  release build: not on the day before one try in the smoke run.
+
+The panel's version shows the change reached it.
 
 **The day's setup** (owner, 2026-12-05: "can we run release build today already?"): both
 machines run a release build (`npm run desktop:build`, `src-tauri/target/release/poe-batonga`),
