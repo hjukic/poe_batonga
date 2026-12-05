@@ -1,5 +1,27 @@
 # Where we stopped — 2026-11-13
 
+> **v0.1.137 (2026-12-06): the council's review of the app, its fixes** (owner: "spawn the
+> council, they should review our app now", then "build it", "we dont need party play", "do
+> screen reading if needed"; the record: `docs/review-2026-12-05-app-council.md`). What changed
+> for the player: (1) a row whose quest vanished from the game's quest tracker shows "done?"
+> (the arrow moves on, a click confirms, it opens again by itself when the quest is read
+> again), no longer a proven tick. (2) Problem lines under the header: "Progress not saved",
+> "Quest tracker not read" (with the reason where it names the fix). (3) Linux: a login that
+> leads straight into the Riverbank is a new character: "Character not known yet" until the
+> screen or the first level-up names it; its ticks are held and go to it, the last
+> character's profile is untouched; "Default" is taken over only while it is the profile in
+> use. (4) A `Client.txt` replaced or cut is read from its start as history. (5) A tick by
+> hand of a row walked past or carried no longer moves the triangle. (6) The drawing fills
+> every place to do now (no amber ring for an optional one). (7)
+> `BATONGA_SCREEN_RECOGNITION=0` turns all screen reading off on Windows too; the
+> tracker-only rows then carry the ring. (8) `npm run release:check` is the release day's one
+> command (`PLAN.md`, "Release day"). **From this version the owner's overlay is a release
+> build**, not dev mode: a new version arrives with "Update and restart". **Test:** a new
+> character from the creation screen: "Character not known yet", then its name and its
+> Riverbank ticks; a quest hand-in: "done?" and whether a wrong one ever stays; MangoHud with
+> the reading on and with `BATONGA_SCREEN_RECOGNITION=0`. **Windows (co-owner):** build this
+> version, the smoke run of the record ("Still unknown").
+
 > **v0.1.136 (2026-12-05): the drawings reviewed, two defects and five improvements** (owner:
 > "pls review the layouts and check if we can improve on anything", then "do it"). Defects:
 > the triangle no longer covers the next place's mark (Kedge Bay after the ship, the Jungle
@@ -273,7 +295,8 @@
 > return to the selection and enter with another character: its own ticks must show. If a
 > name is missed, send the diagnostics log (`BATONGA_IDENTITY_DIAGNOSTICS`).
 
-Current version: **0.1.120**. Rebuild before testing:
+Current version: the newest block at the top of this file (this paragraph was written for
+0.1.120). Rebuild before testing:
 `npm run desktop:build`, then run `src-tauri/target/release/poe-batonga.exe`
 with `BATONGA_IDENTITY_DIAGNOSTICS=artifacts/character-identity/runtime-creation.log`
 and `BATONGA_QUEST_DIAGNOSTICS=artifacts/quest-tracker.jsonl`.

@@ -195,3 +195,14 @@ implied ticks · v0.1.58 no compass before the first zone · v0.1.59 the icons m
 
 Run numbers: 7 agents and 2 follow-up passes in 165 minutes of wall time; 210 task-minutes; parallelism 1.3.
 The icons package set the wall time (136 minutes with two fix passes).
+
+## The council's findings before the league start, 2026-12-05/06 (v0.1.137)
+
+The record: [the council's review](review-2026-12-05-app-council.md). Two builders and the chair:
+the tracker package (Claude Fable, D4: Q1, Q2, T1 to T5, then T2b, T4b, W1, Q2b, T2c, W1b from the
+rechecks), the release check (Claude Opus, D2: S1, S2), the chair (P1, D1, the docs). Review: the
+council's three rechecks on the assembled candidate, the last one ready from all three.
+
+Run numbers: 2 builders with 4 follow-up passes in 106 minutes of wall time, 105 task-minutes; the
+council 55 task-minutes over one round and three rechecks. The tracker package set the wall time
+(91 minutes, three passes from the rechecks).

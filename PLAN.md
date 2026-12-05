@@ -50,7 +50,9 @@ the layouts (`layouts:update`), the quest tracker's states (`data/quests/states.
 npcLine triggers (`triggers:check`), each route's zone id, name and level and each way's `from`
 and `door` against the game's WorldAreas (`scripts/check-areas.mjs`), `node --test scripts/` and
 `cargo test`. It ends with one list: what changed under `data/` and which checks failed, each
-with its file and row; exit code 1 when anything did. `icons:update` is left out: it only feeds
+with its file and row; exit code 1 when anything did. A failure in `labels::tests` alone is not
+the game's: those tests of the parked radar share one store and failed once in 2026-12 runs; run
+the check again. `icons:update` is left out: it only feeds
 the parked radar.
 
 What to do with each kind (commit what you keep; `git checkout -- data/` throws a run away):
@@ -81,9 +83,9 @@ What to do with each kind (commit what you keep; `git checkout -- data/` throws 
 - **Linux:** "Update and restart" in Settings (it pulls and runs `desktop:build`; the old overlay
   runs meanwhile), or `git pull && npm run desktop:build` and start the new binary.
 - **Windows:** close the overlay first (a build cannot replace a running `.exe`: "Access is
-  denied"), then `git pull && npm run desktop:build`, then start
-  `src-tauri\target\release\poe-batonga.exe`. "Update and restart" was never run there on a
-  release build: not on the day before one try in the smoke run.
+  denied"), then `git pull`, then `npm run desktop:build` (two commands: Windows PowerShell 5.1
+  has no `&&`), then start `src-tauri\target\release\poe-batonga.exe`. "Update and restart"
+  was never run there on a release build: not before one try in the smoke run.
 
 The panel's version shows the change reached it.
 
