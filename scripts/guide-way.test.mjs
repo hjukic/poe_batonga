@@ -1,10 +1,12 @@
 // The way through a zone (src/guide-way.ts, data/guides/act1-ways.json): every place names rows of
-// its zone, every depth measured on the game's layout graphs is their median, the rows to do now
+// its zone, every depth and every "on the way" is what the game's layout graphs say
+// (scripts/zone-layout.mjs, the same code scripts/zone-layout-stats.mjs prints), the rows to do now
 // are amber, and the player stands where the game last put them.
 import { readFile } from 'node:fs/promises';
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import ts from 'typescript';
+import { ZONES, ON_THE_WAY, measure } from './zone-layout.mjs';
 
 const load = async (path) => {
   const source = await readFile(new URL(path, import.meta.url), 'utf8');
@@ -15,37 +17,21 @@ const { waySvg, wayDrawable, youAt } = await load('../src/guide-way.ts');
 const ways = JSON.parse(await readFile(new URL('../data/guides/act1-ways.json', import.meta.url), 'utf8')).zones;
 const routes = {};
 
-const C = Math.SQRT1_2, FLAT = 0.54;
-const screen = (x, y) => [C * (x - y), -C * (x + y) * FLAT];
-/** The median distance from the entrance to the tagged nodes, as a share of the farthest node's
- *  (scripts/zone-layout-stats.mjs, docs/act1-zone-tips.md "How the data was counted"). */
-async function depthOnGraphs(zone, from, node) {
-  const data = JSON.parse(await readFile(new URL(`../data/layouts/ggg/${zone}.json`, import.meta.url), 'utf8'));
-  const tag = new RegExp(`^(${node.startsWith('exit:') ? '' : node})$`);
-  const exit = node.startsWith('exit:') ? node.slice(5) : null;
-  const out = [];
-  for (const t of data.topologies) {
-    const unit = t.format === 'dgr' ? Math.max((t.roomUnitSize ?? 9) - 1, 1) : 1;
-    const pts = t.nodes.map((q) => screen(q.x * unit, q.y * unit));
-    let ei = from === null ? t.nodes.findIndex((q) => q.start) : t.nodes.findIndex((q) => q.exit === from && (q.keys || []).includes('default'));
-    if (ei < 0 && from !== null) ei = t.nodes.findIndex((q) => q.exit === from);
-    if (ei < 0) continue;
-    const d = pts.map((p) => Math.hypot(p[0] - pts[ei][0], p[1] - pts[ei][1]));
-    const span = Math.max(...d);
-    t.nodes.forEach((q, i) => { if (i !== ei && (exit ? q.exit === exit : tag.test(q.tag || ''))) out.push(d[i] / span); });
-  }
-  out.sort((a, b) => a - b);
-  return out.length ? out[out.length >> 1] : null;
-}
-
-test('every depth measured on the layout graphs is their median; every other depth names its source', async () => {
+test('every depth and every "on the way" is what the layout graphs say; by hand only with a source', async () => {
   for (const [zone, way] of Object.entries(ways)) {
+    const { from, far } = ZONES[zone];
+    assert.equal(way.from, from, `${zone}: comes in from the area the measurement does`);
+    const data = JSON.parse(await readFile(new URL(`../data/layouts/ggg/${zone}.json`, import.meta.url), 'utf8'));
     for (const stop of way.stops) {
-      assert.ok(stop.depth >= 0 && stop.depth <= 1, `${zone} ${stop.steps[0]}: depth ${stop.depth}`);
-      if (!stop.node) { assert.ok(stop.src?.length, `${zone} ${stop.steps[0]}: a depth by hand names its source`); continue; }
-      const median = await depthOnGraphs(zone, way.from, stop.node);
-      if (median === null) continue; // the node is the entrance itself (the Cemetery's gate)
-      assert.ok(Math.abs(median - stop.depth) <= 0.02, `${zone} ${stop.steps[0]}: ${stop.depth}, the graphs say ${median.toFixed(2)}`);
+      const name = `${zone} ${stop.steps[0]}`;
+      assert.ok(stop.depth >= 0 && stop.depth <= 1, `${name}: depth ${stop.depth}`);
+      if (!stop.node) { assert.ok(stop.src?.length, `${name}: a place by hand names its source`); continue; }
+      const m = measure(data, from, stop.node, far);
+      assert.ok(m, `${name}: no node of the graphs is "${stop.node}"`);
+      assert.ok(Math.abs(m.depth - stop.depth) < 0.005, `${name}: depth ${stop.depth}, the graphs say ${m.depth.toFixed(2)}`);
+      // On the way: in at least 60% of the nodes. With no far place named, only the entrance's own place.
+      const onWay = far ? m.onWay >= ON_THE_WAY : m.depth === 0;
+      assert.equal(Boolean(stop.way), onWay, `${name}: way ${Boolean(stop.way)}, the graphs say ${far ? `${Math.round(100 * m.onWay)}% on the way to ${far}` : 'no far place'}`);
     }
   }
 });
