@@ -62,8 +62,9 @@ A step names in `screen` the tracker states that prove it done, any one entry is
   included. For quests that go one way.
 - `from`: the first state showing the line and every state further on. For a line said
   again later in the quest ("Speak to Alva") or the n-th of like steps.
-- `lines`: the states showing any of the lines. For branches; "Quest Complete" means the
-  quest left the list.
+- `lines`: the states showing any of the lines. For branches; "Quest Complete" is the
+  quest's completed state: read, it proves the row; reached by the quest leaving the list,
+  the row is "probably done" ("Reading").
 - quest only: any state (the quest was given).
 
 A read proves a step only when every state it could be is a proving one: "Pick up Asinia's
@@ -128,10 +129,27 @@ give the loop the column's lines of text.
   a block; a line said by several quests counts only under its quest's name. A line wrapped
   in two is read joined.
 - A quest's state counts when two reads in a row agree.
-- A quest that leaves the list counts as complete when it was at one of its last two states
+- A quest that leaves the list counts as gone when it was at one of its last two states
   (a reward talk, or the step before it when the reward is taken in under two reads), three
   reads in a row show other quests but not it, and the list cannot have cut it off: a quest
   that was below it still shows, or at most three quests show.
+- **Gone is "probably done", not proof** (council finding F1 of 2026-12-05).
+  Missing lines are absence, not a state read: loot labels or a tooltip over the column, or
+  a misread on a still screen, look the same as a finished quest. So the rows only a quest's
+  completion proves are ticked with source `likely`, as a boss quiet for 30 s is: the panel
+  says "Talk to Renly done?", a click confirms, nothing before the row is implied, and it is
+  no sighting of the player. The tick names its quest (`questGone` in `progress.json`). When
+  that quest is read in the list again (two reads that agree) at a state that does not prove
+  the row, the tick is taken back: the row is open as before, with no hold (`dismissed`),
+  the app's own tick. A state read later that proves it (the quest's "Quest Complete", should
+  the tracker show it) or the row's log line makes it a proven tick; a row confirmed by a
+  click stays the player's. The reader keeps reading while such a row waits. 15 rows are
+  proven by a quest leaving alone (no later state, no log line for 13 of them): the reward
+  talks in the towns (Renly, Una, Finn, Leitis, the Hooded One, Oswald's hammer), the Relic
+  Altar, the Trial of Chaos, and the kills of Lachlann, Diamora, Krutog, the Prisoner and the
+  Scourge of the Skies. A kill row gone "likely" ends its boss's fight as its proof did (the
+  panel comes back); the boss speaking again opens the row and the fight. A talk touches no
+  fight.
 - A panel over the tracker (inventory) reads as no quests: nothing changes.
 - **With a controller** the tracker shows one quest at a time, with "Cycle Quest 1/3" under
   it (the owner's tracker, 2026-12-04). A read with that prompt, and the 60 reads after the
@@ -152,6 +170,7 @@ checked offline: save it as PPM and run
 
 Open: the tracker's behaviour is assumed from two screenshots (a list on Windows, one quest
 with a controller on Linux): whether it ever hides or collapses quests, and whether it caps
-how many it shows. On Linux the reader is checked on the owner's screenshot
+how many it shows. Until a run shows it, a quest missing from the list ticks nothing for
+good ("Gone is probably done" above). On Linux the reader is checked on the owner's screenshot
 (`tests/fixtures/quest-tracker-controller.ppm`), not yet in a live run: whether the
 controller's tracker lies inside the captured column, and the list view there.

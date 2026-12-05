@@ -429,7 +429,7 @@ mod tests {
         let mut inner = tracker();
         inner.characters.select(&mut inner.progress, "Saved_Hero", false).unwrap();
         inner.progress.completed.insert("boss".into(), crate::tracker::Completion {
-            at: "before".into(), source: "manual".into(), evidence: String::new(),
+            at: "before".into(), source: "manual".into(), evidence: String::new(), quest_gone: None,
         });
         inner.characters.clear_binding(&mut inner.progress);
         inner.identity.begin(8, false, true);

@@ -30,8 +30,9 @@ interface StepView {
   /** The compass target this step stands for, if any. */
   target: string | null;
   state: 'done' | 'open' | 'manual' | 'note';
-  /** What ticked it: "log", "screen", "implied", "manual", or "likely" (a boss quiet for 30 s:
-   *  done but unconfirmed; a click confirms it). */
+  /** What ticked it: "log", "screen", "implied", "manual", or "likely" (a boss quiet for 30 s,
+   *  or the row's quest gone from the game's quest tracker: done but unconfirmed; a click
+   *  confirms it). */
   source: string | null;
   /** false: the app cannot tick this row by itself here (a click or an implied tick only). */
   tracked?: boolean;
@@ -308,7 +309,8 @@ function toggleStep(id: string): Promise<TrackerView> {
  */
 function stepRow(step: StepView) {
   const row = document.createElement('div');
-  // "Probably done" (a boss quiet for 30 s): ticked, not struck out, until a click confirms it.
+  // "Probably done" (a boss quiet for 30 s, or the row's quest gone from the quest tracker):
+  // ticked, not struck out, until a click confirms it.
   const likely = step.state === 'done' && step.source === 'likely';
   const passed = passedIds.has(step.id);
   row.className = `step ${step.kind} ${step.state}${likely ? ' likely' : ''}${step.optional ? ' optional' : ''}${passed ? ' passed' : ''}`;

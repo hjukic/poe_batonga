@@ -145,6 +145,22 @@ export function panelStates(views) {
           if ((reward !== null && !b.side.includes(reward)) || b.side !== a.side) fail(id + ': the reward reads "' + b.side + '" probably done, "' + a.side + '" open');
           if (b.height > b.lineHeight + 0.5) fail(id + ': ' + b.height + ' px high, one line is ' + b.lineHeight);
         }` },
+    { name: 'n19-talk-probably-done', note: 'The Encampment, Renly\'s quest gone from the game\'s quest tracker (by hand: source "likely"): absence is no proof, so the talk is "probably done". Check: "Talk to Renly done?", his name in its colour, the reward kept, one line high; locked, the row takes the click that confirms it',
+      view: view('02-G1_town', (v) => likely(v, 'talk-renly')), status: 'locked', settings: defaults, backdrop: 'dark',
+      check: `${fail}
+        const look = () => { const line = rowOf('talk-renly').querySelector('.line'); const text = line.querySelector('.text');
+          return { text: text.textContent, side: line.querySelector('.side')?.textContent ?? '', npc: getComputedStyle(text.querySelector('.npc')).color,
+            height: line.getBoundingClientRect().height, lineHeight: parseFloat(getComputedStyle(text).lineHeight), locked: line.dataset.lockedClick }; };
+        previewTracker(${js(view('02-G1_town'))});
+        const open = look();
+        previewTracker(${js(view('02-G1_town', (v) => likely(v, 'talk-renly')))});
+        const quiet = look();
+        if (quiet.text !== 'Talk to Renly done?') fail('the row says "' + quiet.text + '"');
+        if (!rowOf('talk-renly').classList.contains('likely')) fail('not shown as probably done');
+        if (quiet.side !== open.side || !quiet.side.includes(${js(rewardOf(view('02-G1_town'), 'talk-renly'))})) fail('the reward reads "' + quiet.side + '", open "' + open.side + '"');
+        if (quiet.npc !== open.npc) fail('the name is ' + quiet.npc + ', open ' + open.npc);
+        if (quiet.height > quiet.lineHeight + 0.5) fail(quiet.height + ' px high, one line is ' + quiet.lineHeight);
+        if (quiet.locked !== 'true') fail('locked, the row takes no click: it cannot be confirmed');` },
     { name: '05-long-name', note: 'Cemetery of the Eternals: a long zone name, seven rows',
       view: view('12-G1_7'), status: 'locked', settings: defaults, backdrop: 'dark' },
     { name: '06-town', note: 'Clearfell Encampment, fourth visit (after Freythorn). Check: a town shows no level',

@@ -60,7 +60,8 @@ interface HeadingCandidate {
   /** false: the app cannot tick it by itself (a click or an implied tick only). Missing: tracked. */
   tracked?: boolean;
   /** What ticked a done row: "manual" is a click, anything else the app ("log", "screen",
-   *  "implied", "likely", "map"). */
+   *  "implied", "likely", "map"). "likely" is probably done: a boss quiet for 30 s, or the row's
+   *  quest gone from the game's quest tracker. */
   source?: string | null;
   /** Listed from an earlier visit because it is still to do (rules 5 and 6 of "Visits"). */
   carried?: boolean;
@@ -78,7 +79,7 @@ const tickedHere = (step: HeadingCandidate) => step.kind === 'objective' && step
  * filter), in walking order: the one the compass points to (parked), else the first open
  * required row the app can tick by itself, else the first open required row, else the first
  * open row. With "Optional content" on (`includeOptional`) an optional row counts as required:
- * the player chose the side content. A "probably done" boss is done and passed over. Null when
+ * the player chose the side content. A "probably done" row is done and passed over. Null when
  * nothing is open.
  */
 export function headingStep(listed: HeadingCandidate[], compassTarget: string | null = null, includeOptional = false): string | null {

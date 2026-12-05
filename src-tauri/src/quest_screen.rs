@@ -13,7 +13,10 @@
 //! Windows, the character screens' models on Linux; no game memory, no input). A quest's
 //! state counts when two reads in a row agree.
 //! A quest that leaves the list after its last state (its reward was taken) counts as
-//! complete when three reads in a row show other quests but not it. Not with a controller:
+//! gone when three reads in a row show other quests but not it. That is absence, not a
+//! state read: loot labels or a tooltip over the column and a misread look the same. So its
+//! rows are only "probably done" (`Confirmed::gone`, `tracker::apply_screen`): the panel asks
+//! "done?", and the quest read in the list again takes the tick back. Not with a controller:
 //! there the tracker shows one quest at a time ("Cycle Quest 1/3"), so a quest not shown
 //! is not gone.
 //! See docs/quest-tracker.md.
@@ -343,6 +346,11 @@ pub struct Confirmed {
     /// it ticks the rows all the same, but says nothing about where the player is
     /// (`Inner::apply_screen`).
     pub watched: bool,
+    /// The state was not read: the quest was missing from the list after its last step
+    /// (`GONE_READS`), and `orders` are its completed states. Absence proves less than a state
+    /// read, so the rows it would prove are ticked "probably done" only, and taken back when the
+    /// quest is read in the list again (`tracker::apply_screen`).
+    pub gone: bool,
 }
 
 /// Reads that confirm a quest's new state: the same state twice in a row. Its change is watched
@@ -355,7 +363,7 @@ pub struct Confirmed {
 /// next observation), never the tick.
 const CONFIRM_READS: u64 = 2;
 
-/// Reads in a row that must show a quest gone before it counts as complete.
+/// Reads in a row that must show a quest gone before it counts as gone (`Confirmed::gone`).
 const GONE_READS: u32 = 3;
 /// A read with at most this many quests shows the whole list: the column has room for
 /// more, so a quest missing from it was not cut off at the bottom.
@@ -366,11 +374,11 @@ const SHORT_LIST: usize = 3;
 const SINGLE_HOLD: u32 = 60;
 
 /// Turns reads into confirmed states: the same state twice in a row. A quest that leaves
-/// the list counts as complete when it was at one of its last two states, `GONE_READS`
-/// reads in a row show other quests but not it, and the list cannot have cut it off: a
-/// quest that was below it still shows, or the list is short. With one quest shown at a
-/// time (`Reading::single`) no quest counts as gone: cycling to the next one would finish
-/// the one before.
+/// the list counts as gone (probably complete: `Confirmed::gone`) when it was at one of its
+/// last two states, `GONE_READS` reads in a row show other quests but not it, and the list
+/// cannot have cut it off: a quest that was below it still shows, or the list is short. With
+/// one quest shown at a time (`Reading::single`) no quest counts as gone: cycling to the next
+/// one would finish the one before.
 #[derive(Debug, Default)]
 pub struct Watcher {
     last: BTreeMap<String, BTreeSet<u32>>,
@@ -419,6 +427,7 @@ impl Watcher {
                     orders: seen.orders.clone(),
                     evidence: format!("Quest tracker: {name}: {}", seen.lines.join(" / ")),
                     watched: changed && self.unbroken(quest, CONFIRM_READS),
+                    gone: false,
                 });
                 self.confirmed.insert(quest.clone(), seen.orders.clone());
                 self.confirmed_at.insert(quest.clone(), self.turn);
@@ -462,6 +471,7 @@ impl Watcher {
                         orders,
                         evidence: format!("Quest tracker: {} left the list after its last step", data.name),
                         watched: self.unbroken(&quest, u64::from(GONE_READS)),
+                        gone: true,
                     });
                     self.confirmed.remove(&quest);
                     self.confirmed_at.remove(&quest);
@@ -502,7 +512,7 @@ fn trace(lines: &[String], reading: &Reading, confirmed: &[Confirmed], last: &mu
         .iter()
         .map(|(q, s)| (q.clone(), serde_json::json!({ "orders": s.orders, "lines": s.lines })))
         .collect();
-    let confirmed: Vec<_> = confirmed.iter().map(|c| serde_json::json!({ "quest": c.quest, "orders": c.orders, "watched": c.watched })).collect();
+    let confirmed: Vec<_> = confirmed.iter().map(|c| serde_json::json!({ "quest": c.quest, "orders": c.orders, "watched": c.watched, "gone": c.gone })).collect();
     let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
     let entry = serde_json::json!({ "at": secs, "ocr": lines, "headers": reading.headers, "single": reading.single, "quests": quests, "confirmed": confirmed });
     let _ = std::fs::OpenOptions::new().create(true).append(true).open(path).and_then(|mut file| {
@@ -551,7 +561,7 @@ fn watch(app: tauri::AppHandle, mut column: impl Column) {
             let fighting = inner.fight.is_some();
             let mut changed = false;
             for c in &confirmed {
-                changed |= inner.apply_screen(&c.quest, &c.orders, &c.evidence, c.watched);
+                changed |= inner.apply_screen(&c.quest, &c.orders, &c.evidence, c.watched, c.gone);
             }
             if !changed {
                 return;
@@ -727,6 +737,14 @@ mod tests {
         let miller = done.iter().find(|c| c.quest == "TheMiller").expect("quest left the list");
         let talk = condition("TheMiller", Some("Take Renly's reward"), &[]);
         assert!(talk.proves("TheMiller", &miller.orders));
+        // Absence, not a state read (Q1): said so, and only for the quest that left.
+        assert!(miller.gone && done.iter().all(|c| c.gone == (c.quest == "TheMiller")), "{done:?}");
+        assert!(confirmed.iter().all(|c| !c.gone), "a state read is not absence");
+        // Read in the list again: confirmed as any state, so the tick can be taken back.
+        assert!(watcher.frame(&reward).iter().all(|c| c.quest != "TheMiller"));
+        let back = watcher.frame(&reward);
+        let miller = back.iter().find(|c| c.quest == "TheMiller").expect("read again");
+        assert!(!miller.gone && !miller.watched && !talk.proves("TheMiller", &miller.orders));
         // A covered tracker (nothing read) shows nothing gone.
         let mut watcher = Watcher::default();
         watcher.frame(&reward);

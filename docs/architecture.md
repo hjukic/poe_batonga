@@ -102,7 +102,9 @@ Its states and their page checks: `scripts/panel-states.mjs`, run by `scripts/re
   the amber one and a grey mark on the way; its text, its reward in its kind's colour and its
   guide lines stay as on any open row, its lines count for the level target, and a click still
   ticks it. A wrong "passed" costs only the amber.
-- **Probably done** (a boss quiet for 30 s, source "likely"): the row's text becomes the boss's
+- **Probably done** (source "likely": a boss quiet for 30 s, or a row whose quest left the
+  game's quest tracker, `docs/quest-tracker.md`, "Gone is probably done"; a talk reads "Talk to
+  Renly done?", the name in its colour): the row's text becomes the boss's
   name and "done?" ("Areagne done?": the row's parts styled as a boss, in the boss colour, then
   "done?" in the accent colour; a row without such a part keeps its text with " done?" after
   it). The action after the kill stays: a clause after the name that starts with ", " follows,

@@ -16,8 +16,10 @@ such as Mortimer's) and cutscene conversations.
 **Since v0.1.114 (Windows) and v0.1.130 (Linux) a step may also carry `screen`: states of the game's quest
 tracker that prove it done** (`docs/quest-tracker.md`). That ticks quest bosses and quest
 talks the moment the tracker changes: the Bloated Miller at the kill, not at Mortimer's line
-at the gate; Renly's reward when his quest leaves the list. Bosses outside quests stay as
-below.
+at the gate. A row that only the quest's completion proves (Renly's reward: his quest leaves
+the list) is "probably done" (`"source": "likely"`, council finding F1 of 2026-12-05): a quest missing from the list
+is not a state read, so the panel asks "done?", a click confirms, and the quest read in the
+list again opens the row. Bosses outside quests stay as below.
 
 ## Implied ticks
 
@@ -38,7 +40,9 @@ gate starts no fight, "Lachlann of Endless Lament" does), or with the line the b
 30 s is "probably done"
 (`"source": "likely"`, owner's decision of 2026-11-13): the row is ticked, a click confirms
 it ("manual"), the same boss speaking again opens it and the fight resumes, and its kill
-line, when it comes, makes it a logged kill. While "Optional content" is off, an optional boss
+line, when it comes, makes it a logged kill. The same source marks a row whose quest left the
+game's quest tracker (above); such a tick starts no fight, and ends one only for the boss's
+own kill row. While "Optional content" is off, an optional boss
 (Kedge Bay's Doran, Traitor's Passage's Balbala) starts no fight: its row is not listed, so it
 neither hides the panel nor becomes "probably done"; its kill line still ticks it.
 

@@ -228,7 +228,7 @@ mod tests {
     use crate::tracker::Completion;
 
     fn tick(progress: &mut Progress, id: &str) {
-        progress.completed.insert(id.into(), Completion { at: "now".into(), source: "manual".into(), evidence: String::new() });
+        progress.completed.insert(id.into(), Completion { at: "now".into(), source: "manual".into(), evidence: String::new(), quest_gone: None });
     }
 
     #[test]

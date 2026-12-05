@@ -291,9 +291,13 @@ fn is_system_line(speaker: &str, text: &str) -> bool {
 pub struct Completion {
     pub at: String,
     /// "log", "screen" (the quest tracker), "implied" (a later step was logged or read),
-    /// "map" (a boss's grey icon) or "manual".
+    /// "map" (a boss's grey icon), "manual", or "likely" (`LIKELY`: probably done).
     pub source: String,
     pub evidence: String,
+    /// Set on a "likely" tick made because this quest left the tracker's list
+    /// (`apply_screen`, `gone`): the quest read in the list again takes the tick back.
+    #[serde(default, rename = "questGone", skip_serializing_if = "Option::is_none")]
+    pub quest_gone: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -413,7 +417,7 @@ pub fn apply(routes: &[Route], progress: &mut Progress, timestamp: &str, event: 
     for (step, evidence, source) in ticks.into_values() {
         progress.completed.insert(
             step.id.clone(),
-            Completion { at: timestamp.to_string(), source: source.into(), evidence },
+            Completion { at: timestamp.to_string(), source: source.into(), evidence, quest_gone: None },
         );
         changed = true;
     }
@@ -485,39 +489,62 @@ fn imply_earlier(routes: &[Route], progress: &mut Progress, timestamp: &str, don
             }
             progress.completed.insert(
                 step.id.clone(),
-                Completion { at: timestamp.to_string(), source: "implied".into(), evidence: format!("Before {}", route.steps[last].id) },
+                Completion { at: timestamp.to_string(), source: "implied".into(), evidence: format!("Before {}", route.steps[last].id), quest_gone: None },
             );
         }
     }
 }
 
 /// Ticks the steps a confirmed quest-tracker state proves done (`quest_screen`), and the
-/// unseen steps before them as the log does. True when a step was ticked. A step unticked
-/// by hand stays unticked; a "likely" kill becomes proven ("screen"), a confirmed one stays.
+/// unseen steps before them as the log does. True when a row changed. A step unticked
+/// by hand stays unticked; a "likely" row becomes proven ("screen"), a confirmed one stays.
+///
+/// `gone`: the state was not read; the quest was missing from the list (`Confirmed::gone`).
+/// Loot labels or a tooltip over the column and a misread look the same as a finished quest,
+/// so the rows it would prove are only "probably done" (`LIKELY`, council F1 of 2026-12-05):
+/// the panel asks "done?", a click confirms, nothing before them is implied. Such a tick
+/// names its quest (`Completion::quest_gone`); when that quest is read in the list again at
+/// a state that does not prove the row, the tick is taken back: the row is open as before
+/// (the app's own tick: no `dismissed`). A state read later that proves it makes it "screen".
 // The quest tracker is read on Windows and Linux (`quest_screen.rs`).
 #[cfg_attr(not(any(target_os = "windows", target_os = "linux")), allow(dead_code))]
-pub fn apply_screen(routes: &[Route], progress: &mut Progress, quest: &str, orders: &BTreeSet<u32>, evidence: &str) -> bool {
+pub fn apply_screen(routes: &[Route], progress: &mut Progress, quest: &str, orders: &BTreeSet<u32>, evidence: &str, gone: bool) -> bool {
     let done_before: BTreeSet<String> = progress.completed.keys().cloned().collect();
     let at = now_label();
-    let mut ticked = false;
+    let (mut ticked, mut changed) = (false, false);
     for step in routes.iter().flat_map(|r| &r.steps) {
-        // A "probably done" kill is still open to proof (R-F7); a confirmed one stays.
-        if !unconfirmed(progress, &step.id)
-            || progress.dismissed.contains(&step.id)
-            || !step.screen.iter().any(|c| c.proves(quest, orders))
-        {
+        if !step.screen.iter().any(|c| c.proves(quest, orders)) {
+            // The quest is in the list after all: what its leaving ticked is open again.
+            let by_leaving = progress.completed.get(&step.id).is_some_and(|done| done.source == LIKELY && done.quest_gone.as_deref() == Some(quest));
+            if by_leaving && !gone {
+                progress.completed.remove(&step.id);
+                changed = true;
+            }
+            continue;
+        }
+        // A "probably done" row is still open to proof (R-F7); a confirmed one stays.
+        if !unconfirmed(progress, &step.id) || progress.dismissed.contains(&step.id) {
+            continue;
+        }
+        if gone {
+            // Already "probably done" (a quiet boss, or this quest gone before): as it is.
+            if !progress.completed.contains_key(&step.id) {
+                let done = Completion { at: at.clone(), source: LIKELY.into(), evidence: evidence.to_string(), quest_gone: Some(quest.to_string()) };
+                progress.completed.insert(step.id.clone(), done);
+                changed = true;
+            }
             continue;
         }
         progress.completed.insert(
             step.id.clone(),
-            Completion { at: at.clone(), source: "screen".into(), evidence: evidence.to_string() },
+            Completion { at: at.clone(), source: "screen".into(), evidence: evidence.to_string(), quest_gone: None },
         );
         ticked = true;
     }
     if ticked {
         imply_earlier(routes, progress, &at, &done_before);
     }
-    ticked
+    ticked || changed
 }
 
 /// Ticks or unticks a step by hand; a click on a "likely" kill confirms it (it stays done).
@@ -528,7 +555,7 @@ pub fn toggle(routes: &[Route], progress: &mut Progress, id: &str) -> Result<(),
     }
     if progress.completed.get(id).is_some_and(|done| done.source == LIKELY) {
         // A click on a "probably done" kill confirms it.
-        progress.completed.insert(id.to_string(), Completion { at: now_label(), source: "manual".into(), evidence: "Confirmed by hand".into() });
+        progress.completed.insert(id.to_string(), Completion { at: now_label(), source: "manual".into(), evidence: "Confirmed by hand".into(), quest_gone: None });
     } else if let Some(done) = progress.completed.remove(id) {
         // Unticking what the app ticked tells it not to tick that step again. Taking
         // back one's own click does not: the step is simply open again.
@@ -539,7 +566,7 @@ pub fn toggle(routes: &[Route], progress: &mut Progress, id: &str) -> Result<(),
         progress.dismissed.remove(id);
         progress.completed.insert(
             id.to_string(),
-            Completion { at: now_label(), source: "manual".into(), evidence: "Ticked by hand".into() },
+            Completion { at: now_label(), source: "manual".into(), evidence: "Ticked by hand".into(), quest_gone: None },
         );
     }
     Ok(())
@@ -1050,12 +1077,16 @@ fn own_speakers(step: &Step) -> Vec<String> {
     }
 }
 
-/// A kill step not yet known done: open, or only "likely" (a boss quiet for `FIGHT_QUIET`).
+/// A step not yet known done: open, or only "likely" (`LIKELY`).
 fn unconfirmed(progress: &Progress, id: &str) -> bool {
     progress.completed.get(id).is_none_or(|done| done.source == LIKELY)
 }
 
-/// The source of a kill taken as probably done: the boss was quiet for `FIGHT_QUIET`.
+/// The source of a step taken as probably done: a kill whose boss was quiet for `FIGHT_QUIET`
+/// (`Inner::probably_done`), or a step whose quest left the tracker's list (`apply_screen`,
+/// `gone`). The panel shows "done?", a click confirms; proof (a kill line, a tracker state)
+/// makes it a proven tick. Only a boss's fight starts or ends by it (`hear_boss`,
+/// `settle_fight` work on kill rows): a talk probably done touches no fight.
 pub const LIKELY: &str = "likely";
 
 /// A live line in the current zone: a boss of the zone whose kill is not confirmed speaks
@@ -1159,13 +1190,17 @@ impl Inner {
     /// ends the fight first), is taken as probably killed: ticked as "likely" (owner,
     /// decision 4 of 2026-11-13: the arrow moves on, a click confirms). The same boss
     /// speaking again opens it again (`hear_boss`). Unticking it by hand keeps it open.
+    /// A kill ticked in any way ends its boss's fight: proven, or "likely" because its quest
+    /// left the tracker's list while the fight was on (`apply_screen`; a kill "likely" from
+    /// before opened again when the boss spoke, `hear_boss`). Only a boss's own kill row does:
+    /// a talk "probably done" ends no fight.
     /// True when a fight ended.
     pub fn settle_fight(&mut self) -> bool {
         let Some(fight) = self.fight.take() else { return false };
         // Bosses heard earlier in the fight, each on its own timer (R-F8 of 2026-11-13).
         let mut earlier = Vec::new();
         for (step, last_line) in fight.earlier {
-            if !unconfirmed(&self.progress, &step) {
+            if self.progress.completed.contains_key(&step) {
                 continue;
             }
             if last_line.elapsed() > FIGHT_QUIET {
@@ -1174,7 +1209,7 @@ impl Inner {
             }
             earlier.push((step, last_line));
         }
-        let killed = !unconfirmed(&self.progress, &fight.step);
+        let killed = self.progress.completed.contains_key(&fight.step);
         if !killed && fight.last_line.elapsed() <= FIGHT_QUIET {
             self.fight = Some(Fight { earlier, ..fight });
             return false;
@@ -1196,7 +1231,7 @@ impl Inner {
         if !self.progress.dismissed.contains(step) {
             self.progress.completed.insert(
                 step.to_string(),
-                Completion { at: now_label(), source: LIKELY.into(), evidence: "The boss fell silent for 30 s: probably killed".into() },
+                Completion { at: now_label(), source: LIKELY.into(), evidence: "The boss fell silent for 30 s: probably killed".into(), quest_gone: None },
             );
         }
     }
@@ -1220,7 +1255,7 @@ impl Inner {
             }
             progress.completed.insert(
                 step.id.clone(),
-                Completion { at: now_label(), source: "map".into(), evidence: format!("The map shows {boss}'s icon grey") },
+                Completion { at: now_label(), source: "map".into(), evidence: format!("The map shows {boss}'s icon grey"), quest_gone: None },
             );
             ticked = true;
         }
@@ -1233,7 +1268,8 @@ impl Inner {
     pub fn screen_watch(&self) -> Option<String> {
         let character = self.characters.active.clone()?;
         let open = self.routes.iter().flat_map(|r| &r.steps).any(|step| {
-            // A "likely" kill is still open to the tracker's proof (`apply_screen`).
+            // A "likely" row is still open to the tracker: to its proof, and to being taken
+            // back when its quest is read in the list again (`apply_screen`).
             !step.screen.is_empty()
                 && unconfirmed(&self.progress, &step.id)
                 && !self.progress.dismissed.contains(&step.id)
@@ -1244,14 +1280,17 @@ impl Inner {
     /// A state the quest tracker confirmed: its rows ticked (`apply_screen`). A `watched` change
     /// is an observation of the player (`Inner::look`); a catch-up (the first reading after a
     /// start or a character switch, one after the tracker was covered) ticks the rows all the
-    /// same, but leaves where the player is unknown (`quest_screen::Confirmed::watched`).
+    /// same, but leaves where the player is unknown (`quest_screen::Confirmed::watched`). So
+    /// does a quest that left the list (`gone`): its rows are only "probably done", and a row
+    /// opened again (the quest read in the list after all) is no sighting either. True when a
+    /// row changed.
     #[cfg_attr(not(any(target_os = "windows", target_os = "linux")), allow(dead_code))]
-    pub fn apply_screen(&mut self, quest: &str, orders: &BTreeSet<u32>, evidence: &str, watched: bool) -> bool {
-        let ticked = apply_screen(&self.routes, &mut self.progress, quest, orders, evidence);
-        if ticked {
+    pub fn apply_screen(&mut self, quest: &str, orders: &BTreeSet<u32>, evidence: &str, watched: bool, gone: bool) -> bool {
+        let changed = apply_screen(&self.routes, &mut self.progress, quest, orders, evidence, gone);
+        if changed {
             self.look(watched);
         }
-        ticked
+        changed
     }
 
     pub fn sync_navigation(&self, app: &AppHandle) {
@@ -1855,7 +1894,7 @@ mod tests {
             let lines: Vec<String> = lines.iter().map(|l| l.to_string()).collect();
             for _ in 0..times {
                 for c in watcher.frame(&read(&lines)) {
-                    apply_screen(&routes, progress, &c.quest, &c.orders, &c.evidence);
+                    apply_screen(&routes, progress, &c.quest, &c.orders, &c.evidence, c.gone);
                 }
             }
         };
@@ -1871,13 +1910,134 @@ mod tests {
         // In town, then Renly's reward: the quest leaves the list, his next one shows.
         feed(&mut progress, &["Reaching Clearfell", "Talk to the Blacksmith"], 2);
         assert!(!progress.completed.contains_key("talk-renly"));
+        // Absence is no proof (Q1): "probably done", and nothing before it implied.
         feed(&mut progress, &["Treacherous Ground", "Search Clearfell to find the Mud Burrow entrance", "Slay the Devourer in its lair"], 3);
-        assert_eq!(progress.completed["talk-renly"].source, "screen");
+        assert_eq!(progress.completed["talk-renly"].source, LIKELY);
+        assert_eq!(progress.completed["talk-renly"].quest_gone.as_deref(), Some("TheMiller"));
         // A step unticked by hand is not ticked again.
         let mut progress = Progress::default();
         progress.dismissed.insert("kill-bloated-miller".into());
-        apply_screen(&routes, &mut progress, "TheMiller", &BTreeSet::from([4]), "test");
+        apply_screen(&routes, &mut progress, "TheMiller", &BTreeSet::from([4]), "test", false);
         assert!(!progress.completed.contains_key("kill-bloated-miller"));
+    }
+
+    /// Q1 (council F1 of 2026-12-05): a quest missing from the tracker is absence, not a state
+    /// read: loot labels over the column or a misread look the same as a finished quest. Its
+    /// rows are "probably done" (the panel's "done?"), never "screen"; the quest read in the list
+    /// again takes them back; a click confirms; a row unticked by hand stays unticked.
+    #[test]
+    fn a_quest_gone_from_the_tracker_is_only_probably_done() {
+        use crate::quest_screen::{read, Watcher};
+        let reward = ["Reaching Clearfell", "Take Renly's reward", "Treacherous Ground", "Kill the Devourer"];
+        let without = ["Treacherous Ground", "Kill the Devourer"];
+        let feed = |inner: &mut Inner, watcher: &mut Watcher, lines: &[&str], times: usize| {
+            let lines: Vec<String> = lines.iter().map(|l| l.to_string()).collect();
+            for _ in 0..times {
+                for c in watcher.frame(&read(&lines)) {
+                    inner.apply_screen(&c.quest, &c.orders, &c.evidence, c.watched, c.gone);
+                }
+            }
+        };
+        let row = |inner: &Inner, id: &str| {
+            let view = inner.view();
+            let row = view.steps.iter().find(|s| s.id == id).unwrap().clone();
+            (row.state, row.source)
+        };
+        let mut inner = playing();
+        let mut watcher = Watcher::default();
+        play(&mut inner, &[enter("G1_1"), enter("G1_town")]);
+        feed(&mut inner, &mut watcher, &reward, 2);
+        assert_eq!(inner.progress.completed["kill-bloated-miller"].source, "screen", "a state read is proof");
+        assert_eq!(row(&inner, "talk-renly"), ("open".into(), None));
+        // The quest's lines missing for three reads while the quest below still reads.
+        let before = inner.progress.completed.clone();
+        feed(&mut inner, &mut watcher, &without, 3);
+        let talk = inner.progress.completed["talk-renly"].clone();
+        assert_eq!((talk.source.as_str(), talk.quest_gone.as_deref()), (LIKELY, Some("TheMiller")));
+        assert_eq!(row(&inner, "talk-renly"), ("done".into(), Some(LIKELY.into())), "the panel's \"done?\"");
+        let new: Vec<&String> = inner.progress.completed.keys().filter(|id| !before.contains_key(*id)).collect();
+        assert_eq!(new, ["talk-renly"], "nothing else ticked, nothing implied");
+        assert!(inner.view().last_seen.is_none() && inner.view().changed_unseen, "no sighting of the player");
+        assert!(inner.screen_watch().is_some(), "the tracker is still read for it");
+        // The quest read again at its earlier state: the row is open as before, not held back.
+        feed(&mut inner, &mut watcher, &reward, 2);
+        assert_eq!(row(&inner, "talk-renly"), ("open".into(), None));
+        assert!(inner.progress.dismissed.is_empty(), "the app's own tick: no hold");
+        assert_eq!(inner.progress.completed["kill-bloated-miller"].source, "screen", "a proven row stays");
+        // Gone again, then a click: confirmed, and the quest read again no longer opens it.
+        feed(&mut inner, &mut watcher, &without, 3);
+        assert_eq!(inner.progress.completed["talk-renly"].source, LIKELY);
+        toggle(&inner.routes.clone(), &mut inner.progress, "talk-renly").unwrap();
+        assert_eq!(inner.progress.completed["talk-renly"].source, "manual");
+        feed(&mut inner, &mut watcher, &reward, 2);
+        assert_eq!(inner.progress.completed["talk-renly"].source, "manual", "the player's tick");
+        // A real completion read later proves a "probably done" row (the log's line would too).
+        let mut inner = playing();
+        let mut watcher = Watcher::default();
+        play(&mut inner, &[enter("G1_1"), enter("G1_town")]);
+        feed(&mut inner, &mut watcher, &reward, 2);
+        feed(&mut inner, &mut watcher, &without, 3);
+        assert_eq!(inner.progress.completed["talk-renly"].source, LIKELY);
+        feed(&mut inner, &mut watcher, &["Reaching Clearfell", "Quest Complete", "Treacherous Ground", "Kill the Devourer"], 2);
+        let talk = &inner.progress.completed["talk-renly"];
+        assert_eq!((talk.source.as_str(), talk.quest_gone.as_deref()), ("screen", None), "the quest's completed state, read");
+        // A row unticked by hand (the app's tick taken back) stays unticked.
+        let mut inner = playing();
+        let mut watcher = Watcher::default();
+        play(&mut inner, &[enter("G1_1"), enter("G1_town")]);
+        inner.progress.dismissed.insert("talk-renly".into());
+        feed(&mut inner, &mut watcher, &reward, 2);
+        feed(&mut inner, &mut watcher, &without, 3);
+        assert_eq!(row(&inner, "talk-renly"), ("open".into(), None));
+        // It survives a restart: the tick and the quest it waits for are saved.
+        let saved: Completion = serde_json::from_str(&serde_json::to_string(&talk.clone()).unwrap()).unwrap();
+        assert_eq!(saved, *talk);
+        let likely = Completion { at: "now".into(), source: LIKELY.into(), evidence: String::new(), quest_gone: Some("TheMiller".into()) };
+        assert_eq!(serde_json::from_str::<Completion>(&serde_json::to_string(&likely).unwrap()).unwrap(), likely);
+        assert!(serde_json::from_str::<Completion>(r#"{"at":"a","source":"log","evidence":"e"}"#).unwrap().quest_gone.is_none(), "an older file");
+    }
+
+    /// Q1: "probably done" starts and ends a fight for a boss's own kill row only. A talk gone
+    /// from the tracker during a fight leaves the fight on; a kill whose quest left the list
+    /// (Krutog: no kill line, no later state) ends its fight as its proof did before, and the
+    /// boss speaking again opens the row and resumes the fight.
+    #[test]
+    fn a_talk_probably_done_touches_no_fight() {
+        let complete = BTreeSet::from([0]);
+        let mut inner = playing();
+        play(&mut inner, &[enter("G1_2")]);
+        let Inner { routes, progress, fight, .. } = &mut inner;
+        hear_boss(routes, progress, fight, false, "Beira of the Rotten Pack", "Cold...");
+        assert!(inner.apply_screen("TheMiller", &complete, "left the list", true, true));
+        assert_eq!(inner.progress.completed["talk-renly"].source, LIKELY);
+        assert!(!inner.settle_fight(), "Beira's fight goes on");
+        assert_eq!(inner.fight.as_ref().unwrap().step, "kill-beira");
+        assert!(!inner.progress.completed.contains_key("kill-beira"));
+        // The talk "probably done" is no boss: a line by its NPC starts no fight and keeps the tick.
+        let Inner { routes, progress, fight, .. } = &mut inner;
+        *fight = None;
+        progress.current_area = Some("G1_town".into());
+        assert!(!hear_boss(routes, progress, fight, false, "Renly", "Welcome."));
+        assert!(fight.is_none());
+        assert_eq!(inner.progress.completed["talk-renly"].source, LIKELY);
+        // A kill row: Krutog's quest leaves the list while he fights.
+        let mut inner = playing();
+        play(&mut inner, &[enter("G4_1_2")]);
+        let Inner { routes, progress, fight, .. } = &mut inner;
+        hear_boss(routes, progress, fight, false, "Krutog", "...");
+        assert_eq!(fight.as_ref().unwrap().step, "kill-krutog");
+        assert!(inner.apply_screen("Act4KillGoblinGiant", &complete, "left the list", true, true));
+        assert_eq!(inner.progress.completed["kill-krutog"].source, LIKELY);
+        assert!(inner.settle_fight(), "the kill row is ticked: the fight is over");
+        let Inner { routes, progress, fight, .. } = &mut inner;
+        assert!(hear_boss(routes, progress, fight, false, "Krutog", "..."), "he speaks: not dead");
+        assert!(!inner.progress.completed.contains_key("kill-krutog"));
+        assert_eq!(inner.fight.as_ref().unwrap().step, "kill-krutog");
+        // Quiet for 30 s, then the quest gone again: the quiet boss's tick stays as it is.
+        inner.fight.as_mut().unwrap().last_line = std::time::Instant::now() - FIGHT_QUIET - Duration::from_secs(1);
+        assert!(inner.settle_fight());
+        assert!(!inner.apply_screen("Act4KillGoblinGiant", &complete, "left the list", true, true), "already probably done");
+        assert_eq!(inner.progress.completed["kill-krutog"].quest_gone, None);
     }
 
     #[test]
@@ -2524,7 +2684,7 @@ mod tests {
             inner.after_click();
         };
         let tick = |inner: &mut Inner, id: &str, source: &str| {
-            inner.progress.completed.insert(id.into(), Completion { at: "now".into(), source: source.into(), evidence: String::new() });
+            inner.progress.completed.insert(id.into(), Completion { at: "now".into(), source: source.into(), evidence: String::new(), quest_gone: None });
         };
         // The Riverbank: nothing changed at the entry; the Wounded Man's line, then the Miller's.
         let mut inner = playing();
@@ -2542,13 +2702,13 @@ mod tests {
         // The quest tracker: a watched change is an observation.
         let mut inner = playing();
         play(&mut inner, &[enter("G1_1")]);
-        assert!(inner.apply_screen("TheMiller", &BTreeSet::from([3]), "tracker", true));
+        assert!(inner.apply_screen("TheMiller", &BTreeSet::from([3]), "tracker", true, false));
         assert_eq!((seen(&inner).as_deref(), unseen(&inner)), (Some("kill-bloated-miller"), false), "a watched change");
         // A catch-up (the first reading after a start or a switch, or after a gap) ticks the row
         // but leaves no position, not even the place seen before.
         let mut inner = playing();
         play(&mut inner, &[enter("G1_1"), npc("Wounded Man", "Reach... Clearfell... Find the Miller...")]);
-        assert!(inner.apply_screen("TheMiller", &BTreeSet::from([3]), "tracker", false));
+        assert!(inner.apply_screen("TheMiller", &BTreeSet::from([3]), "tracker", false, false));
         assert_eq!(inner.progress.completed["kill-bloated-miller"].source, "screen");
         assert!(unseen(&inner), "a catch-up reading");
         play(&mut inner, &[line("INFO", "a chat line")]);
@@ -2674,13 +2834,13 @@ mod tests {
     fn a_screen_proof_upgrades_a_likely_kill() {
         let routes = load_routes();
         let mut progress = Progress::default();
-        let likely = Completion { at: "now".into(), source: LIKELY.into(), evidence: "quiet".into() };
+        let likely = Completion { at: "now".into(), source: LIKELY.into(), evidence: "quiet".into(), quest_gone: None };
         progress.completed.insert("kill-bloated-miller".into(), likely);
-        assert!(apply_screen(&routes, &mut progress, "TheMiller", &BTreeSet::from([3]), "tracker"));
+        assert!(apply_screen(&routes, &mut progress, "TheMiller", &BTreeSet::from([3]), "tracker", false));
         assert_eq!(progress.completed["kill-bloated-miller"].source, "screen");
         let mut progress = Progress::default();
         done(&mut progress, "kill-bloated-miller");
-        apply_screen(&routes, &mut progress, "TheMiller", &BTreeSet::from([3]), "tracker");
+        apply_screen(&routes, &mut progress, "TheMiller", &BTreeSet::from([3]), "tracker", false);
         assert_eq!(progress.completed["kill-bloated-miller"].source, "manual");
     }
 
@@ -2811,7 +2971,7 @@ mod tests {
     }
 
     fn done(progress: &mut Progress, id: &str) {
-        progress.completed.insert(id.into(), Completion { at: "now".into(), source: "manual".into(), evidence: String::new() });
+        progress.completed.insert(id.into(), Completion { at: "now".into(), source: "manual".into(), evidence: String::new(), quest_gone: None });
     }
 
     #[test]
@@ -3615,7 +3775,7 @@ mod tests {
         assert!(with_screen.contains(&"kill-rust-king".to_string()));
         for id in &with_screen {
             let source = if id == "kill-rust-king" { LIKELY } else { "screen" };
-            inner.progress.completed.insert(id.clone(), Completion { at: "now".into(), source: source.into(), evidence: String::new() });
+            inner.progress.completed.insert(id.clone(), Completion { at: "now".into(), source: source.into(), evidence: String::new(), quest_gone: None });
         }
         assert!(inner.screen_watch().is_some(), "a likely kill is still open to the tracker");
         inner.progress.completed.get_mut("kill-rust-king").unwrap().source = "manual".into();
