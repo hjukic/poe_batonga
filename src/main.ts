@@ -466,7 +466,6 @@ function renderDrawing(now: Set<string>) {
     const wayState = {
       current: (id: string) => listedNow.has(id), lit: (id: string) => now.has(id),
       done: (id: string) => byId.get(id)?.state === 'done',
-      optional: (id: string) => byId.get(id)?.optional === true,
       style: (id: string) => {
         const styles = byId.get(id)?.parts.map((part) => part.style) ?? [];
         return styles.includes('boss') ? 'boss' as const : styles.includes('npc') ? 'npc' as const : null;

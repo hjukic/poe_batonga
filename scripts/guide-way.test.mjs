@@ -104,21 +104,20 @@ const state = (zone, { now = [], done = [], seen = null, byHand = false, unseen 
   const listed = new Set(current ?? steps);
   return {
     current: (id) => listed.has(id), lit: (id) => now.includes(id), done: (id) => done.includes(id),
-    optional: (id) => routes[zone].find((step) => step.id === id)?.optional === true,
     style: (id) => (/^kill-/.test(id) ? 'boss' : /^(talk|lever)-/.test(id) ? 'npc' : null), seen, byHand, unseen, cameFrom: cameFrom === undefined ? ways[zone].from : cameFrom,
   };
 };
 
-test('the rows to do now are amber, an optional one a ring, with the way to them; later rows grey', () => {
+test('the rows to do now are amber and filled, optional or not, with the way to them; later rows grey', () => {
   const svg = waySvg(ways.G1_2, state('G1_2', { now: ['abandoned-stash', 'kill-beira'], current: ['abandoned-stash', 'kill-beira', 'enter-grelwood'] }));
   assert.equal((svg.match(/<circle[^>]*r="1.45" fill="#ffd27a"/g) ?? []).length, 2, 'the campsite and Beira amber');
   const burrow = waySvg(ways.G1_2, state('G1_2', { now: ['kill-beira', 'enter-mud-burrow'], done: ['abandoned-stash'] }));
-  assert.match(burrow, /<rect[^>]*fill="none" stroke="#ffd27a"/, 'an optional row to do now (the Mud Burrow, a square): an amber ring');
-  assert.equal((burrow.match(/fill="#ffd27a"/g) ?? []).length, 1, 'Beira alone filled');
+  assert.match(burrow, /<rect[^>]*fill="#ffd27a"/, 'an optional row to do now (the Mud Burrow, a square): filled like any other');
+  assert.ok(!/fill="none" stroke="#ffd27a"/.test(burrow), 'no amber ring: a ring is the list\'s mark for a row only a click ticks');
   // The Excavation's arena: Benedictus (required) and the Hooded One (optional) at one place.
   const arena = (now) => waySvg(ways.G4_10, state('G4_10', { now }));
   assert.match(arena(['kill-benedictus', 'excavation-hooded-one']), /<circle cx="42"[^>]*fill="#ffd27a"/, 'a required row to do there: filled');
-  assert.match(arena(['excavation-hooded-one']), /<circle cx="42"[^>]*fill="none" stroke="#ffd27a"/, 'only the optional one left: a ring');
+  assert.match(arena(['excavation-hooded-one']), /<circle cx="42"[^>]*fill="#ffd27a"/, 'only the optional one left: still filled');
   assert.match(svg, /<path[^>]*stroke="#ffd27a"/, 'the way to them');
   assert.ok(!svg.includes('Mud Burrow'), 'an optional row not on show leaves its place out');
   assert.match(svg, new RegExp(`fill="${BOSS_COLOR}"[^>]*>Beira<`), 'a boss in the rows\' colour');

@@ -3,8 +3,8 @@
 // layout of the zone. The game turns and mirrors zones, so the drawing has no left or right: where
 // you come in at the bottom, farther in higher up, the zone's farthest place at the top; the places
 // on the way on the line, the others at the end of a short branch. The rows to do now are amber
-// (an optional one a ring, a required one filled), with the way to them from where you are; later
-// rows grey; done rows a dot. Pure: the panel inserts the markup, scripts/guide-way.test.mjs
+// and filled, optional or not (the list's tag says which), with the way to them from where you
+// are; later rows a grey ring; done rows a dot. Pure: the panel inserts the markup, scripts/guide-way.test.mjs
 // checks it.
 
 export interface Stop {
@@ -26,14 +26,13 @@ export interface Stop {
 }
 type Kind = 'exit' | 'place';
 export interface Way { from: string | null; entrance: string; stops: Stop[] }
-/** The rows on show (`current`: listed in this visit), to do now, done, optional, the style of the
+/** The rows on show (`current`: listed in this visit), to do now, done, the style of the
  *  name a row names (a boss, a character); the row the player was last seen at in this stay
  *  (`TrackerView.lastSeen`) and whether that was a tick by hand, not the game
  *  (`TrackerView.lastSeenByHand`); whether a row of the zone changed since unseen
  *  (`TrackerView.changedUnseen`); the area the player came from. */
 export interface WayState {
   current: (step: string) => boolean; lit: (step: string) => boolean; done: (step: string) => boolean;
-  optional: (step: string) => boolean;
   style: (step: string) => 'boss' | 'npc' | null;
   seen?: string | null; byHand?: boolean; unseen?: boolean; cameFrom?: string | null;
 }
@@ -63,13 +62,13 @@ const MARKS = 3.6;
 
 type Status = 'now' | 'later' | 'done';
 type Side = 'way' | 'right' | 'left';
-interface Placed { stop: Stop; status: Status; step: string; label: string; kind: Kind; ring: boolean; side: Side; y: number; dotY: number }
+interface Placed { stop: Stop; status: Status; step: string; label: string; kind: Kind; side: Side; y: number; dotY: number }
 type Unplaced = Omit<Placed, 'y' | 'dotY'>;
 
 const esc = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-/** A stop as drawn now: its rows on show, its status, the row its label names and whether its
- *  rows to do now are all optional (a ring); null when none of its rows is on show. */
+/** A stop as drawn now: its rows on show, its status and the row its label names; null when none
+ *  of its rows is on show. */
 function placeOf(stop: Stop, state: WayState): Unplaced | null {
   const listed = stop.steps.filter((step) => state.current(step));
   if (!listed.length) return null;
@@ -79,9 +78,8 @@ function placeOf(stop: Stop, state: WayState): Unplaced | null {
   const step = lit[0] ?? open[0] ?? listed[listed.length - 1];
   const label = typeof stop.label === 'string' ? stop.label : stop.label[step] ?? '';
   const kind: Kind = typeof stop.kind === 'object' ? stop.kind[step] ?? 'place' : stop.kind ?? 'place';
-  const ring = lit.length > 0 && lit.every((s) => state.optional(s));
   const side: Side = stop.way ? 'way' : stop.side === 'other' ? 'left' : 'right';
-  return { stop, status, step, label, kind, ring, side };
+  return { stop, status, step, label, kind, side };
 }
 
 /** Lines on one side at least `gap` apart, top to bottom, the lowest no lower than `bottom`: each
@@ -171,14 +169,13 @@ export function waySvg(way: Way, state: WayState): string {
     }
     if (legs.length) parts.push(`<path d="${legs.join(' ')}" stroke="${NOW}" stroke-width="0.75" stroke-linejoin="round" stroke-linecap="round" fill="none" mask="url(#g-way-holes)"/>`);
   }
-  // The places: an exit square, others round; amber to do now (an optional one an amber ring),
-  // a grey ring later, a dot done.
+  // The places: an exit square, others round; amber and filled to do now, a grey ring later, a
+  // dot done. A ring never means "optional": in the list it is a row only a click ticks.
   for (const p of all) {
     const x = end(p);
     const y = p.dotY;
     if (p.status === 'done') { parts.push(`<circle cx="${x}" cy="${y}" r="0.7" fill="${LATER}" fill-opacity="0.7"/>`); continue; }
-    const paint = p.status === 'later' ? `fill="none" stroke="${LATER}" stroke-width="0.5"`
-      : p.ring ? `fill="none" stroke="${NOW}" stroke-width="0.7"` : `fill="${NOW}"`;
+    const paint = p.status === 'later' ? `fill="none" stroke="${LATER}" stroke-width="0.5"` : `fill="${NOW}"`;
     parts.push(p.kind === 'exit'
       ? `<rect x="${x - 1.4}" y="${y - 1.4}" width="2.8" height="2.8" rx="0.5" ${paint}/>`
       : `<circle cx="${x}" cy="${y}" r="1.45" ${paint}/>`);
