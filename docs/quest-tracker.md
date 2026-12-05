@@ -30,14 +30,11 @@ The game shows a quest's first state, by `Order`, whose flags hold. Flags only g
 lower `Order` is further on. A quest with branches (Draven and Asinia in either order, the
 Act 4 islands) has states for each branch, so `Order` is not a single line there.
 
-After a game patch:
-
-```sh
-poe_data_tools --patch 2 --steam "<game folder>" dump-tables --mode json <dump> \
-  data/balance/quest.datc64 data/balance/queststates.datc64
-node scripts/import-quest-states.mjs <dump>
-cd src-tauri && cargo test every_screen_condition_names_real_tracker_lines
-```
+After a game patch (and on 1.0's day): `npm run release:check`. It re-imports
+`data/quests/states.json` from the game's Quest and QuestStates tables
+(`scripts/import-quest-states.mjs`), runs `cargo test` (which holds
+`every_screen_condition_names_real_tracker_lines`) and lists a changed state file or a failed
+condition with its route file and step; what to do with each: `PLAN.md`, "Release day".
 
 `poe_data_tools` needs nightly Rust (`cargo +nightly install --git
 https://github.com/adamthedash/poe_data_tools`). A condition whose quest or line is gone

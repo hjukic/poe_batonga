@@ -125,7 +125,8 @@ Its states and their page checks: `scripts/panel-states.mjs`, run by `scripts/re
   in `data/layouts/ggg`, of its distance from the entrance as a share of the farthest point's.
   A place on the way to the zone's far place in at least 60% of the layouts sits on the line,
   any other at the end of a short branch. No left or right: the game turns and mirrors zones.
-  The rows to do now are amber marks (an optional one an amber ring, v0.1.136) with an amber
+  The rows to do now are amber, filled marks, optional or not (a ring is never "optional": in
+  the list it is a row only a click ticks; council F6, v0.1.137) with an amber
   way to them from where you stand; later rows grey rings; done rows a small dot without a name. Names of bosses and characters in the rows'
   colours. No clue words (the lines under the rows carry them), no glow.
   Where you stand, a white triangle, only where the app knows it: at the place of the row the
