@@ -5,6 +5,14 @@
   "source": "Domistae poe2-leveling f682e2b, poe2_act2_guide.html (patch 0.5.5); ids and levels from WorldAreas",
   "steps": [
     {
+      "id": "the-unremembered",
+      "kind": "objective",
+      "optional": true,
+      "parts": [{ "text": "The Unremembered skeleton" }, { "text": "Artificer's Orb", "style": "reward" }],
+      "trigger": null,
+      "evidence": "No log line known. Tick by hand."
+    },
+    {
       "id": "fallen-dekhara",
       "kind": "objective",
       "screen": [
@@ -21,14 +29,6 @@
       "parts": [{ "text": "Kill " }, { "text": "2 Vultures", "style": "boss" }, { "text": " (side area)" }, { "text": "Djinn Barya", "style": "reward" }],
       "trigger": null,
       "evidence": "No kill line known. Tick by hand."
-    },
-    {
-      "id": "the-unremembered",
-      "kind": "objective",
-      "optional": true,
-      "parts": [{ "text": "The Unremembered skeleton" }, { "text": "Artificer's Orb", "style": "reward" }],
-      "trigger": null,
-      "evidence": "No log line known. Tick by hand."
     },
     {
       "id": "enter-path-of-mourning",
