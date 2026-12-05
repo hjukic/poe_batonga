@@ -195,13 +195,6 @@
       "angormus",
       "celteron"
      ]
-    },
-    "kill-blackjaw": {
-     "text": "Often near the end, by the exit.",
-     "src": [
-      "angormus",
-      "celteron"
-     ]
     }
    }
   },
@@ -379,7 +372,7 @@
   "G3_2_2": {
    "hints": {
     "enter-azak-bog": {
-     "text": "Lever at the far end, then checkpoint back.",
+     "text": "Lever first, then checkpoint back.",
      "src": [
       "celteron"
      ]

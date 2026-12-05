@@ -53,12 +53,14 @@ interface TrackerView {
   /** The area entered from (`G1_2`); null or missing when unknown (the first zone after a start
    *  or a login). */
   cameFrom?: string | null;
-  /** The row the game last saw the player at in this stay (a log line or a watched change on the
-   *  quest tracker, by time); null or missing when none since the zone was entered. The way puts
-   *  the player there. */
+  /** The row the player was last seen at in this stay (a log line, a watched change on the quest
+   *  tracker or a tick by hand, by time); null or missing when none since the zone was entered.
+   *  The way puts the player there. */
   lastSeen?: string | null;
+  /** `lastSeen` is a row ticked by hand, not seen by the game: the way's triangle is hollow. */
+  lastSeenByHand?: boolean;
   /** A row of this zone changed in this stay since the player was last seen (or since the
-   *  entry) by something that does not show where they are (a click, a "likely" kill, a map
+   *  entry) by something that does not show where they are (an untick, a "likely" kill, a map
    *  tick, a catch-up reading of the quest tracker): where they stand is not known. */
   changedUnseen?: boolean;
   /** The character's level, from its last level-up line; null until one was seen. */
@@ -464,11 +466,12 @@ function renderDrawing(now: Set<string>) {
     const wayState = {
       current: (id: string) => listedNow.has(id), lit: (id: string) => now.has(id),
       done: (id: string) => byId.get(id)?.state === 'done',
+      optional: (id: string) => byId.get(id)?.optional === true,
       style: (id: string) => {
         const styles = byId.get(id)?.parts.map((part) => part.style) ?? [];
         return styles.includes('boss') ? 'boss' as const : styles.includes('npc') ? 'npc' as const : null;
       },
-      seen: view.lastSeen ?? null, unseen: view.changedUnseen === true, cameFrom: view.cameFrom ?? null,
+      seen: view.lastSeen ?? null, byHand: view.lastSeenByHand === true, unseen: view.changedUnseen === true, cameFrom: view.cameFrom ?? null,
     };
     box.hidden = !wayDrawable(way, wayState);
     hideEmpty();

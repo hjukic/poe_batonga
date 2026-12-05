@@ -36,13 +36,6 @@
   },
   "G1_2": {
    "hints": {
-    "kill-beira": {
-     "text": "Away from town, far side.",
-     "src": [
-      "data",
-      "codex"
-     ]
-    },
     "enter-mud-burrow": {
      "text": "By the waypoint.",
      "src": [
@@ -56,7 +49,7 @@
      ]
     },
     "enter-grelwood": {
-     "text": "Far side, past the bridge.",
+     "text": "Past the bridge.",
      "src": [
       "data",
       "codex"
@@ -181,7 +174,7 @@
    "hints": {
     "ancient-ruins": [
      {
-      "text": "Far wall, by a checkpoint.",
+      "text": "By a checkpoint.",
       "src": [
        "codex",
        "maxroll",
@@ -436,13 +429,6 @@
       "data",
       "celteron"
      ]
-    },
-    "enter-ogham-village": {
-     "text": "Straight on, far wall.",
-     "src": [
-      "codex",
-      "data"
-     ]
     }
    }
   },
@@ -499,7 +485,7 @@
       "below": 13
      },
      {
-      "text": "Follow the U round to the far side.",
+      "text": "Follow the U round.",
       "src": [
        "codex",
        "data"

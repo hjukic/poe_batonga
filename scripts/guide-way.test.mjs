@@ -1,8 +1,8 @@
 // The way through a zone (src/guide-way.ts, data/guides/act<N>-ways.json): every zone with rows has
 // a way or a reason it has none; every depth and every "on the way" is what the game's layout graphs say
 // (scripts/zone-layout.mjs, the same code scripts/zone-layout-stats.mjs prints); every place names
-// rows of its zone; the rows to do now are amber; the player stands where the game last put them;
-// the labels are readable and apart in every zone and state.
+// rows of its zone; the rows to do now are amber; the player stands where they were last seen;
+// the labels are readable and apart, and no mark is covered, in every zone and state.
 import { readFile, readdir } from 'node:fs/promises';
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
@@ -99,19 +99,27 @@ test('every place names rows of its zone, each row at most one place; every row 
   }
 });
 
-const state = (zone, { now = [], done = [], seen = null, unseen = false, current, cameFrom } = {}) => {
+const state = (zone, { now = [], done = [], seen = null, byHand = false, unseen = false, current, cameFrom } = {}) => {
   const steps = ways[zone].stops.flatMap((stop) => stop.steps);
   const listed = new Set(current ?? steps);
   return {
     current: (id) => listed.has(id), lit: (id) => now.includes(id), done: (id) => done.includes(id),
-    style: (id) => (/^kill-/.test(id) ? 'boss' : /^(talk|lever)-/.test(id) ? 'npc' : null), seen, unseen, cameFrom: cameFrom === undefined ? ways[zone].from : cameFrom,
+    optional: (id) => routes[zone].find((step) => step.id === id)?.optional === true,
+    style: (id) => (/^kill-/.test(id) ? 'boss' : /^(talk|lever)-/.test(id) ? 'npc' : null), seen, byHand, unseen, cameFrom: cameFrom === undefined ? ways[zone].from : cameFrom,
   };
 };
 
-test('the rows to do now are amber, with the way to them; later rows grey', () => {
+test('the rows to do now are amber, an optional one a ring, with the way to them; later rows grey', () => {
   const svg = waySvg(ways.G1_2, state('G1_2', { now: ['abandoned-stash', 'kill-beira'], current: ['abandoned-stash', 'kill-beira', 'enter-grelwood'] }));
-  assert.equal((svg.match(/<circle[^>]*fill="#ffd27a"/g) ?? []).length, 2, 'the campsite and Beira amber');
-  assert.match(svg, /stroke="#ffd27a"/, 'the way to them');
+  assert.equal((svg.match(/<circle[^>]*r="1.45" fill="#ffd27a"/g) ?? []).length, 2, 'the campsite and Beira amber');
+  const burrow = waySvg(ways.G1_2, state('G1_2', { now: ['kill-beira', 'enter-mud-burrow'], done: ['abandoned-stash'] }));
+  assert.match(burrow, /<rect[^>]*fill="none" stroke="#ffd27a"/, 'an optional row to do now (the Mud Burrow, a square): an amber ring');
+  assert.equal((burrow.match(/fill="#ffd27a"/g) ?? []).length, 1, 'Beira alone filled');
+  // The Excavation's arena: Benedictus (required) and the Hooded One (optional) at one place.
+  const arena = (now) => waySvg(ways.G4_10, state('G4_10', { now }));
+  assert.match(arena(['kill-benedictus', 'excavation-hooded-one']), /<circle cx="42"[^>]*fill="#ffd27a"/, 'a required row to do there: filled');
+  assert.match(arena(['excavation-hooded-one']), /<circle cx="42"[^>]*fill="none" stroke="#ffd27a"/, 'only the optional one left: a ring');
+  assert.match(svg, /<path[^>]*stroke="#ffd27a"/, 'the way to them');
   assert.ok(!svg.includes('Mud Burrow'), 'an optional row not on show leaves its place out');
   assert.match(svg, new RegExp(`fill="${BOSS_COLOR}"[^>]*>Beira<`), 'a boss in the rows\' colour');
   assert.match(svg, /<rect[^>]*fill="none" stroke="#a7a1bf"[^>]*\/>/, 'the Grelwood later: a grey square');
@@ -134,21 +142,73 @@ test('the player stands at the entrance, at the door they came back through, or 
   assert.equal(youAt(ways.G1_7, state('G1_7')), 'entrance');
   assert.equal(youAt(ways.G1_7, state('G1_7', { cameFrom: 'G1_8' })).door, 'G1_8', 'back from the Mausoleum');
   assert.equal(youAt(ways.G1_7, state('G1_7', { cameFrom: 'G1_9', seen: 'kill-lachlann' })).steps[0], 'talk-lachlann', 'Lachlann killed: at his gate, not the Tomb\'s door');
-  // The tracker names the row last seen by time (src-tauri tracker.rs, last_seen): the Crowbell
-  // after the ritual stands at the Crowbell, though the ritual comes later in the route.
-  assert.equal(youAt(ways.G1_11, state('G1_11', { done: ['small-ritual', 'kill-crowbell'], seen: 'kill-crowbell' })).steps[0], 'kill-crowbell');
+  // The tracker names the row last seen by time (src-tauri tracker.rs, last_seen): the ritual
+  // after the Crowbell stands at the ritual, though the Crowbell comes later in the route.
+  assert.equal(youAt(ways.G1_11, state('G1_11', { done: ['small-ritual', 'kill-crowbell'], seen: 'small-ritual' })).steps[0], 'small-ritual');
   assert.equal(youAt(ways.G1_11, state('G1_11')), 'entrance', 'nothing changed since the entry: at the entrance');
-  assert.equal(youAt(ways.G1_11, state('G1_11', { done: ['kill-crowbell'], unseen: true })), null, 'a row changed unseen (a click, a likely kill, a catch-up): not at the entrance any more');
+  assert.equal(youAt(ways.G1_11, state('G1_11', { done: ['kill-crowbell'], unseen: true })), null, 'a row changed unseen (an untick, a likely kill, a catch-up): not at the entrance any more');
   assert.equal(youAt(ways.G1_7, state('G1_7', { cameFrom: 'G1_8', unseen: true })), null, 'nor at the door');
   assert.equal(youAt(ways.G1_11, state('G1_11', { seen: 'kill-crowbell', unseen: true })), null, 'nor where last seen');
-  assert.ok(!/data-you|stroke="#ffd27a"/.test(waySvg(ways.G1_11, state('G1_11', { now: ['small-ritual'], done: ['kill-crowbell'], unseen: true }))), 'unknown: no triangle, no amber way');
+  assert.ok(!/data-you|<path[^>]*stroke="#ffd27a"/.test(waySvg(ways.G1_11, state('G1_11', { now: ['small-ritual'], done: ['kill-crowbell'], unseen: true }))), 'unknown: no triangle, no amber way');
   assert.equal(youAt(ways.G1_11, state('G1_11', { seen: 'talk-delwyn' })), null, 'seen at a row without a place: unknown');
   assert.ok(!/data-you/.test(waySvg(ways.G1_11, state('G1_11', { now: ['kill-crowbell'], seen: 'talk-delwyn' }))), 'unknown: no triangle');
   assert.equal(youAt(ways.G1_4, state('G1_4', { cameFrom: 'G1_6' })), null, 'back from an area with a waypoint: unknown');
   assert.equal(youAt(ways.G1_2, state('G1_2')), 'entrance', 'Clearfell, first in from town: at the entrance');
   assert.equal(youAt(ways.G1_2, state('G1_2', { done: ['kill-beira'] })), null, 'back from town with a row done: a portal or waypoint, unknown');
   assert.equal(youAt(ways.G1_11, state('G1_11', { cameFrom: 'G1_town' })), null, 'a waypoint or portal in: unknown');
-  assert.ok(!/stroke="#ffd27a"/.test(waySvg(ways.G1_11, state('G1_11', { now: ['enter-ogham-farmlands'], cameFrom: 'G1_town' }))), 'unknown: no way drawn');
+  assert.ok(!/<path[^>]*stroke="#ffd27a"/.test(waySvg(ways.G1_11, state('G1_11', { now: ['enter-ogham-farmlands'], cameFrom: 'G1_town' }))), 'unknown: no way drawn');
+});
+
+// The triangle: `M x y-2.2 L x-1.9 y+1.3 L x+1.9 y+1.3 Z`; its box.
+const triangle = (svg) => {
+  const found = svg.match(/<path d="M([\d.]+) ([\d.]+) L[\d.]+ ([\d.]+) L[\d.]+ [\d.]+ Z" (fill="[^"]*") stroke="([^"]*)"/);
+  return found && { x: Number(found[1]), top: Number(found[2]), bottom: Number(found[3]), fill: found[4], stroke: found[5] };
+};
+
+test('a row ticked by hand is where the player stands, the triangle hollow; seen by the game, white', () => {
+  // Clearfell: no row of its way is seen by the game; the campsite's stash ticked by hand.
+  const ticked = { now: ['kill-beira'], done: ['abandoned-stash'], seen: 'abandoned-stash' };
+  const byHand = waySvg(ways.G1_2, state('G1_2', { ...ticked, byHand: true }));
+  assert.equal(youAt(ways.G1_2, state('G1_2', { ...ticked, byHand: true })).steps[0], 'abandoned-stash');
+  assert.deepEqual([triangle(byHand).fill, triangle(byHand).stroke], ['fill="#14121c"', '#efebff'], 'hollow: the ground\'s colour, a white outline');
+  assert.match(byHand, /<path[^>]*stroke="#ffd27a"/, 'the way from there to Beira');
+  const byGame = waySvg(ways.G1_2, state('G1_2', ticked));
+  assert.deepEqual([triangle(byGame).fill, triangle(byGame).stroke], ['fill="#efebff"', '#14121c']);
+  assert.equal(triangle(byGame).top, triangle(byHand).top, 'at the same place');
+});
+
+test('the triangle stands just short of the place; on it where another place\'s mark lies there', () => {
+  // Kedge Bay: the Abandoned Ship and Tombgrowl at almost one depth, the marks 3.6 apart.
+  const ship = waySvg(ways.G4_2_1, state('G4_2_1', { now: ['kill-tombgrowl'], done: ['dead-mans-chest', 'abandoned-ship'], seen: 'abandoned-ship' }));
+  const dot = Number(ship.match(/<circle cx="42" cy="([\d.]+)" r="0.7"/)[1]);
+  assert.ok(Math.abs((triangle(ship).top + triangle(ship).bottom) / 2 - dot) < 0.01, 'on the ship\'s place (its dot under it)');
+  // The Riverbank: nothing near the Wounded Man: just short of him.
+  const man = waySvg(ways.G1_1, state('G1_1', { now: ['kill-bloated-miller'], done: ['talk-wounded-man'], seen: 'talk-wounded-man' }));
+  const at = Number(man.match(/<circle cx="42" cy="([\d.]+)" r="0.7"/)[1]);
+  assert.ok(triangle(man).top > at + 1.5, 'below his dot');
+});
+
+test('a zone\'s farthest place is at the top of its drawing, where you come in at the bottom', () => {
+  for (const [zone, way] of Object.entries(ways)) {
+    const far = way.stops.reduce((a, b) => (b.depth > a.depth ? b : a));
+    const svg = waySvg(way, state(zone, { now: far.steps.slice(0, 1) }));
+    const ys = [...svg.matchAll(/<(?:circle cx="[\d.]+" cy="([\d.]+)" r="1.45"|rect x="[\d.]+" y="([\d.]+)" width="2.8")/g)].map(([, cy, y]) => (cy ? Number(cy) : Number(y) + 1.4));
+    assert.ok(Math.min(...ys) < 6.01 && Math.min(...ys) > 3.5, `${zone}: the highest mark at ${Math.min(...ys).toFixed(1)}`);
+  }
+});
+
+test('a row that leaves the zone on foot is a square, any other round', () => {
+  for (const [zone, way] of Object.entries(ways)) {
+    for (const stop of way.stops) {
+      for (const id of stop.steps) {
+        const row = routes[zone].find((step) => step.id === id);
+        const kind = typeof stop.kind === 'object' ? stop.kind[id] ?? 'place' : stop.kind ?? 'place';
+        const text = row.parts.map((part) => part.text).join('');
+        const leaves = row.trigger?.type === 'zoneEntered' && row.trigger.area !== zone && !/^(Waypoint|Portal)\b/.test(text);
+        assert.equal(kind, leaves ? 'exit' : 'place', `${zone}: "${text}"`);
+      }
+    }
+  }
 });
 
 test('drawn where two places have rows on show, done or not, so it stays the whole stay', () => {
@@ -200,6 +260,9 @@ test('labels are at least 11 px on screen, in the panel\'s font, inside the draw
       // No mark on the line covers another (a done place is a dot, which covers nothing).
       const marks = [...svg.matchAll(/<(?:circle cx="42" cy="([\d.]+)" r="1.45"|rect x="40.6" y="([\d.]+)" width="2.8")/g)].map(([, cy, y]) => (cy ? Number(cy) : Number(y) + 1.4)).sort((a, b) => a - b);
       for (let i = 1; i < marks.length; i++) assert.ok(marks[i] - marks[i - 1] >= 3.5, `${zone}: two marks on the line ${(marks[i] - marks[i - 1]).toFixed(1)} apart`);
+      // Nor does the triangle: it touches no open place's mark on the line.
+      const you = triangle(svg);
+      if (you && you.x === 42) for (const y of marks) assert.ok(y + 1.45 <= you.top || y - 1.45 >= you.bottom, `${zone}: the triangle (${you.top} to ${you.bottom}) over the mark at ${y}`);
       for (const a of boxes) assert.ok(a.left >= 0 && a.right <= 100 && a.top >= 0 && a.bottom <= 49, `${zone}: "${a.text}" outside the drawing`);
       for (let i = 0; i < boxes.length; i++) {
         for (let j = i + 1; j < boxes.length; j++) {

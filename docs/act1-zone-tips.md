@@ -18,8 +18,15 @@ layout recognition were parked; Act 1 first. Acts 2–4 have lines but no way dr
 For a league start, levelling fast: "very concise and straight to the point". A line is
 read in a second, mid-run: a few words, the one thing that matters.
 
-- One short line under the row it is about: under "Kill Beira" "Away from town, far
-  side.", under "Enter The Grelwood" "Far side, past the bridge." At most 46 characters: what fits on one line of the panel.
+- One short line under the row it is about: under "Enter The Grelwood" "Past the bridge."
+  At most 46 characters: what fits on one line of the panel.
+- No word for how far in a place lies where the way draws it (v0.1.136, owner: "do it" on the
+  review of the drawings): "Far side, past the bridge." is "Past the bridge."; a line that
+  said nothing else is gone ("Away from town, far side." under Kill Beira, "Straight on, far
+  wall." under Enter Ogham Village, "Often near the end, by the exit." under Kill Blackjaw).
+  Kept where the row can be on show without the drawing: the Lost City's "Second half: hug
+  the far wall to the exit." (one place with optional content off), and every zone without a
+  way.
 - No percentages and no "N of M" counts (owner, 2026-11-13: "we do not need % on the
   text ... its a noise"): how often a pattern holds is kept in the table below, not in
   the hint. Digits only on level lines ("Level 7 first.") and town errands.
@@ -257,6 +264,13 @@ Tree (0.43), Rootdredge (0.47), then the Orok Campsite (0.84). Traitor's Passage
 Chest (0.52), then Balbala (0.77). Whakapanu: Clawcrunch (0.54), then the Great White One
 (0.76). Abandoned Prison: Forael (0.54), the Forgotten Cells (0.74), the Armoury (0.77). An
 optional row is never ticked by a later one, so no tick changes.
+
+v0.1.136: the Hunting Grounds' ritual (0.42, nearer than the Crowbell in 20 of 24 layouts)
+comes before the Crowbell (0.6); neither row is ever ticked by another. Left as they are,
+since the order changes by layout: Kedge Bay's Tombgrowl, Abandoned Ship and Dead Man's Chest
+(0.6, 0.65, 0.7: Tombgrowl nearer than the ship in 3 layouts of 8, the ship nearer than the
+chest in 4) and the Excavation's cache and Benedictus (0.85, 0.91: the cache nearer in 3 of
+5). A step back of less than about a tenth of the zone between two medians is no order.
 
 Not confirmed, each settled by one run: the Relic Altar at the Valley's waypoint; what
 `shuffle1` does (the Apex); Asala's first gate drawn as a branch (on the way in half the

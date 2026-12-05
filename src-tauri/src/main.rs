@@ -752,6 +752,7 @@ fn toggle_step(app: AppHandle, id: String) -> Result<tracker::TrackerView, Strin
     }
     let tracker::Inner { routes, progress, .. } = &mut *inner;
     tracker::toggle(routes, progress, &id)?;
+    inner.after_click();
     if inner.progress.completed.contains_key(&id) {
         inner.note_hand_tick(&id);
     }

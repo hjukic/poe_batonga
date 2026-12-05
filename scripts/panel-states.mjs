@@ -96,8 +96,8 @@ export function panelStates(views) {
   const open = (v, id) => { Object.assign(step(v, id), { state: step(v, id).tracked === false ? 'manual' : 'open', source: null }); return v; };
   const here = (v, id) => { step(v, id).tickedHere = true; return v; };
   /** The view as before any tick made in this stay (a replay's view may carry `tickedHere`,
-   *  `lastSeen` and `changedUnseen`). */
-  const notHere = (v) => { for (const row of v.steps) row.tickedHere = false; v.lastSeen = null; v.changedUnseen = false; return v; };
+   *  `lastSeen`, `lastSeenByHand` and `changedUnseen`). */
+  const notHere = (v) => { for (const row of v.steps) row.tickedHere = false; v.lastSeen = null; v.lastSeenByHand = false; v.changedUnseen = false; return v; };
   /** The rows' guide line counts in a view, read on the page before the state's own view is shown again. */
   const linesAt = (name, ids, change) => `linesIn(${js(view(name, change))}, ${js(ids)})`;
 

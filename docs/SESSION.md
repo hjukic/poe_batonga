@@ -1,5 +1,20 @@
 # Where we stopped — 2026-11-13
 
+> **v0.1.136 (2026-12-05): the drawings reviewed, two defects and five improvements** (owner:
+> "pls review the layouts and check if we can improve on anything", then "do it"). Defects:
+> the triangle no longer covers the next place's mark (Kedge Bay after the ship, the Jungle
+> Ruins after Silverfist: it stands on its own place there); the Cemetery's "Enter Hunting
+> Grounds" is a square. Improvements: (1) a row ticked by hand puts the triangle at its place,
+> hollow, with the amber way from there (the game sees 41 of the 103 placed rows; in 16 of the
+> 43 drawn zones none, where a first click used to remove the triangle for the stay); an
+> untick still leaves it unknown. (2) Each drawing is stretched to the zone's farthest place
+> (ten zones ended 0.54 to 0.71 in, the top third empty). (3) An optional place to do now is
+> an amber ring, a required one filled. (4) Hunting Grounds: the ritual before the Crowbell.
+> Not reordered, the order changes by layout: Kedge Bay, the Excavation. (5) Ten guide lines
+> no longer say how far in a drawn place lies (seven shortened, three dropped); the Lost
+> City's keeps it (no drawing there with optional content off). **Test:** tick a row by hand
+> in Clearfell or Keth: is the hollow triangle where you are; does the amber way from it help.
+
 > **v0.1.135 (2026-12-05): the three open points of v0.1.134, done** (owner: "do recommended
 > changes"). (1) The Abandoned Prison's "Armoury, Forgotten Cells" is two rows: "Kill Fallen
 > Quartermaster (Armoury)" gives the Jewel (the list's own source), "Forgotten Cells (loot)"

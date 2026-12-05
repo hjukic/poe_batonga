@@ -22,19 +22,19 @@
       "parts": [{ "text": "Talk to " }, { "text": "Delwyn", "style": "npc" }]
     },
     {
+      "id": "small-ritual",
+      "kind": "objective",
+      "parts": [{ "text": "Do the small ritual" }, { "text": "Support Gem", "style": "reward" }],
+      "trigger": null,
+      "evidence": "No log line known. Tick by hand."
+    },
+    {
       "id": "kill-crowbell",
       "kind": "objective",
       "silent": true,
       "parts": [{ "text": "Kill " }, { "text": "The Crowbell", "style": "boss" }, { "text": "2 Weapon Set Points", "style": "reward" }],
       "trigger": null,
       "evidence": "No kill line known. Tick by hand."
-    },
-    {
-      "id": "small-ritual",
-      "kind": "objective",
-      "parts": [{ "text": "Do the small ritual" }, { "text": "Support Gem", "style": "reward" }],
-      "trigger": null,
-      "evidence": "No log line known. Tick by hand."
     },
     {
       "id": "hunting-grounds-to-freythorn",

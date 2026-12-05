@@ -770,12 +770,15 @@ pub struct TrackerView {
     area_level: Option<u32>,
     /// The area the player was in just before this one (`Session`). None when unknown.
     came_from: Option<String>,
-    /// The row the game last saw the player at in this stay: the last one ticked, since the
-    /// zone was entered, by an observation at that moment (`Inner::last_seen`). None when none.
+    /// The row the player was last seen at in this stay: the last one ticked, since the zone was
+    /// entered, by an observation at that moment or by hand (`Inner::last_seen`). None when none.
     last_seen: Option<String>,
+    /// `last_seen` is a row ticked by hand: where the player says they are, not where the game
+    /// saw them (the way draws its triangle hollow).
+    last_seen_by_hand: bool,
     /// A row of this zone changed in this stay, since the player was last seen there (or since
-    /// the entry), by something that does not show where they are: a click, a "likely" kill, the
-    /// map's grey icon, a catch-up reading of the quest tracker, an implied tick without an
+    /// the entry), by something that does not show where they are: an untick, a "likely" kill,
+    /// the map's grey icon, a catch-up reading of the quest tracker, an implied tick without an
     /// observation (`Inner::changed_unseen`). Where the player stands is then not known: neither
     /// the last place seen nor the entrance or door.
     changed_unseen: bool,
@@ -830,10 +833,11 @@ pub struct Session {
     /// The ticks as they stood just after the last zone entry (with the entry's own ticks), and
     /// the character they are of (`Inner::ticked_here`).
     entered: Option<(Option<String>, BTreeMap<String, Completion>)>,
-    /// The row last ticked in this stay by an observation at that moment; whether a row of this
-    /// zone changed by anything else after it; the ticks as they stood after the last look
-    /// (`Inner::look`).
+    /// The row last ticked in this stay by an observation at that moment or by hand, and which
+    /// of the two; whether a row of this zone changed by anything else after it; the ticks as
+    /// they stood after the last look (`Inner::look`).
     seen: Option<String>,
+    by_hand: bool,
     unseen: bool,
     observed: BTreeMap<String, Completion>,
 }
@@ -841,9 +845,15 @@ pub struct Session {
 /// A tick that observes the player at that moment: a log line (a kill, a talk, an entry) or a
 /// watched change on the quest tracker (`Inner::apply_screen`). Not an implied tick (a later row
 /// was seen: it says nothing about where the player is), a boss gone quiet ("likely", 30 s after
-/// the fight), the map's grey icon (read whenever the map is opened) or a click.
+/// the fight) or the map's grey icon (read whenever the map is opened). A tick by hand is the
+/// player's word for it (`by_hand`).
 fn observes(done: &Completion) -> bool {
     done.source == "log" || done.source == "screen"
+}
+
+/// A tick by hand: a click on an open row, or one that confirms a "likely" kill (`toggle`).
+fn by_hand(done: &Completion) -> bool {
+    done.source == "manual"
 }
 
 impl Inner {
@@ -868,8 +878,15 @@ impl Inner {
         }
         session.entered = Some((self.characters.active.clone(), self.progress.completed.clone()));
         session.seen = None;
+        session.by_hand = false;
         session.unseen = false;
         session.observed = self.progress.completed.clone();
+    }
+
+    /// After a click on a row (`toggle`): its change is looked at at once, so the row ticked is
+    /// where the player stands before the next log line.
+    pub fn after_click(&mut self) {
+        self.look(false);
     }
 
     /// The rows of the zone the player is in, in route order.
@@ -881,17 +898,20 @@ impl Inner {
     /// After a log line's ticks (`observing`) or a reading of the quest tracker (`observing`: a
     /// watched change): what changed in this zone since the last look. A row ticked by the
     /// observation (`observes`) is where the game saw the player, the last of them in route order
-    /// where one line ticks several; the implied ticks that come with it say nothing more. Any
-    /// other change (a click, a "likely" kill, a map tick, a catch-up reading, implied ticks
-    /// alone) leaves where the player is unknown until the next observation. Ticks are applied
-    /// as they happen (the log line by line, the tracker when read), so the last one noted is the
-    /// last by time; the two kinds of `Completion::at` (the log's local time, the tracker's Unix
-    /// seconds) are not compared. The tick map is copied only when it changed.
+    /// where one line ticks several; the implied ticks that come with it say nothing more.
+    /// Without one, a row ticked by hand (`by_hand`) is where the player says they are: a click
+    /// is looked at when made (`after_click`), so it is later than any other change found with
+    /// it. Any other change (an untick, a "likely" kill, a map tick, a catch-up reading, implied
+    /// ticks alone) leaves where the player is unknown until the next observation or tick by
+    /// hand. Ticks are applied as they happen (the log line by line, the tracker when read), so
+    /// the last one noted is the last by time; the two kinds of `Completion::at` (the log's local
+    /// time, the tracker's Unix seconds) are not compared. The tick map is copied only when it
+    /// changed.
     fn look(&mut self, observing: bool) {
         if self.session.entered.is_none() || self.session.observed == self.progress.completed {
             return;
         }
-        let (mut seen, mut other) = (None, false);
+        let (mut seen, mut hand, mut other) = (None, None, false);
         for step in self.zone_steps() {
             let now = self.progress.completed.get(&step.id);
             if now == self.session.observed.get(&step.id) {
@@ -899,11 +919,13 @@ impl Inner {
             }
             match now {
                 Some(done) if observing && observes(done) => seen = Some(step.id.clone()),
+                Some(done) if by_hand(done) => hand = Some(step.id.clone()),
                 _ => other = true,
             }
         }
-        if seen.is_some() {
-            self.session.seen = seen;
+        if seen.is_some() || hand.is_some() {
+            self.session.by_hand = seen.is_none();
+            self.session.seen = seen.or(hand);
             self.session.unseen = false;
         } else if other {
             self.session.unseen = true;
@@ -911,19 +933,21 @@ impl Inner {
         self.session.observed = self.progress.completed.clone();
     }
 
-    /// The row the game last saw the player at in this stay (`TrackerView::last_seen`): none
-    /// before the first observation since the entry, after a character switch in the zone, or
-    /// when that row was unticked or re-ticked by hand since.
+    /// The row the player was last seen at in this stay (`TrackerView::last_seen`): none before
+    /// the first observation or tick by hand since the entry, after a character switch in the
+    /// zone, or when that row was unticked since (or ticked again in the other way).
     fn last_seen(&self) -> Option<String> {
         let (character, _) = self.session.entered.as_ref()?;
         let id = self.session.seen.as_ref()?;
-        (*character == self.characters.active && self.progress.completed.get(id).is_some_and(observes)).then(|| id.clone())
+        let how = if self.session.by_hand { by_hand } else { observes };
+        (*character == self.characters.active && self.progress.completed.get(id).is_some_and(how)).then(|| id.clone())
     }
 
     /// A row of this zone changed in this stay since the player was last seen (or since the
-    /// entry) by something else than an observation (`TrackerView::changed_unseen`): noted at a
-    /// look, or changed since the last one (a click, a "likely" kill or a map tick between log
-    /// lines). Also after a character switch in the zone (the ticks are another character's).
+    /// entry) by something else than an observation or a tick by hand
+    /// (`TrackerView::changed_unseen`): noted at a look, or changed since the last one (a
+    /// "likely" kill or a map tick between log lines). Also after a character switch in the zone
+    /// (the ticks are another character's).
     fn changed_unseen(&self) -> bool {
         let Some((character, _)) = &self.session.entered else { return false };
         self.session.unseen
@@ -1316,6 +1340,7 @@ impl Inner {
             area_level: self.in_zone.then_some(self.progress.area_level).flatten(),
             came_from: self.in_zone.then(|| self.session.came_from.clone()).flatten(),
             last_seen: self.in_zone.then(|| self.last_seen()).flatten(),
+            last_seen_by_hand: self.in_zone && self.session.by_hand && self.last_seen().is_some(),
             changed_unseen: self.in_zone && self.changed_unseen(),
             level: self.characters.active.as_ref().and(self.progress.level),
             current_area: self.in_zone.then(|| self.progress.current_area.clone()).flatten(),
@@ -2481,16 +2506,23 @@ mod tests {
         assert_eq!(here(&inner), ["kill-beira"]);
     }
 
-    /// X1, X5 (the way, fix passes 1 and 3): where the game last saw the player in this stay
+    /// X1, X5 (the way, fix passes 1 and 3): where the player was last seen in this stay
     /// (`TrackerView::last_seen`): the row last ticked by an observation at that moment (a log
-    /// line, a watched change on the quest tracker), by time, not route order. Any other change
-    /// of a row of this zone (a click, a "likely" kill, a map tick, a catch-up reading, implied
-    /// ticks alone) leaves it unknown (`TrackerView::changed_unseen`) until the next
-    /// observation; an entry starts both afresh.
+    /// line, a watched change on the quest tracker) or by hand (`last_seen_by_hand`, v0.1.136),
+    /// by time, not route order. Any other change of a row of this zone (an untick, a "likely"
+    /// kill, a map tick, a catch-up reading, implied ticks alone) leaves it unknown
+    /// (`TrackerView::changed_unseen`) until the next observation or tick by hand; an entry
+    /// starts all three afresh.
     #[test]
     fn where_the_game_last_saw_the_player_and_when_that_is_lost() {
         let seen = |inner: &Inner| inner.view().last_seen;
         let unseen = |inner: &Inner| inner.view().changed_unseen;
+        let hand = |inner: &Inner| inner.view().last_seen_by_hand;
+        // A click as the app makes it (main.rs, toggle_step).
+        let click = |inner: &mut Inner, id: &str| {
+            toggle(&inner.routes.clone(), &mut inner.progress, id).unwrap();
+            inner.after_click();
+        };
         let tick = |inner: &mut Inner, id: &str, source: &str| {
             inner.progress.completed.insert(id.into(), Completion { at: "now".into(), source: source.into(), evidence: String::new() });
         };
@@ -2521,26 +2553,31 @@ mod tests {
         assert!(unseen(&inner), "a catch-up reading");
         play(&mut inner, &[line("INFO", "a chat line")]);
         assert!(unseen(&inner), "a log line that ticks nothing changes nothing");
-        // The Cemetery: a click, then the gate's line brings the position back; then a map tick,
-        // the kill line, a "likely" kill.
+        // The Cemetery: a tick by hand is where the player says they are; the gate's line is the
+        // game's again; then a map tick, the kill line.
         let mut inner = playing();
         play(&mut inner, &[enter("G1_6"), enter("G1_7")]);
-        toggle(&inner.routes.clone(), &mut inner.progress, "talk-lachlann").unwrap();
-        assert_eq!((seen(&inner), unseen(&inner)), (None, true), "a click: not at the entrance any more");
+        assert!(!hand(&inner));
+        click(&mut inner, "ancient-ruins");
+        assert_eq!((seen(&inner).as_deref(), hand(&inner), unseen(&inner)), (Some("ancient-ruins"), true, false), "a tick by hand");
+        click(&mut inner, "talk-lachlann");
+        assert_eq!((seen(&inner).as_deref(), hand(&inner)), (Some("talk-lachlann"), true), "the last one ticked, though earlier in the route");
+        click(&mut inner, "talk-lachlann");
+        assert_eq!((seen(&inner), hand(&inner), unseen(&inner)), (None, false, true), "unticked again: unknown, not back at the sarcophagus");
         play(&mut inner, &[npc("Lachlann the Lost", "At last! It's open! Praise the First Ones!")]);
-        assert_eq!((seen(&inner).as_deref(), unseen(&inner)), (Some("memorial-gate"), false), "the next log tick");
+        assert_eq!((seen(&inner).as_deref(), hand(&inner), unseen(&inner)), (Some("memorial-gate"), false, false), "the next log tick");
         tick(&mut inner, "ancient-ruins", "map");
         assert!(unseen(&inner), "a map tick");
         play(&mut inner, &[npc("Lachlann of Endless Lament", "Together... at last...")]);
         assert_eq!((seen(&inner).as_deref(), unseen(&inner)), (Some("kill-lachlann"), false));
-        // Out of order: the ritual (later in the route) seen first, the Crowbell after: by time.
+        // Out of order: the Crowbell (later in the route) seen first, the ritual after: by time.
         let mut inner = playing();
         play(&mut inner, &[enter("G1_11")]);
-        tick(&mut inner, "small-ritual", "log");
-        inner.look(true);
         tick(&mut inner, "kill-crowbell", "screen");
         inner.look(true);
-        assert_eq!(seen(&inner).as_deref(), Some("kill-crowbell"), "the last by time, not by route order");
+        tick(&mut inner, "small-ritual", "log");
+        inner.look(true);
+        assert_eq!(seen(&inner).as_deref(), Some("small-ritual"), "the last by time, not by route order");
         // Implied ticks alone, a click: unknown until the next observation.
         tick(&mut inner, "talk-delwyn", "implied");
         inner.look(true);
@@ -2548,9 +2585,15 @@ mod tests {
         tick(&mut inner, "hunting-grounds-waypoint", "log");
         inner.look(true);
         assert_eq!((seen(&inner).as_deref(), unseen(&inner)), (Some("hunting-grounds-waypoint"), false));
-        toggle(&inner.routes.clone(), &mut inner.progress, "kill-crowbell").unwrap();
-        assert!(unseen(&inner), "a click");
-        // A "likely" kill: Clearfell's Beira gone quiet.
+        click(&mut inner, "kill-crowbell");
+        assert!(!inner.progress.completed.contains_key("kill-crowbell"));
+        assert_eq!((seen(&inner).as_deref(), unseen(&inner)), (Some("hunting-grounds-waypoint"), true), "an untick: where the player stands is not known");
+        // A tick the log made, unticked and ticked again by hand: the hand's.
+        click(&mut inner, "hunting-grounds-waypoint");
+        click(&mut inner, "hunting-grounds-waypoint");
+        assert_eq!((seen(&inner).as_deref(), hand(&inner), unseen(&inner)), (Some("hunting-grounds-waypoint"), true, false));
+        // A "likely" kill: Clearfell's Beira gone quiet. The click that confirms it is a tick by
+        // hand at her place.
         let mut inner = playing();
         play(&mut inner, &[enter("G1_2")]);
         let Inner { routes, progress, fight, .. } = &mut inner;
@@ -2558,6 +2601,12 @@ mod tests {
         inner.fight.as_mut().unwrap().last_line = std::time::Instant::now() - FIGHT_QUIET - Duration::from_secs(1);
         assert!(inner.settle_fight());
         assert_eq!((seen(&inner), unseen(&inner)), (None, true), "a likely kill");
+        click(&mut inner, "kill-beira");
+        assert_eq!(inner.progress.completed["kill-beira"].source, "manual");
+        assert_eq!((seen(&inner).as_deref(), hand(&inner), unseen(&inner)), (Some("kill-beira"), true, false), "confirmed by hand");
+        // A tick by hand in another zone's list changes nothing here.
+        click(&mut inner, "talk-lachlann");
+        assert_eq!((seen(&inner).as_deref(), hand(&inner)), (Some("kill-beira"), true));
         // An entry starts afresh; so does a login.
         play(&mut inner, &[enter("G1_town"), enter("G1_2")]);
         assert_eq!((seen(&inner), unseen(&inner)), (None, false), "entered again");
@@ -3193,9 +3242,9 @@ mod tests {
         ["grelwood-talk-una", "grelwood-waypoint", "kill-areagne", "grelwood-grim-tangle-wp", "kill-gerung", "enter-red-vale"];
     /// The Grelwood's seals visit in a replay that never kills Areagne: she comes along (rule 6).
     const SEALS: [&str; 3] = ["kill-areagne", "runic-seals", "grelwood-portal-town"];
-    const HUNTING_FIRST: [&str; 4] = ["hunting-grounds-waypoint", "kill-crowbell", "small-ritual", "hunting-grounds-to-freythorn"];
+    const HUNTING_FIRST: [&str; 4] = ["hunting-grounds-waypoint", "small-ritual", "kill-crowbell", "hunting-grounds-to-freythorn"];
     const HUNTING_FIRST_ALL: [&str; 5] =
-        ["hunting-grounds-waypoint", "talk-delwyn", "kill-crowbell", "small-ritual", "hunting-grounds-to-freythorn"];
+        ["hunting-grounds-waypoint", "talk-delwyn", "small-ritual", "kill-crowbell", "hunting-grounds-to-freythorn"];
 
     /// The zone entries of Act 1 in the planned order (contract 3).
     const PLANNED: [&str; 27] = [
@@ -3675,6 +3724,7 @@ mod tests {
             }
             for (_, id) in kills.iter().filter(|(at, _)| *at == n + 1) {
                 toggle(&inner.routes.clone(), &mut inner.progress, id).unwrap();
+                inner.after_click();
                 dump(&inner, format!("{:02}-{area}-killed", n + 1));
             }
         }

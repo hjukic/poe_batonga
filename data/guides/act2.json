@@ -190,7 +190,7 @@
       ]
      },
      {
-      "text": "First half, by a head-shaped tile with ears.",
+      "text": "By a head-shaped tile with ears.",
       "src": [
        "celteron"
       ]
@@ -306,7 +306,7 @@
      }
     ],
     "the-unremembered": {
-     "text": "Hug the walls near the start.",
+     "text": "Hug the walls.",
      "src": [
       "angormus",
       "celteron"
@@ -317,7 +317,7 @@
   "G2_9_2": {
    "hints": {
     "kill-tor-gul": {
-     "text": "At the far end: hug the wall.",
+     "text": "Hug the wall.",
      "src": [
       "angormus"
      ]
