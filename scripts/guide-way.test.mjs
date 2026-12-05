@@ -7,7 +7,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import ts from 'typescript';
-import { ZONES, ON_THE_WAY, measure } from './zone-layout.mjs';
+import { ZONES, ON_THE_WAY, measure, layoutsOf } from './zone-layout.mjs';
 
 const load = async (path) => {
   const source = await readFile(new URL(path, import.meta.url), 'utf8');
@@ -54,6 +54,26 @@ test('every depth and every "on the way" is what the layout graphs say; by hand 
       assert.equal(Boolean(stop.way), onWay, `${name}: way ${Boolean(stop.way)}, the graphs say ${far ? `${Math.round(100 * m.onWay)}% on the way to ${far}` : 'no far place'}`);
     }
   }
+});
+
+test('the Cemetery: the player comes in at the arena gate, and the arena lies straight behind it, outward, at the edge', async () => {
+  const data = await graph('G1_7');
+  const layouts = layoutsOf(data, ZONES.G1_7.from);
+  assert.equal(layouts.length, data.topologies.length, 'every layout has the entrance');
+  for (const [k, { nodes, entrance }] of layouts.entries()) {
+    const gate = nodes[entrance];
+    assert.equal(gate.tag, 'arena_gate', `layout ${k}: comes in at the gate`);
+    const arenas = nodes.filter((node) => node.tag === 'arena');
+    assert.equal(arenas.length, 1, `layout ${k}: one arena`);
+    const [arena] = arenas;
+    assert.ok(arena.x === gate.x || arena.y === gate.y, `layout ${k}: the arena on the gate's row or column`);
+    const cx = nodes.reduce((sum, node) => sum + node.x, 0) / nodes.length;
+    const cy = nodes.reduce((sum, node) => sum + node.y, 0) / nodes.length;
+    assert.ok(Math.hypot(arena.x - cx, arena.y - cy) > Math.hypot(gate.x - cx, gate.y - cy), `layout ${k}: the arena on the outward side`);
+    const xs = nodes.map((node) => node.x), ys = nodes.map((node) => node.y);
+    assert.ok([Math.min(...xs), Math.max(...xs)].includes(arena.x) || [Math.min(...ys), Math.max(...ys)].includes(arena.y), `layout ${k}: the arena at the map's edge`);
+  }
+  assert.equal(ways.G1_7.stops.find((stop) => stop.steps.includes('kill-lachlann')).depth, 0, 'drawn at the gate');
 });
 
 test('every place names rows of its zone, each row at most one place; every row the route sends to a tag or exit has its place', () => {

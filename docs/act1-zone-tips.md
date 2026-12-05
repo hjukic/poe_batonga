@@ -131,6 +131,15 @@ What `data/guides/act1-ways.json` holds and how each number was found:
   (`ZONES` in `scripts/zone-layout.mjs`): the far exit, or the boss of a dead end. The Cemetery
   has none (its way leads to the two doors and back to the gate at the entrance): only the gate
   is on its line, and the Sarcophagus by its source.
+- **Lachlann's gate** (the Cemetery): "Talk to Lachlann" and "Open the Memorial Gate" are at
+  the node the player comes in by, which the graphs tag `arena_gate`. In all 12 layouts the
+  node tagged `arena` lies straight behind it (the same row or column), on the outward side, at
+  the map's edge: behind the player as they come in, not 0.38 of the way into the zone, which is
+  what its straight-line depth would say. So "Kill Lachlann" and "Enter Hunting Grounds" share
+  the gate's place, at depth 0. The graphs do not model the locked gate: the arena's edges lead
+  into a chain of thick-wall rooms that also reaches the rest of the zone, so whether it can be
+  entered another way is not known ("Not confirmed" below). Lachlann at the entrance: Angormus,
+  the codex. `scripts/guide-way.test.mjs` pins the geometry.
 - **Two places or none**: a zone, or a visit, with fewer than two places on show has no
   drawing; one dot on a line only says "at the far end", which the owner took out of the lines
   on 2026-12-04.
@@ -418,6 +427,9 @@ The rule is in "How hints are written". Kept here so a line can be brought back:
 - Angormus's lines come from auto-captions with gaps; the Haunted Treasure's junction and
   the Manor's table are the least clear.
 - Left without a way line: the Grim Tangle waypoint grab (no source says where it is).
+- Whether Lachlann's arena can be entered from its far side before the Memorial Gate opens
+  (the graphs join it to the edge rooms, but do not model the gate): one Cemetery run settles
+  it. The way draws the arena at the gate ("The way through a zone").
 - Acts 2–4: every line has one source, one 0.5.5 run. Act 4's rewards move between islands
   from patch to patch (he expects it again in 1.0): the map-piece and reward lines first.
 
