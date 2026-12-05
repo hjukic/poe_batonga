@@ -67,14 +67,27 @@ What to do with each kind (commit what you keep; `git checkout -- data/` throws 
   speaker from the report, or set the trigger to `null` (tick by hand) until a log shows it.
 - **`poe_data_tools` cannot read 1.0's tables** (steps 1–3 fail with a read error, nothing
   imported): keep the 0.5.5 data (`git checkout -- data/`). Ticks by log line and by click still
-  work. If the quest-tracker reading misreads, `BATONGA_SCREEN_RECOGNITION=0` turns it off
-  (Linux; Windows has no such switch yet). Update the tool (`cargo +nightly install --git
+  work. If the quest-tracker reading misreads or costs frames, `BATONGA_SCREEN_RECOGNITION=0`
+  turns all screen reading off on both systems; the log still names the character and the
+  tracker's rows are ticked by hand (Linux: `BATONGA_SCREEN_RECOGNITION=0
+  src-tauri/target/release/poe-batonga`; Windows, in one `cmd`: `set BATONGA_SCREEN_RECOGNITION=0`,
+  then `src-tauri\target\release\poe-batonga.exe`). Update the tool (`cargo +nightly install --git
   https://github.com/adamthedash/poe_data_tools`) and run the check again once it reads 1.0.
 
-The day's setup, the owner's open choice (council recommendation): run a release build
-(`npm run desktop:build`, `src-tauri/target/release/poe-batonga`) made the evening before, on
-both machines. In dev mode (`npm run desktop`) every saved file under `src-tauri/` or `data/`
-rebuilds and restarts the overlay mid-run.
+**After the check:** routes, quest states and guides are compiled into the binary, so a fix under
+`data/` reaches no panel until it is rebuilt. Commit and push what you kept with a version bump
+(the tests green first: a route that does not parse stops the app at its start). Then, on both
+machines, "Update and restart" in Settings (it pulls and runs `desktop:build`; the old overlay
+runs meanwhile) or `git pull && npm run desktop:build` and start the new binary. The panel's
+version shows the change reached it.
+
+**The day's setup** (owner, 2026-12-05: "can we run release build today already?"): both
+machines run a release build (`npm run desktop:build`, `src-tauri/target/release/poe-batonga`),
+not dev mode (`npm run desktop`), where every saved file under `src-tauri/` or `data/` rebuilds
+and restarts the overlay mid-run. A release build keeps its own panel settings: set opacity and
+the toggles once at its first start. On the day, look once: the new character's first zone
+header reads "The Riverbank" and Settings shows no old character's name (the new-character rule
+is bound to `G1_1`); on Windows, `Client.txt` is found (else set `POE2_CLIENT_LOG`).
 
 ## Zone tips (owner, 2026-11-13)
 

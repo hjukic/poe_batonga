@@ -286,6 +286,6 @@ digit, minus, BackSpace, Delete, Left, Right, Home or End (with or without Shift
 
 Keep the overlay panel away from the right-hand character list and the bottom middle of
 the screen while choosing a character: `grim` sees the panel too.
-`BATONGA_SCREEN_RECOGNITION=0` switches recognition off (the log and the last chosen
-character then tell who plays). Diagnostics as on Windows (`BATONGA_IDENTITY_DIAGNOSTICS`).
+`BATONGA_SCREEN_RECOGNITION=0` switches all screen reading off, on Windows too since v0.1.137
+(the log and, here, the last chosen character then tell who plays). Diagnostics as on Windows (`BATONGA_IDENTITY_DIAGNOSTICS`).
 Checked offline on a selection screenshot; the live test with the game is the acceptance.
