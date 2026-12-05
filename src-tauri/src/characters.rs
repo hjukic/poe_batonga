@@ -104,11 +104,17 @@ impl Characters {
 
     /// The character the game's log names (a level-up or a death: `tracker::character_in_line`),
     /// the main source of who is playing on every platform (owner, 2026-11-13). It becomes the
-    /// active profile. The "Default" profile (progress kept before any name was known) is taken
-    /// over by the first character the log names that has no profile of its own; where the
-    /// last character is kept (`identity::keeps_last`), the progress from before profiles too.
-    /// Not a new character (`expect_new`): progress kept from before is not its own, it starts
-    /// with the ticks held since it entered the game.
+    /// active profile. The "Default" profile (progress kept before any name was known) becomes
+    /// the profile of the first character the log names that has none of its own, but only
+    /// while "Default" is the profile in use: the ticks being made are that character's. With
+    /// another profile in use, or none (Windows after a login, a new character: `expect_new`),
+    /// a name without a profile starts empty, with the ticks held since no character was known
+    /// (`select`), and "Default" stays as it is (T5, 2026-12-05: the owner's file had a
+    /// "Default" with 21 ticks beside four named profiles, which the next new name would have
+    /// taken). The progress from before profiles (`legacy`) is not given here either: it has
+    /// no known owner, so it goes to "Default" at a start with no profile to keep
+    /// (`keep_chosen_anyway`), and from there to the first name as above, or to a profile
+    /// chosen by hand in Settings.
     /// True when the profile changed.
     pub fn bind_from_log(&mut self, progress: &mut Progress, name: &str) -> bool {
         let same = |other: &str| other.to_lowercase() == name.to_lowercase();
@@ -116,23 +122,17 @@ impl Characters {
             self.active_source = Some("log".into());
             return false;
         }
-        let new = self.new_character;
-        if !new && !self.profiles.keys().any(|key| same(key)) {
-            if let Some(kept) = self.profiles.remove(DEFAULT_PROFILE) {
-                self.profiles.insert(name.to_string(), kept);
-                if self.last.as_deref() == Some(DEFAULT_PROFILE) {
-                    self.last = Some(name.to_string());
-                }
-                if self.active.as_deref() == Some(DEFAULT_PROFILE) {
-                    self.active = Some(name.to_string());
-                    self.active_source = Some("log".into());
-                    self.last = Some(name.to_string());
-                    return true;
-                }
-            }
+        let default_in_use = self.active.as_deref() == Some(DEFAULT_PROFILE);
+        if default_in_use && !self.profiles.keys().any(|key| same(key)) {
+            self.profiles.remove(DEFAULT_PROFILE);
+            self.active = Some(name.to_string());
+            self.active_source = Some("log".into());
+            self.last = Some(name.to_string());
+            // The progress in use is the named character's from here on.
+            self.remember(progress);
+            return true;
         }
-        let import = !new && crate::identity::keeps_last() && self.legacy.is_some() && !self.profiles.keys().any(|key| same(key));
-        if self.select(progress, name, import).is_err() {
+        if self.select(progress, name, false).is_err() {
             return false;
         }
         self.active_source = Some("log".into());
@@ -298,6 +298,94 @@ mod tests {
         assert!(progress.completed.is_empty());
         assert!(chars.bind_from_log(&mut progress, "Ranger_One"));
         assert!(progress.completed.contains_key("beira"));
+    }
+
+    fn saved(chars: &Characters, name: &str) -> serde_json::Value {
+        serde_json::to_value(&chars.profiles[name]).unwrap()
+    }
+
+    /// T5 (follow-up of 2026-12-05): "Default" is taken over only while it is the profile in
+    /// use. With another profile in use, or none, a name without a profile starts empty apart
+    /// from the ticks held, and "Default", the profile in use and the progress from before
+    /// profiles stay as they are.
+    #[test]
+    fn a_new_name_does_not_take_default_while_it_is_not_in_use() {
+        let mut chars = Characters::default();
+        let mut progress = Progress::default();
+        // "Default" has ticks from before any name was known; "Old" was chosen since and is kept.
+        chars.select(&mut progress, DEFAULT_PROFILE, false).unwrap();
+        tick(&mut progress, "beira");
+        chars.select(&mut progress, "Old", false).unwrap();
+        tick(&mut progress, "miller");
+        chars.clear_binding(&mut progress);
+        chars.keep_chosen_anyway(&mut progress);
+        assert_eq!((chars.active.as_deref(), chars.active_source.as_deref()), (Some("Old"), Some("kept")));
+        let mut before_profiles = Progress::default();
+        tick(&mut before_profiles, "areagne");
+        chars.legacy = Some(before_profiles);
+        let (default, old) = (saved(&chars, DEFAULT_PROFILE), saved(&chars, "Old"));
+        assert_eq!(default["completed"].as_object().unwrap().len(), 1);
+        // The log names a character with no profile: its own, empty.
+        assert!(chars.bind_from_log(&mut progress, "New"));
+        assert_eq!((chars.active.as_deref(), chars.active_source.as_deref(), chars.last.as_deref()), (Some("New"), Some("log"), Some("New")));
+        assert!(progress.completed.is_empty(), "not Default's ticks, not Old's, not the ones from before profiles");
+        assert!(chars.profiles["New"].completed.is_empty());
+        assert_eq!(saved(&chars, DEFAULT_PROFILE), default, "Default is unchanged");
+        assert_eq!(saved(&chars, "Old"), old, "Old is unchanged");
+        assert!(chars.legacy.is_some(), "the progress from before profiles waits for a choice by hand");
+        // No profile in use (Windows after a login): the ticks held since, and nothing else.
+        chars.clear_binding(&mut progress);
+        assert_eq!(chars.active, None);
+        tick(&mut progress, "held");
+        assert!(chars.bind_from_log(&mut progress, "Newer"));
+        assert_eq!(progress.completed.keys().collect::<Vec<_>>(), ["held"]);
+        assert_eq!(chars.profiles["Newer"].completed.keys().collect::<Vec<_>>(), ["held"]);
+        assert_eq!(saved(&chars, DEFAULT_PROFILE), default);
+        assert_eq!(saved(&chars, "Old"), old);
+        assert!(chars.legacy.is_some());
+        // The same where the last character is kept and a new one is expected (T4).
+        chars.clear_binding(&mut progress);
+        chars.keep_chosen_anyway(&mut progress);
+        chars.expect_new(&mut progress);
+        assert!(chars.bind_from_log(&mut progress, "Newest"));
+        assert!(progress.completed.is_empty());
+        assert_eq!(saved(&chars, DEFAULT_PROFILE), default);
+    }
+
+    /// T5: "Default" in use when the name comes is that character's, as before: its ticks, the
+    /// ones made since, and the progress from before profiles it was given at the start.
+    #[test]
+    fn default_in_use_becomes_the_first_names_profile() {
+        // Progress from before profiles and no profile yet: kept as "Default" at the start.
+        let mut before_profiles = Progress::default();
+        tick(&mut before_profiles, "beira");
+        let mut chars = Characters { legacy: Some(before_profiles), ..Default::default() };
+        let mut progress = Progress::default();
+        chars.keep_chosen_anyway(&mut progress);
+        assert_eq!((chars.active.as_deref(), chars.active_source.as_deref()), (Some(DEFAULT_PROFILE), Some("kept")));
+        tick(&mut progress, "miller");
+        // The first level-up names the character.
+        assert!(chars.bind_from_log(&mut progress, "First"));
+        assert_eq!((chars.active.as_deref(), chars.active_source.as_deref(), chars.last.as_deref()), (Some("First"), Some("log"), Some("First")));
+        assert_eq!(progress.completed.keys().collect::<Vec<_>>(), ["beira", "miller"]);
+        assert_eq!(chars.profiles["First"].completed.keys().collect::<Vec<_>>(), ["beira", "miller"]);
+        assert!(!chars.profiles.contains_key(DEFAULT_PROFILE));
+        // It is the one kept after a restart, with its ticks.
+        chars.clear_binding(&mut progress);
+        chars.keep_chosen_anyway(&mut progress);
+        assert_eq!(chars.active.as_deref(), Some("First"));
+        assert_eq!(progress.completed.len(), 2);
+        // A name that has a profile of its own does not take "Default": it gets its own.
+        let mut chars = Characters::default();
+        let mut progress = Progress::default();
+        chars.select(&mut progress, "Old", false).unwrap();
+        tick(&mut progress, "boss");
+        chars.select(&mut progress, DEFAULT_PROFILE, false).unwrap();
+        tick(&mut progress, "beira");
+        assert!(chars.bind_from_log(&mut progress, "old"));
+        assert_eq!(chars.active.as_deref(), Some("Old"));
+        assert_eq!(progress.completed.keys().collect::<Vec<_>>(), ["boss"]);
+        assert_eq!(chars.profiles[DEFAULT_PROFILE].completed.keys().collect::<Vec<_>>(), ["beira"]);
     }
 
     #[test]

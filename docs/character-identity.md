@@ -509,8 +509,9 @@ Client.txt, 2026-11-13; chat lines carry a channel mark instead of `] : `).
 the active profile, live and when the app starts (the last name since the session's login
 line). It is the main source (owner, 2026-11-13: "log as main source"): the first level-up of
 a new character (about a minute into the Riverbank) names it exactly, with no screen read.
-A "Default" profile (progress kept before any name was known) is taken over by the first
-character the log names that has none of its own. The screen recognition (Windows, and Linux
+A "Default" profile (progress kept before any name was known) becomes the profile of the
+first character the log names that has none of its own, while "Default" is the profile in use
+("Which name gets "Default"" below). The screen recognition (Windows, and Linux
 since v0.1.120) still binds at Play; a log line naming another character switches to it. Not
 known yet: whether the log writes these lines for party members.
 
@@ -541,8 +542,8 @@ the level-up made the new one.
   yet"; the ticks are held (the progress of no character, and `unbound` for live lines) and go
   to the character named next: by the screen at once where the creation screen was read
   (`bind_pending`), else by the log at its first level-up or death (about a minute in). That
-  character starts with those ticks only: it does not take over the "Default" profile or the
-  progress from before profiles (`bind_from_log`), which cannot be a new character's. The kept
+  character starts with those ticks only: no profile is in use then, so it does not take over
+  "Default" or the progress from before profiles ("Which name gets "Default"" below). The kept
   profile is unchanged.
 - **How long:** until a character is named or chosen, or the login ends (`new_character`,
   cleared by `new_session` and `select`); it is saved, so a restart of the app in that minute
@@ -561,6 +562,30 @@ the level-up made the new one.
 - Windows is unchanged: no binding is `kept` there.
 - Tests: `a_login_into_the_riverbank_past_it_is_a_new_character`,
   `the_kept_character_ticks_at_once_where_no_new_one_shows`.
+
+### Which name gets "Default" (T5, follow-up of 2026-12-05)
+
+"Default" holds the ticks made while no name was known (where the last character is kept, and
+none was chosen yet). `Characters::bind_from_log` gave it to the first character the log named
+that had no profile, whichever profile was in use. The owner's file had a "Default" with 21
+ticks beside four named profiles: the next new name would have started with them (the class
+of finding F5, a new character with another's ticks).
+
+- **Now:** "Default" becomes the named character's profile only while "Default" is the
+  profile in use when the name comes: the ticks being made are that character's. As before
+  there: its ticks, the ones made since, the name kept from then on.
+- **Otherwise** (another profile in use, or none: Windows after a login, a new character of
+  T4) a name without a profile starts empty, with the ticks held since no character was known,
+  and "Default" and the profile in use stay as they are.
+- **The progress from before profiles** (`legacy`) followed the same reasoning and is no
+  longer given by the log's name either (it was, where the last character is kept, to the
+  first name without a profile). It has no known owner. It still goes to "Default" at a start
+  with no profile to keep (`keep_chosen_anyway`), and from there to the first name as above;
+  otherwise it waits for the choice by hand in Settings.
+- A name that has a profile of its own gets that profile, as before; "Default" stays.
+- Tests: `a_new_name_does_not_take_default_while_it_is_not_in_use`,
+  `default_in_use_becomes_the_first_names_profile`,
+  `the_log_names_who_plays_and_takes_over_the_default_profile`.
 
 ## Linux screen recognition (v0.1.120): PaddleOCR's models, in process
 
