@@ -10,6 +10,14 @@
       "parts": [{ "text": "Explorers point the way to the next area", "style": "direction" }]
     },
     {
+      "id": "jungle-ruins-waypoint",
+      "kind": "objective",
+      "navigationTarget": { "area": "G3_3", "label": "Waypoint", "icon": "waypoint" },
+      "parts": [{ "text": "Waypoint (by the entrance)" }],
+      "trigger": null,
+      "evidence": "The zone's one waypoint stands in its entrance room (the game's room files, entrance_01 and _02); the first row, since the player passes it coming in. No log line known. Tick by hand."
+    },
+    {
       "id": "kill-silverfist",
       "kind": "objective",
       "silent": true,
@@ -30,14 +38,6 @@
       "kind": "objective",
       "optional": true,
       "parts": [{ "text": "Troubled Camp (Gwendolyn)" }, { "text": "Rare Gloves", "style": "reward" }],
-      "trigger": null,
-      "evidence": "No log line known. Tick by hand."
-    },
-    {
-      "id": "jungle-ruins-waypoint",
-      "kind": "objective",
-      "navigationTarget": { "area": "G3_3", "label": "Waypoint", "icon": "waypoint" },
-      "parts": [{ "text": "Waypoint by Venom Crypts" }],
       "trigger": null,
       "evidence": "No log line known. Tick by hand."
     },

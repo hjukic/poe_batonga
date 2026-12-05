@@ -16,10 +16,10 @@
       "id": "kill-queen-of-filth",
       "kind": "objective",
       "screen": [{ "quest": "SearchForTheVaalRepository", "past": "Defeat the Queen of Filth" }],
-      "navigationTarget": { "area": "G3_11", "label": "Queen of Filth", "tag": "boss" },
+      "navigationTarget": { "area": "G3_11", "label": "Queen of Filth", "tag": "filth_pools" },
       "parts": [{ "text": "Kill " }, { "text": "Queen of Filth", "style": "boss" }, { "text": "Door Idol", "style": "reward" }],
       "trigger": null,
-      "evidence": "No kill line known. Tick by hand. Target: the one 'boss' node in all 6 layouts."
+      "evidence": "No kill line known. Tick by hand. Target: the 'filth_pools' node, one in all 6 layouts: her arena by the game's room files (filth_pools_01: QueenOfFilthArenaEntranceTitle); 'boss' is the Cauldron Keeper's room."
     },
     {
       "id": "apex-portal-town",

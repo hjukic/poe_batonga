@@ -298,7 +298,7 @@ completion turned up; "not looked up" means the step was not searched in depth.
 | G3_town | `take-the-gateway` Take the Gateway | travel |
 | G3_3 | `jungle-grave-servi` Jungle Grave: summon Servi | no line found |
 | G3_3 | `troubled-camp-gwendolyn` Troubled Camp (Gwendolyn) | loot, chest or secret: no line |
-| G3_3 | `jungle-ruins-waypoint` Waypoint by Venom Crypts | waypoint: no line |
+| G3_3 | `jungle-ruins-waypoint` Waypoint (by the entrance) | waypoint: no line |
 | G3_3 | `large-soul-core-altar` Soul Core on Stone Altar | no line found |
 | G3_4 | `crypts-sarcophagus` Sarcophagus event | loot, chest or secret: no line |
 | G3_4 | `orok-poison` Loot Orok Poison (corpse) | loot; Servi's talk there is optional and comes after |
