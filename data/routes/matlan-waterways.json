@@ -29,7 +29,7 @@
       "optional": true,
       "parts": [{ "text": "Corpse by the Bog: " }, { "text": "Servi", "style": "npc" }, { "text": "Rare Belt", "style": "reward" }],
       "trigger": null,
-      "evidence": "No log line known. Tick by hand."
+      "evidence": "The game's \"Jungle Grave\" (its minimap icon) in the room of the Azak Bog's door: the grave of Servi's son and the \"Summon Servi\" object (exit_carverbog_01, _02; quest flags SummonedServiWaterways, ServiWaterwaysRewardTaken). The zone's only one, and no Jungle Ruins room has one. No log line known. Tick by hand."
     },
     {
       "id": "enter-azak-bog",

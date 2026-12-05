@@ -27,13 +27,6 @@
       "evidence": "No kill line known. Tick by hand. Target: the one 'clearing_boss' node in all 16 layouts."
     },
     {
-      "id": "jungle-grave-servi",
-      "kind": "objective",
-      "parts": [{ "text": "Jungle Grave: summon " }, { "text": "Servi", "style": "npc" }, { "text": "Rare Belt", "style": "reward" }],
-      "trigger": null,
-      "evidence": "No log line known. Tick by hand."
-    },
-    {
       "id": "troubled-camp-gwendolyn",
       "kind": "objective",
       "optional": true,

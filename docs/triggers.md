@@ -296,7 +296,6 @@ completion turned up; "not looked up" means the step was not searched in depth.
 | G3_1 | `orok-campsite-basket` Basket at Orok Campsite | loot, chest or secret: no line |
 | G3_1 | `hanging-tree-corpse` Hanging tree corpse | loot, chest or secret: no line |
 | G3_town | `take-the-gateway` Take the Gateway | travel |
-| G3_3 | `jungle-grave-servi` Jungle Grave: summon Servi | no line found |
 | G3_3 | `troubled-camp-gwendolyn` Troubled Camp (Gwendolyn) | loot, chest or secret: no line |
 | G3_3 | `jungle-ruins-waypoint` Waypoint (by the entrance) | waypoint: no line |
 | G3_3 | `large-soul-core-altar` Soul Core on Stone Altar | no line found |
