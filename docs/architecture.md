@@ -85,7 +85,7 @@ Tests: `tracker.rs`, the Act 1 replays (S1–S8) and `no_log_event_ticks_two_ste
 Its states and their page checks: `scripts/panel-states.mjs`, run by `scripts/render-views.mjs`
 (`docs/overlay-test.md`, "The panel's states, without the game").
 
-- **Now.** One block, the same in the list and on the schematic (`nowSteps`): the open rows
+- **Now.** One block, the same in the list and on the way (`nowSteps`): the open rows
   not passed, from the first through the row with the bright arrow (`headingStep`: the first
   open row the app ticks by itself). Now rows have amber markers: an arrow where the app ticks
   the row or it has the arrow, a ring where only a click does. Later rows keep grey markers.
@@ -99,7 +99,7 @@ Its states and their page checks: `scripts/panel-states.mjs`, run by `scripts/re
   (`StepView.carried`, rules 5 and 6 above): it is listed first, but where it lies on this
   visit's way is not known, so a carried click-only row stays in the now block (an amber ring)
   until it is ticked. The look: a passed row only leaves the now block, a grey ring in place of
-  the amber one and not lit on the schematic; its text, its reward in its kind's colour and its
+  the amber one and a grey mark on the way; its text, its reward in its kind's colour and its
   guide lines stay as on any open row, its lines count for the level target, and a click still
   ticks it. A wrong "passed" costs only the amber.
 - **Probably done** (a boss quiet for 30 s, source "likely"): the row's text becomes the boss's
@@ -111,11 +111,30 @@ Its states and their page checks: `scripts/panel-states.mjs`, run by `scripts/re
   stays as on an open row, its icon and name in its kind's colour, so the row still says what
   it gives and keeps its lines. A tick in the accent colour, not struck out; a click confirms
   it.
-- **The schematic after a return** (`enteredElsewhere`): each entrance of
-  `data/guides/act1-drawings.json` names the area it comes from (`from`; null where the
-  character starts). When the tracker's `cameFrom` is known and differs, the entrance and the
-  ways are left out and only the places are drawn (back from the Grim Tangle's waypoint grab,
-  the Mausoleum, the Tomb; a waypoint or portal in). Unknown `cameFrom`: drawn as before.
+- **The way through the zone** (Act 1; `src/guide-way.ts`, `data/guides/act1-ways.json`,
+  setting "Layout guide"). Under the rows, 292 px wide and always 143 px high: where you come
+  in at the bottom ("From Clearfell"), farther in higher up. Each place is a checklist row's
+  (an exit a square, any other place round; where one place serves several rows, the mark,
+  name and colour are those of the row its label names: the Bloated Miller round and red, then
+  the Encampment's square). Its height is its depth: the median, over every layout of the zone
+  in `data/layouts/ggg`, of its distance from the entrance as a share of the farthest point's.
+  A place on the way to the zone's far place in at least 60% of the layouts sits on the line,
+  any other at the end of a short branch. No left or right: the game turns and mirrors zones.
+  The rows to do now are amber marks with an amber way to them from where you stand; later rows
+  grey rings; done rows a small dot without a name. Names of bosses and characters in the rows'
+  colours. No clue words (the lines under the rows carry them), no glow.
+  Where you stand, a white triangle, only where the app knows it: at the entrance when
+  `cameFrom` is the area the entrance comes from; at the place of the last row the game ticked
+  in this stay (`tickedHere`); at the door of an area without a waypoint the player came back
+  from (the Mausoleum, the Tomb, the Mud Burrow). Otherwise (a waypoint or portal in, back from
+  an area with a waypoint) no triangle and no amber way.
+  When it shows: where at least two places have rows listed in this visit, done or not, so one
+  stay never shows it and then hides it (nothing jumps; `scripts/panel-states.mjs` checks every
+  stay of the replay). One place would only say "at the far end". Five Act 1 zones have none,
+  each with its reason in the data file (`without`): the Mud Burrow, the Red Vale, the Tomb,
+  Freythorn, Ogham Manor. None under a finished zone, in town, or in Acts 2–4.
+  The depths and "on the way" are measured by `scripts/zone-layout.mjs` (printed by
+  `scripts/zone-layout-stats.mjs`); `scripts/guide-way.test.mjs` recomputes every one.
 - **What takes a click** (`inputAreas`, sent as `set_input_rects`). Locked: the lock and the
   first line (marker, text, reward) of each row that is open, "probably done", or ticked by hand
   (`takesClickLocked`). Guide lines, rows the app ticked (a stray click would untick them for
@@ -135,7 +154,7 @@ Its states and their page checks: `scripts/panel-states.mjs`, run by `scripts/re
   (`toggle_step`, `select_character`, `reset_progress`, `lastError`) until the next view or
   status. Settings keeps only the shortcut's error.
 - **No character, outside a zone.** In a zone before the character is known: one muted line
-  "Character not known yet", no rows, no zone lines, no schematic. Outside a zone: the app's
+  "Character not known yet", no rows, no zone lines, no way. Outside a zone: the app's
   name and nothing else (a problem line when one is true; "Recognized: X (awaiting zone)" when
   the character screen was read). How the character is found stays in Settings.
 - **A visit the route does not plan** (`visit` one past the last): one muted line "Nothing to
@@ -188,7 +207,7 @@ screen ──> minimap / bigmap ──> recorder ──> navigator ──> layou
 - `TrackerView.areaLevel`: the level of the area the player is in, from the log's zone-entry
   line, in every zone, one without a route too (`zone` is null there). Null outside a zone.
 - `TrackerView.cameFrom`: the area the player was in just before this one, from this
-  session's zone entries (`Session`); the schematic draws that entrance. Null when unknown: the
+  session's zone entries (`Session`); the way puts the player at that entrance or door. Null when unknown: the
   first zone after the app starts or after a login. Kept with the session, not in
   `progress.json`; a new instance of the same area keeps where it was entered from.
 - `StepView.carried`: the row belongs to an earlier visit and is listed with the one on show

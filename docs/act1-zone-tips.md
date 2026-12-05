@@ -1,17 +1,16 @@
 # Act 1 zone guides: sources and evidence
 
 The panel shows how to cross the zone you are in: under each open checklist row a short line
-on how to get there (in the direction colour), and under the list a schematic of the zone's
-usual shape drawn from where you come in (the triangle), with the route, places and clues,
-plus a line or two for the whole zone (`data/guides/act1.json`: `hints` by step id and
-`general`; `data/guides/act1-drawings.json`: the schematics, drawn by `src/guide-svg.ts`; shown by `src/zone-guides.ts`; settings
-"Zone guide" for the lines and "Layout guide" for the schematic, switched apart since
-2026-12-04). Each line's sources stay in the file (`src`), not in the panel. The schematics follow the Mobalytics layout
-guide's idea: one general pattern per zone, not one picture per layout; the game turns
-zones, the pattern stays. The Act 1 routes' own direction notes were folded into the hints
+on how to get there (in the direction colour), a line or two for the whole zone
+(`data/guides/act1.json`: `hints` by step id and `general`), and under the list the way through
+the zone: how far in each row's place lies from where you come in and whether it is on the way
+or off it, measured over every layout of the zone (`data/guides/act1-ways.json`, drawn by
+`src/guide-way.ts`; "The way through a zone" below). Shown by `src/zone-guides.ts`; settings
+"Zone guide" for the lines and "Layout guide" for the way, switched apart since 2026-12-04.
+Each line's sources stay in the file (`src`), not in the panel. The Act 1 routes' own direction notes were folded into the hints
 (owner, 2026-11-13: "if i have those 1.2.3 comments why do i need the blue ones under kill
 beira"). This file keeps what it all rests on. Started 2026-11-13, after the radar and
-layout recognition were parked; Act 1 first. Acts 2–4 have lines but no schematics
+layout recognition were parked; Act 1 first. Acts 2–4 have lines but no way drawn
 (`data/guides/act2.json` to `act4.json`, from Angormus only: "Acts 2–4 from Angormus" below).
 
 ## How hints are written (owner, 2026-11-13)
@@ -105,33 +104,82 @@ node's distance. "Far side" is beyond 0.6 of it. Distances are on the map as dra
 directions (north, east) are not used for dungeon zones: their layouts may lie turned round
 (Ogham Farmlands, 2026-11-13).
 
-`node scripts/zone-layout-stats.mjs data/layouts/ggg` prints it. Results:
+`node scripts/zone-layout-stats.mjs data/layouts/ggg` prints it for every exit and tagged place
+of each Act 1 zone (`scripts/zone-layout.mjs` is the one home of the geometry; the way's test
+uses the same code).
 
-| Zone | Layouts | What | Far side | Median distance |
-|---|---|---|---|---|
-| Clearfell | 33 | The Grelwood | 88% | 0.85 |
-| | | Beira (boss nodes) | 67% | 0.66 |
-| | | Campsite | 64% | 0.64 |
-| | | Mud Burrow | 61% | 0.77 |
-| Mud Burrow | 4 | The Devourer | 100% | 1.00 |
-| The Grelwood | 12 | The Red Vale | 100% | 0.84 |
-| | | The Grim Tangle | 8% | 0.48 |
-| | | Lost Catacombs | 0% | 0.25 |
-| | | Areagne's hut | 17% | 0.46 |
-| | | Brambleghast | 50% | 0.62 |
-| The Grim Tangle | 8 | Cemetery of the Eternals | 100% | 0.98 |
-| | | The Rotten Druid | 75% | 1.00 |
-| Cemetery of the Eternals | 12 | Lachlann's arena | 17% | 0.41 |
-| | | Tomb of the Consort (places) | 36% | 0.48 |
-| | | Mausoleum of the Praetor (places) | 28% | 0.49 |
-| Hunting Grounds | 24 | Freythorn | 83% | 0.78 |
-| | | Ogham Farmlands | 67% | 0.83 |
-| | | The Crowbell | 58% | 0.60 |
-| Ogham Farmlands | 32 | Ogham Village | 88% | 0.87 |
-| | | Una's lute (quest) | 0% | 0.27 |
-| Ogham Village | 12 | The Manor Ramparts (through the arena) | 75% | 0.70 |
-| The Manor Ramparts | 6 | Ogham Manor (places) | 71% | 0.85 |
-| Ogham Manor | 16 | Count Geonor | 100% | 1.00 |
+## The way through a zone
+
+What `data/guides/act1-ways.json` holds and how each number was found:
+
+- **A place is a row's.** The graph tag or exit a row goes to is the route file's
+  `navigationTarget` where it has one (Draven `boss`, Una's lute `quest`, the smithy
+  `blacksmith`, the gallows `gallows`); otherwise the tag the row's text names (the Mausoleum's
+  `secret_chamber` for Forgotten Riches, the Grelwood's three `tree_root` seals). Where one node
+  serves several rows they are one place, named per row (the Miller's exit to town; Draven's
+  room has the way back to the Cemetery; the Executioner's arena holds the exit to the
+  Ramparts, `teleport1disabled-Arena`). A row whose place no graph tags and no source gives has
+  no mark: the waypoints, Una in the Grelwood, Delwyn, the crop circle, the Executioner's wall.
+- **Depth**: the place's distance from the entrance the player comes in by (campaign order) as
+  a share of the farthest node's, the median over every layout and every node that stands for
+  it (where a layout has several candidates, as the Cemetery's doors, all of them). By hand only
+  with a source in `src`: the Wounded Man at the start (`game`), the Sarcophagus at the far
+  wall (codex, maxroll, maxroll-secrets).
+- **On the way** (`way`): going to the place first makes the straight run from the entrance to
+  the zone's far place at most 15% longer, in at least 60% of its nodes. The far place
+  (`ZONES` in `scripts/zone-layout.mjs`): the far exit, or the boss of a dead end. The Cemetery
+  has none (its way leads to the two doors and back to the gate at the entrance): only the gate
+  is on its line, and the Sarcophagus by its source.
+- **Two places or none**: a zone, or a visit, with fewer than two places on show has no
+  drawing; one dot on a line only says "at the far end", which the owner took out of the lines
+  on 2026-12-04.
+
+| Zone | Place (rows) | Depth | Middle half | On the way | Tag or source |
+|---|---|---|---|---|---|
+| The Riverbank | Wounded Man | 0 | | on (start) | `game` |
+| | Bloated Miller / Encampment | 0.81 | 0.52–0.91 | 100%: on | `exit:G1_town` |
+| Clearfell | Campsite | 0.64 | 0.57–0.80 | 45%: off | `campsite` |
+| | Beira | 0.66 | 0.55–0.73 | 40%: off | `boss` |
+| | Mud Burrow | 0.77 | 0.54–0.89 | 18%: off | `exit:G1_3` |
+| | The Grelwood | 0.85 | 0.76–0.89 | 100%: on | `exit:G1_4` |
+| The Grelwood | Waypoint | 0.25 | 0.22–0.37 | 83%: on | `soultree` |
+| | Areagne | 0.46 | 0.39–0.49 | 75%: on | `witch_hut` |
+| | Grim Tangle | 0.48 | 0.46–0.56 | 50%: off | `exit:G1_6` |
+| | Runic Seals (three) | 0.53 | 0.44–0.62 | 56%: off | `tree_root_1–3` |
+| | Gerung (optional) | 0.62 | 0.56–0.70 | 67%: on | `bossman` |
+| | The Red Vale | 0.84 | 0.74–0.89 | 100%: on | `exit:G1_5` |
+| The Grim Tangle | Cemetery | 0.98 | 0.89–1.00 | 100%: on | `exit:G1_7` |
+| | Ervig | 1.00 | 0.70–1.00 | 50%: off | `boss` |
+| Cemetery of the Eternals | Lachlann, Memorial Gate, Hunting Grounds | 0 | | on (entrance) | `arena_gate` (the entrance node; his arena lies behind it) |
+| | Tomb (opposite wall) | 0.48 | 0.36–0.79 | no far place | `exit:G1_9`, three candidates; side: codex |
+| | Mausoleum | 0.49 | 0.36–0.61 | no far place | `exit:G1_8`, two or three candidates |
+| | Sarcophagus | 0.9 | | on (source) | codex, maxroll, maxroll-secrets: "Far wall" |
+| Mausoleum of the Praetor | Forgotten Riches (optional) | 0.63 | 0.56–0.73 | 0%: off | `secret_chamber` |
+| | Draven / Cemetery | 0.66 | 0.58–0.80 | the far place | `boss` (also the exit) |
+| Hunting Grounds | Ritual | 0.42 | 0.32–0.55 | 67%: on | `ritual`, `ritual_ledge_*`, `ritual_wall_cc` |
+| | Crowbell | 0.60 | 0.55–0.74 | 17%: off | `crowbell_v1`, `crowbell_v3` |
+| | Freythorn | 0.78 | 0.74–1.00 | 100%: on | `exit:G1_12` |
+| | Ogham Farmlands | 0.83 | 0.53–0.93 | 25%: off | `exit:G1_13_1` |
+| Ogham Farmlands | Una's Lute | 0.27 | 0.23–0.45 | 81%: on | `quest` |
+| | Ogham Village | 0.87 | 0.76–0.87 | 100%: on | `exit:G1_13_2` |
+| Ogham Village | Smithing Tools / Blacksmith's Chest | 0.47 | 0.42–0.66 | 33%: off | `blacksmith` |
+| | Executioner / Leitis / Manor Ramparts | 0.70 | 0.61–0.73 | 100%: on | `exit:G1_14` (in the arena) |
+| The Manor Ramparts | Gallows | 0.55 | 0.52–0.70 | 0%: off | `gallows` |
+| | Ogham Manor | 0.85 | 0.49–0.96 | 100%: on | `exit:G1_15`, four or five candidates |
+
+Zones without a drawing:
+
+| Zone | Why |
+|---|---|
+| Mud Burrow | One place: the Devourer at the far end (1.00, `boss`); the way back is the entrance. |
+| The Red Vale | The Rust King's place is in no graph and no source; the three obelisks are three spots in every direction (`encounter`, 0.44–0.64), no one place. |
+| Tomb of the Consort | One place: Asinia with the way back (0.83, `boss`, two candidates). The Haunted Treasure is one of two or three `secret` spots, 0.27 to 0.70 (and not at the junction in the graphs): no one place. |
+| Freythorn | The three ritual altars lie in every direction (`ritual_1–3`, 0.27 to 0.68), so no one place stands for the row; the King's arena alone (0.57) would be one place. |
+| Ogham Manor | One place: Count Geonor at the far end (1.00, `boss`). Candlemass's room has no tag; the sources say only "first floor, far wall". |
+
+The way is also left out for a visit with fewer than two places listed: the Grim Tangle's
+first visit (the waypoint grab), the Grelwood from town (the seals), the Hunting Grounds and
+Ogham Village from town (one exit each), the Mausoleum with optional content off.
 
 ## Community claims the data does not back
 
@@ -140,9 +188,25 @@ directions (north, east) are not used for dungeon zones: their layouts may lie t
   three. The tip says "usually on the far side".
 - **Grelwood: "the Red Vale is in the same quadrant as the Brambleghast 87% of the time"**
   (codex): not checked (the boss is on the far side in only half the layouts).
-- **Mausoleum: Draven on the line through the wheel tile (75%)** (codex, CrimsonCasts): the
-  graphs tag the wheel tile (`mausoleum_centre`, always within the nearer two thirds) but not
-  Draven's arena; kept as the codex says it.
+- **Mausoleum: Draven on the line through the wheel tile (75%), in the opposite corner**
+  (codex, CrimsonCasts, Angormus): the graphs tag the wheel tile (`mausoleum_centre`, 0.34) and
+  Draven's arena too (`boss`, the node with the way back to the Cemetery): 0.66, beyond 0.6 in
+  two of three layouts, on the far side but not the farthest corner. The way draws him there.
+
+## Tried and dropped: the schematics (v0.1.107 to v0.1.132)
+
+One drawn pattern per zone, after the Mobalytics layout guide: the zone's usual shape from the
+entrance, the route as glass tubes, places in five colours by kind, clue words (river, roots,
+mushrooms) on wavy lines. The owner, 2026-12-05: "they are not clear what has to be done, the
+style is also strange they are glass cylinders". The layout council of 2026-12-05 found (F1)
+that the schematics put places where the layout graphs mostly do not have them (Clearfell's
+Mud Burrow drawn near the entrance, at 0.77 in the graphs; the Grelwood's waypoint and Grim
+Tangle on opposite sides in 8% of layouts; the Mausoleum's Draven in the far corner); and that
+they showed where, not what next (F2), appeared only once the first row had a place and moved
+the panel by about 190 px (F3), and repeated the lines under the rows (F8). Replaced by the way
+through the zone (above). What they held that the graphs or a source back went into it: the
+Cemetery's opposite walls, the Ramparts' far exit, Una's lute near the Farmlands entrance;
+Freythorn's hub and the Manor's floors are not rows' places and are not drawn.
 
 ## Tried and dropped: every layout over each other
 
