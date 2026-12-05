@@ -65,6 +65,17 @@ test('the rows to do now are amber, with the way to them; later rows grey', () =
   assert.match(svg, /fill="#f2777e"[^>]*>Beira</, 'a boss in the rows\' colour');
 });
 
+test('the mark follows its row: the Miller round and red while his row is open, the exit to town a square after', () => {
+  const miller = waySvg(ways.G1_1, state('G1_1', { now: ['kill-bloated-miller'], done: ['talk-wounded-man'], here: ['talk-wounded-man'] }));
+  assert.match(miller, /fill="#f2777e"[^>]*>Bloated Miller</);
+  assert.equal((miller.match(/<circle[^>]*fill="#ffd27a"/g) ?? []).length, 1, 'the Miller round and amber');
+  assert.ok(!/<rect[^>]*fill="#ffd27a"/.test(miller), 'no square while his row is open');
+  const town = waySvg(ways.G1_1, state('G1_1', { now: ['enter-clearfell-encampment'], done: ['talk-wounded-man', 'kill-bloated-miller'], here: ['kill-bloated-miller'] }));
+  assert.match(town, />Encampment</);
+  assert.match(town, /<rect[^>]*fill="#ffd27a"/, 'the exit to town a square');
+  assert.ok(!town.includes('Bloated Miller'));
+});
+
 test('the player stands at the entrance, at the door they came back through, or where the game last ticked', () => {
   assert.equal(youAt(ways.G1_7, state('G1_7')), 'entrance');
   assert.equal(youAt(ways.G1_7, state('G1_7', { cameFrom: 'G1_8' })).door, 'G1_8', 'back from the Mausoleum');

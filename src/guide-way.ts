@@ -11,7 +11,9 @@ export interface Stop {
   steps: string[];
   /** Its name, or one per row where one place serves several (the Cemetery's gate). */
   label: string | Record<string, string>;
-  kind?: 'exit' | 'place';
+  /** An exit (a square) or a place (round); one per row where the place serves several: the mark
+   *  is the row's its label names (the Miller round, his exit to town a square). */
+  kind?: Kind | Record<string, Kind>;
   /** 0 where you come in, 1 the zone's farthest point: the median over its layouts. */
   depth: number;
   /** On the way to the far side in most layouts; otherwise off it (a branch). */
@@ -21,6 +23,7 @@ export interface Stop {
   /** Off the way on the other side from the other branches (the sources' "opposite wall"). */
   side?: 'other';
 }
+type Kind = 'exit' | 'place';
 export interface Way { from: string | null; entrance: string; stops: Stop[] }
 /** The rows on show (`current`: listed in this visit), to do now, done, ticked by the game during
  *  this stay (`here`), the style of the name a row names (a boss, a character); the zone's rows in
@@ -48,7 +51,7 @@ const GAP = 4.4;
 
 type Status = 'now' | 'later' | 'done';
 type Side = 'way' | 'right' | 'left';
-interface Placed { stop: Stop; status: Status; step: string; label: string; side: Side; y: number; dotY: number }
+interface Placed { stop: Stop; status: Status; step: string; label: string; kind: Kind; side: Side; y: number; dotY: number }
 type Unplaced = Omit<Placed, 'y' | 'dotY'>;
 
 const esc = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -62,8 +65,9 @@ function placeOf(stop: Stop, state: WayState): Unplaced | null {
   const status: Status = !open.length ? 'done' : open.some((step) => state.lit(step)) ? 'now' : 'later';
   const step = open.find((s) => state.lit(s)) ?? open[0] ?? listed[listed.length - 1];
   const label = typeof stop.label === 'string' ? stop.label : stop.label[step] ?? '';
+  const kind: Kind = typeof stop.kind === 'object' ? stop.kind[step] ?? 'place' : stop.kind ?? 'place';
   const side: Side = stop.way ? 'way' : stop.side === 'other' ? 'left' : 'right';
-  return { stop, status, step, label, side };
+  return { stop, status, step, label, kind, side };
 }
 
 /** Lines on one side at least GAP apart, top to bottom, the lowest no lower than `bottom`: each
@@ -144,7 +148,7 @@ export function waySvg(way: Way, state: WayState): string {
     const y = p.dotY;
     if (p.status === 'done') { parts.push(`<circle cx="${x}" cy="${y}" r="0.7" fill="${LATER}" fill-opacity="0.7"/>`); continue; }
     const paint = p.status === 'now' ? `fill="${NOW}"` : `fill="none" stroke="${LATER}" stroke-width="0.5"`;
-    parts.push(p.stop.kind === 'exit'
+    parts.push(p.kind === 'exit'
       ? `<rect x="${x - 1.4}" y="${y - 1.4}" width="2.8" height="2.8" rx="0.5" ${paint}/>`
       : `<circle cx="${x}" cy="${y}" r="1.45" ${paint}/>`);
   }

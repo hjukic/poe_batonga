@@ -7,7 +7,7 @@
    "entrance": "You start",
    "stops": [
     { "steps": ["talk-wounded-man"], "label": "Wounded Man", "depth": 0, "way": true, "src": ["game"] },
-    { "steps": ["kill-bloated-miller", "enter-clearfell-encampment"], "label": { "kill-bloated-miller": "Bloated Miller", "enter-clearfell-encampment": "Encampment" }, "kind": "exit", "depth": 0.81, "way": true, "node": "exit:G1_town" }
+    { "steps": ["kill-bloated-miller", "enter-clearfell-encampment"], "label": { "kill-bloated-miller": "Bloated Miller", "enter-clearfell-encampment": "Encampment" }, "kind": { "enter-clearfell-encampment": "exit" }, "depth": 0.81, "way": true, "node": "exit:G1_town" }
    ]
   },
   "G1_2": {
