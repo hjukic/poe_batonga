@@ -72,7 +72,11 @@ body:not([data-interactive="true"]) #settings-toggle { display: none; }
 /* In a zone before the character is known: in place of the rows, muted. */
 .character-display.unknown { padding-bottom: 6px; color: var(--muted); font-size: 13px; }
 .character-form { display: grid; gap: 6px; padding: 8px; font-size: 13px; }
-.character-form input:not([type="checkbox"]) { width: 100%; min-width: 0; padding: 6px; background: rgb(0 0 0 / .25); border: 1px solid var(--menu-line); border-radius: 5px; user-select: text; }
+/* The vendor regexes in Settings: one per line, in a field as the character's. */
+.regex-form { display: grid; gap: 6px; padding: 4px 8px 8px; font-size: 13px; }
+.regex-form label { color: #d9d4e4; }
+.regex-form textarea { resize: vertical; font: inherit; font-size: 12px; color: inherit; }
+.character-form input:not([type="checkbox"]), .regex-form textarea { width: 100%; min-width: 0; padding: 6px; background: rgb(0 0 0 / .25); border: 1px solid var(--menu-line); border-radius: 5px; user-select: text; }
 .character-form button { padding: 5px 8px; background: var(--hover); border: 1px solid var(--menu-line); border-radius: 5px; }
 .character-hint { margin: 0; font-size: 12px; color: var(--muted); }
 .character-hint[hidden] { display: none; }
@@ -167,6 +171,15 @@ button.line:enabled:hover { background: rgb(239 235 255 / .06); }
 .zone-guide { padding: 0 14px 8px; }
 .zone-guide[hidden] { display: none; }
 body[data-in-zone="false"] .zone-guide { display: none; }
+/* In town: the vendor regexes, a line each, one line high whatever their length; a click
+   copies one and its line says "Copied" for a moment (main.ts regexLine). */
+.regexes { padding: 0 14px 8px; }
+.regexes[hidden] { display: none; }
+body[data-in-zone="false"] .regexes { display: none; }
+.regex { display: flex; align-items: center; gap: 6px; width: 100%; padding: 1px 0; background: transparent; border: 0; border-radius: 4px; text-align: left; font-size: 12px; line-height: 16px; color: var(--accent); }
+.regex span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.regex svg { flex: none; width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.regex:hover { background: rgb(239 235 255 / .06); }
 /* The zone's own lines (in town: the errands). */
 .guide-general { margin: 0; padding-left: 16px; }
 .guide-general:empty { display: none; }

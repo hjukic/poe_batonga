@@ -82,6 +82,7 @@ interface TrackerView {
 const icon = (paths: string) => `<svg viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
 const LOCKED = icon('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>');
 const UNLOCKED = icon('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.75-1.4"/>');
+const COPY = icon('<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>');
 const GEAR = icon('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>');
 /** Step markers: an arrow in front of an open step the app ticks by itself, a hollow ring in
  *  front of one it cannot (a click ticks it), a tick when done. Amber for the rows to do now
@@ -122,6 +123,8 @@ document.querySelector<HTMLElement>('#app')!.innerHTML = `
     <div class="zone-guide" id="zone-guide" hidden>
       <ul class="guide-general" id="guide-general"></ul>
     </div>
+    <!-- In town: the vendor regexes set in Settings, a line each; a click copies one. -->
+    <div class="regexes" id="regexes" hidden></div>
     <!-- A failed action (a row click, Reset): below the list, so the row just clicked stays put. -->
     <p class="problem action-error" id="action-error" role="alert" hidden></p>
     <div class="version" title="App version: goes up with every update">v${__APP_VERSION__}</div>
@@ -131,6 +134,10 @@ document.querySelector<HTMLElement>('#app')!.innerHTML = `
   <div id="settings" class="dropdown" aria-label="Settings" hidden>
     <label class="row"><span>Optional content</span><input id="optional-content" type="checkbox" /></label>
     <label class="row"><span>Zone guide</span><input id="zone-guide-enabled" type="checkbox" /></label>
+    <div class="regex-form">
+      <label for="regex-list">Regex</label>
+      <textarea id="regex-list" rows="3" wrap="off" spellcheck="false" autocomplete="off" placeholder="One per line"></textarea>
+    </div>
     <hr />
     <label class="row"><span>Opacity</span><input id="opacity" type="range" min="10" max="90" value="25" /><output id="opacity-value" for="opacity">25%</output></label>
     <div class="row"><span>Show / hide</span><button id="shortcut" class="keycap" type="button" title="Click, then press a new shortcut"></button></div>
@@ -398,6 +405,7 @@ function renderTracker(view: TrackerView) {
   if (restartFailed && entered) renderRestart('', null);
   renderCharacter(view);
   renderGuide(view);
+  renderRegexes(view);
   const rows: HTMLElement[] = [];
   // A zone's list covers every visit of the route; only this visit's steps are shown.
   // Speedrun (the default): optional steps are left out of the list.
@@ -460,6 +468,9 @@ function renderTracker(view: TrackerView) {
   syncStepControls();
 }
 
+/** A town (G1_town …): vendors, no monsters. */
+const inTown = (view: TrackerView) => (view.zone?.id ?? view.currentArea ?? '').endsWith('_town');
+
 /**
  * The header: the zone's name and its level ("lvl 4") in a chip coloured by the character's
  * level against it (`levelState`: under, good, over), the reason in the note on hover. A long
@@ -477,7 +488,7 @@ function renderHeader(view: TrackerView, targets: number[]) {
     // the fallback. A zone without a checklist (Acts 5-6 on league day) has the log's alone.
     const zoneLevel = view.areaLevel ?? view.zone?.level ?? null;
     // A town (G1_town …) has no monsters: no level to be right for.
-    const town = (view.zone?.id ?? view.currentArea ?? '').endsWith('_town');
+    const town = inTown(view);
     const shown = headerLevel(zoneLevel, view.level ?? null, targets, town, !!view.character);
     chip.textContent = shown.text ?? '';
     chip.hidden = shown.text === null;
@@ -612,6 +623,47 @@ zoneGuide.addEventListener('change', () => {
   keep('zone-guide', zoneGuide.checked);
   if (lastTracker) renderTracker(lastTracker);
 });
+// ---- Vendor regexes: set in Settings, one per line; in town a line each, a click copies one ----
+const regexList = $<HTMLTextAreaElement>('#regex-list');
+try { regexList.value = localStorage.getItem('vendor-regex') ?? ''; } catch { /* Optional preference. */ }
+regexList.addEventListener('input', () => {
+  try { localStorage.setItem('vendor-regex', regexList.value); } catch { /* Optional preference. */ }
+  if (lastTracker) renderRegexes(lastTracker);
+  syncInput();
+});
+/** The lines last drawn: unchanged, they are not drawn again (a "Copied" stays its time). */
+let drawnRegexes = '';
+function renderRegexes(view: TrackerView) {
+  const shown = view.inZone && inTown(view) ? regexList.value.split('\n').map((line) => line.trim()).filter(Boolean) : [];
+  const key = JSON.stringify(shown);
+  if (key === drawnRegexes) return;
+  drawnRegexes = key;
+  $('#regexes').replaceChildren(...shown.map(regexLine));
+  $('#regexes').hidden = !shown.length;
+}
+/** One regex: a click copies it (the app's clipboard; in the browser preview, the page's) and
+ *  the line says "Copied" for a moment; a failure is the action's problem line. */
+function regexLine(text: string) {
+  const line = document.createElement('button');
+  line.type = 'button';
+  line.className = 'regex';
+  line.title = text;
+  line.innerHTML = COPY;
+  const label = document.createElement('span');
+  label.textContent = text;
+  line.append(label);
+  let timer: number | undefined;
+  line.addEventListener('click', () => {
+    const copied = isTauri() ? invoke('copy_text', { text }) : navigator.clipboard.writeText(text);
+    copied.then(() => {
+      showMessage('#action-error', null);
+      label.textContent = 'Copied';
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => { label.textContent = text; }, 1500);
+    }, (error) => showMessage('#action-error', `Not copied: ${error}`));
+  });
+  return line;
+}
 // ---- Shortcuts: Show / hide, Tick next, Undo ----
 function acceleratorFrom(event: KeyboardEvent): string | null {
   if (['Control', 'Alt', 'Shift', 'Meta', 'OS'].includes(event.key)) return null;
@@ -728,10 +780,10 @@ let lastSize = '';
 let lastRects = '';
 /**
  * The elements that take the mouse; the rest of the panel is click-through to the game.
- * Locked: the lock and the first line of each row a click may change (open or ticked
- * by hand); guide lines, rows the app ticked, disabled rows and the fold's summary
- * lines pass clicks to the game. Unlocked: the top bar, the open menu, and the first line of
- * every row and summary line.
+ * Locked: the lock, the first line of each row a click may change (open or ticked
+ * by hand) and the town's regex lines; guide lines, rows the app ticked, disabled rows and the
+ * fold's summary lines pass clicks to the game. Unlocked: the top bar, the open menu, the first
+ * line of every row and summary line, and the regex lines.
  */
 type Area = { x: number; y: number; width: number; height: number; shield?: boolean };
 const area = (box: DOMRect, shield = false): Area => ({ x: box.left, y: box.top, width: box.width, height: box.height, ...(shield ? { shield } : {}) });
@@ -740,14 +792,15 @@ const area = (box: DOMRect, shield = false): Area => ({ x: box.left, y: box.top,
  * Locked: the lock, the level while its note says something to act on (under, over, the
  * character's level unknown: `levelTakesHoverLocked`; for the hover, a click on it does nothing; "Right
  * level for this area" shows on an unlocked hover), and the first line of each row a click may change (`takesClickLocked`: open,
- * ticked by hand); never a guide line or a row the app ticked. Unlocked:
- * the top bar, the open Settings and every row's first line. A disabled line is none, but the
+ * ticked by hand) and the town's regex lines; never a guide line or a row the app ticked. Unlocked:
+ * the top bar, the open Settings, every row's first line and the regex lines. A disabled line is none, but the
  * rectangle a row had when clicked stays an area that does nothing for the click guard's time
  * and until the app answers (`clickShields`).
  */
 function inputAreas(interactive: boolean): Area[] {
   const lines = Array.from(document.querySelectorAll<HTMLButtonElement>('#route .step button.line'))
     .filter((line) => !line.disabled && (interactive || line.dataset.lockedClick === 'true'));
+  lines.push(...Array.from(document.querySelectorAll<HTMLButtonElement>('#regexes .regex')));
   const locked = [lockButton, ...(levelTakesHoverLocked() ? [$('#zone-level')] : [])];
   const elements = [...(interactive ? [header, ...(settings.hidden ? [] : [settings])] : locked), ...lines];
   return [...elements.map((element) => area(element.getBoundingClientRect())), ...Array.from(clickShields, (box) => area(box, true))];

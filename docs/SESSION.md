@@ -1,5 +1,12 @@
 # Where we stopped — 2026-11-13
 
+> **v0.1.153 (2026-12-06): vendor regexes in town** (owner: "can i have a regex section in
+> settings, where i can add a regex and it should maybe be shown in cities so that i can easily
+> copy when leveling to shop"). Settings "Regex": one per line. In a town each is a line; a
+> click copies it (wl-copy on Linux, the Win32 clipboard on Windows) and says "Copied"; paste
+> into the vendor's search with Ctrl+V. To test: add one, go to town, click it, paste at a
+> vendor; locked, the click must not reach the game.
+
 > **v0.1.152 (2026-12-06): directions and clues instead of the drawing** (owner, on the layout
 > guide: "currently it is not really helpfull i would like of you to improve on it"; asked, the
 > owner chose "Directions + clues"; decision D26). The way drawn under the rows and its setting

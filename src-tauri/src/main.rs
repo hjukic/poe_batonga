@@ -4,6 +4,7 @@
 mod layer_shell;
 mod bundle;
 mod capture;
+mod clipboard;
 mod restart;
 mod tracker;
 mod characters;
@@ -503,6 +504,12 @@ fn set_auto_hide(app: AppHandle, enabled: bool) {
     }
 }
 
+/// Copies a vendor regex (the page's town lines) to the clipboard, for the player to paste.
+#[tauri::command]
+async fn copy_text(text: String) -> Result<(), String> {
+    clipboard::copy(&text)
+}
+
 fn parse_shortcut(accelerator: &str) -> Result<Shortcut, String> {
     Shortcut::from_str(accelerator).map_err(|e| format!("{accelerator}: {e}"))
 }
@@ -980,6 +987,7 @@ fn main() {
             identity::identity_ready,
             reset_progress,
             set_auto_hide,
+            copy_text,
             restart::restart_latest,
             client_log,
             page_ready,

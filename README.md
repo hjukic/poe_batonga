@@ -16,6 +16,8 @@ over the game that says what to do in the zone you are in.
 - **One guide line** under a row where it saves time ([data/guides/](data/guides/)): a
   direction where it holds in every layout of the zone (measured on the game's own layout
   graphs), otherwise a clue you can see (the river, the glowing roots).
+- **Vendor regexes** in town: set them in Settings ("Regex", one per line); in a town each is a
+  line you click to copy, then paste into the vendor's search.
 - **The level chip** beside the zone's name: the character's level, coloured by whether it
   suits the zone.
 - **Characters:** progress is kept per character. The app learns the name from the character

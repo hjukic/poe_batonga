@@ -124,6 +124,24 @@ export function panelStates(views) {
       check: `${fail}
         levelIs('none', null);
         if (shown('#zone-level')) fail('a level in a town');` },
+    { name: 'n22-town-regex', note: 'Clearfell Encampment with two vendor regexes set in Settings, one long. Check: a line each, one line high, both take clicks while locked; a click copies its regex and the line says "Copied", at the same height; none outside a town',
+      view: view('19-G1_town'), status: 'locked', backdrop: 'dark',
+      settings: { ...defaults, 'vendor-regex': 'nt sp|ovem\n  cold res|fire res|lightning res|chaos res|life reg|mana reg|move  \n' },
+      check: `${fail}
+        const regexes = [...document.querySelectorAll('#regexes .regex')];
+        if (regexes.length !== 2) fail(regexes.length + ' regex lines, not 2');
+        const heights = regexes.map((line) => Math.round(line.getBoundingClientRect().height));
+        if (heights[0] !== heights[1]) fail('the long regex takes more room: ' + heights.join(', ') + ' px');
+        previewInputAreas(true);
+        for (const line of regexes) if (!areas().some((a) => hits(a, line.getBoundingClientRect()))) fail('locked, a regex line takes no click');
+        Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (text) => { window.copied = text; } } });
+        regexes[1].click();
+        await wait(20);
+        if (window.copied !== 'cold res|fire res|lightning res|chaos res|life reg|mana reg|move') fail('the click copied "' + window.copied + '"');
+        if (regexes[1].querySelector('span').textContent !== 'Copied') fail('no "Copied"');
+        if (Math.round(regexes[1].getBoundingClientRect().height) !== heights[1]) fail('"Copied" changed the line height');
+        previewTracker(${js(view('04-G1_4'))});
+        if (shown('#regexes')) fail('regexes outside a town');` },
     { name: '07-level-target', note: 'Ogham Manor at level 12 (by hand: the level; the replay has 14), under the level target of its level line. Check: the level under by the target, the same with "Zone guide" off',
       view: view('26-G1_15', (v) => { v.level = 12; return v; }), status: 'locked', settings: defaults, backdrop: 'dark',
       check: `${fail}

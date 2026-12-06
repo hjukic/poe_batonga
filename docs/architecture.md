@@ -20,6 +20,7 @@ data files compiled in from `data/`. It never reads game memory and never sends 
 | `gamepad.rs` | Reads the controller (gilrs: evdev on Linux, XInput on Windows, so it answers while the game has the focus) for "Tick next" and "Undo": the buttons set in Settings, held together, do what the action's key does; a pad seen twice (Steam's virtual copy) acts once (`Chords`). Read only |
 | `quest_screen.rs` | Reads the game's quest tracker off the screen, about once a second, and ticks the steps its states prove (`screen`); `quest_screen_windows.rs` (Windows' OCR) and `quest_screen_linux.rs` (`grim` and the character screens' models) give it the column's text. `docs/quest-tracker.md` |
 | `capture.rs` | Screenshots of the game window for the two readers: the quest tracker's column and the character screens (`grim` on Linux; `capture_windows.rs`, GDI, on Windows: only while the game is in front and nothing covers it) |
+| `clipboard.rs` | Puts a vendor regex on the clipboard for the player to paste (`copy_text`): `wl-copy` on Linux, the Win32 clipboard on Windows |
 
 ## Visits (`tracker.rs`, `Route::shown`)
 
@@ -103,8 +104,17 @@ Its states and their page checks: `scripts/panel-states.mjs`, run by `scripts/re
   Elsewhere a clue the player can see, from the guides (the river upstream, the glowing roots,
   the blood trails). The drawing of the way under the rows went in v0.1.152 (owner's choice,
   `docs/decisions.md` D26).
+- **Vendor regexes** (owner, 2026-12-06: "can i have a regex section in settings ... shown in
+  cities so that i can easily copy when leveling to shop"). Settings "Regex": a field, one per
+  line, kept in the page's storage (`vendor-regex`). In a town (an area id ending `_town`,
+  `inTown`) each shows as one line under the zone's lines, cut short with "…" when long; a click
+  copies it (`copy_text`, `src-tauri/src/clipboard.rs`: `wl-copy` on Linux, which also serves
+  XWayland where the game runs; the Win32 clipboard on Windows) and the line says "Copied" for
+  1.5 s; a failure is the action's problem line. The lines take clicks locked too. Nothing is
+  typed into the game: the player pastes into the vendor's search. Check: panel state
+  `n22-town-regex`.
 - **What takes a click** (`inputAreas`, sent as `set_input_rects`). Locked: the lock and the
-  first line (marker, text, reward) of each row that is open or ticked by hand
+  first line (marker, text, reward) of each row that is open or ticked by hand, the town's regex lines
   (`takesClickLocked`). Guide lines, rows the app ticked (a stray click would untick them for
   good: `dismissed`), disabled rows and the fold's summary lines pass clicks to the game.
   Unlocked: the top bar, the open Settings and the first line of every row and summary line.
@@ -136,7 +146,7 @@ Its states and their page checks: `scripts/panel-states.mjs`, run by `scripts/re
 - **A zone without a checklist** (`zone` null, Acts 5-6 on league day): the app's name with
   the log's area level ("lvl 52", `areaLevel`, coloured as in any zone), and "No checklist
   for this zone yet."
-- **Settings**, by use: Optional content, Zone guide; Opacity, Show / hide, Tick next, Undo (each a key and the controller's buttons; Delete clears either);
+- **Settings**, by use: Optional content, Zone guide, Regex; Opacity, Show / hide, Tick next, Undo (each a key and the controller's buttons; Delete clears either);
   Hide when game is off screen (only where `Status.watchesGame`); the
   character (the field, "Use character", the previous-progress option, "Always show character
   name"); Reset progress, Update and restart, Quit. No tooltip explains how the app works.
