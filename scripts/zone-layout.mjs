@@ -81,14 +81,11 @@ export function measure(data, from, place) {
 /** The eight words of a heading on the map as drawn, clockwise from the right (screen y is down). */
 export const HEADINGS = ['right', 'down-right', 'down', 'down-left', 'left', 'up-left', 'up', 'up-right'];
 const turn = (a, b) => Math.abs(((a - b) + 3 * Math.PI) % (2 * Math.PI) - Math.PI);
+const Q = Math.PI / 4;
 
-/**
- * The way to a place from the entrance in words that hold in every layout of the zone: one of
- * `HEADINGS` when every node that stands for the place, in at least two layouts, lies within 45°
- * of it (the closest such word to their mean direction); `spread`, the widest of them from that
- * mean, in degrees. Null when no word holds, or fewer than two layouts have the place.
- */
-export function heading(data, from, place) {
+/** The directions from the entrance to every node that stands for a place, over every layout,
+ *  and how many layouts have it. */
+function anglesOf(data, from, place) {
   const angles = [];
   let layouts = 0;
   for (const layout of layoutsOf(data, from)) {
@@ -97,12 +94,53 @@ export function heading(data, from, place) {
     const [ex, ey] = layout.points[layout.entrance];
     for (const i of here) angles.push(Math.atan2(layout.points[i][1] - ey, layout.points[i][0] - ex));
   }
+  return { angles, layouts };
+}
+
+/** The sector a line's words name: one heading, 45° either side of it; two neighbouring headings
+ *  ("up-left or up"), from 45° before the first to 45° past the second. Null for other words. */
+function sector(words) {
+  const ks = words.map((word) => HEADINGS.indexOf(word));
+  if (ks.includes(-1)) return null;
+  if (ks.length === 1) return { centre: ks[0] * Q, half: Q };
+  if (ks.length === 2 && (ks[1] - ks[0] + 8) % 8 === 1) return { centre: ks[0] * Q + Q / 2, half: 1.5 * Q };
+  return null;
+}
+
+/** In how many layouts of the zone the place is somewhere other than the entrance. */
+export const layoutsWith = (data, from, place) => anglesOf(data, from, place).layouts;
+
+/** Does every node that stands for the place, in every layout (at least two), lie in the sector
+ *  the words name? The check of a direction line against the graphs. */
+export function fits(data, from, place, words) {
+  const s = sector(words);
+  const { angles, layouts } = anglesOf(data, from, place);
+  return Boolean(s) && layouts >= 2 && angles.every((a) => turn(a, s.centre) <= s.half + 1e-9);
+}
+
+/**
+ * The way to a place from the entrance in words that hold in every layout of the zone: one of
+ * `HEADINGS` when every node that stands for the place, in at least two layouts, lies within 45°
+ * of it (the closest such word to their mean direction); otherwise two neighbouring headings
+ * ("up-left or up", v0.1.155) when they all lie from 45° before the first to 45° past the second;
+ * `words` the one or two, `word` them as a line says them; `spread`, the widest of them from
+ * their mean, in degrees. Null when neither holds, or fewer than two layouts have the place.
+ */
+export function heading(data, from, place) {
+  const { angles, layouts } = anglesOf(data, from, place);
   if (layouts < 2) return null;
   const mean = Math.atan2(angles.reduce((s, a) => s + Math.sin(a), 0), angles.reduce((s, a) => s + Math.cos(a), 0));
-  const fits = HEADINGS.map((_, k) => k).filter((k) => angles.every((a) => turn(a, k * Math.PI / 4) <= Math.PI / 4 + 1e-9));
-  if (!fits.length) return null;
-  const k = fits.sort((x, y) => turn(mean, x * Math.PI / 4) - turn(mean, y * Math.PI / 4))[0];
-  return { word: HEADINGS[k], spread: Math.round(Math.max(...angles.map((a) => turn(a, mean))) * 180 / Math.PI), layouts };
+  const spread = Math.round(Math.max(...angles.map((a) => turn(a, mean))) * 180 / Math.PI);
+  const candidates = [
+    ...HEADINGS.map((word) => [word]),
+    ...HEADINGS.map((word, k) => [word, HEADINGS[(k + 1) % 8]]),
+  ].map((words) => ({ words, s: sector(words) }))
+    .filter(({ s }) => angles.every((a) => turn(a, s.centre) <= s.half + 1e-9));
+  if (!candidates.length) return null;
+  const narrowest = Math.min(...candidates.map(({ words }) => words.length));
+  const { words } = candidates.filter((c) => c.words.length === narrowest)
+    .sort((x, y) => turn(mean, x.s.centre) - turn(mean, y.s.centre))[0];
+  return { word: words.join(' or '), words, spread, layouts };
 }
 
 /** The heading's octant counts for a place, per node: `right3 up-right1`, for the doc's tables. */

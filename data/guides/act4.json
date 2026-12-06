@@ -38,15 +38,16 @@
    ]
   },
   "G4_2_1": {
-   "hints": {
-    "enter-journeys-end": {
-     "text": "Hug the coastline to the exit.",
+   "general": [
+    {
+     "text": "Hug the coastline: everything is on the way.",
      "src": [
+      "data",
       "angormus",
       "celteron"
      ]
     }
-   }
+   ]
   },
   "G4_2_2": {
    "hints": {
@@ -87,7 +88,7 @@
    },
    "general": [
     {
-     "text": "Head up-right from the entrance.",
+     "text": "Head up or up-right from the entrance.",
      "src": [
       "data"
      ]
@@ -149,6 +150,12 @@
     }
    },
    "general": [
+    {
+     "text": "Head up-left or up from the entrance.",
+     "src": [
+      "data"
+     ]
+    },
     {
      "text": "Hug the wall: you pass every event.",
      "src": [
@@ -315,9 +322,9 @@
   "G4_11_2": {
    "hints": {
     "kill-tavakai": {
-     "text": "Sun blast: hug the edge of the arena.",
-     "kind": "boss",
+     "text": "Up-right or right. Sun blast: hug the edge.",
      "src": [
+      "data",
       "celteron"
      ]
     }
@@ -332,7 +339,15 @@
       "celteron"
      ]
     }
-   }
+   },
+   "general": [
+    {
+     "text": "Head up-left or up from the entrance.",
+     "src": [
+      "data"
+     ]
+    }
+   ]
   }
  }
 }

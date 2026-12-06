@@ -123,26 +123,53 @@ improve on it"; asked, the owner chose "Directions + clues"). A place gets a dir
 seen from the entrance the player comes in by (campaign order), every node that stands for it
 in every layout of the zone (at least two) lies within 45° of one of eight headings on the map
 as drawn: up, up-right, right, down-right, down, down-left, left, up-left (`heading` in
-`scripts/zone-layout.mjs`, over the places in `data/guides/act<N>-places.json`). 11 of the 118
-places hold one:
+`scripts/zone-layout.mjs`, over the places in `data/guides/act<N>-places.json`). Where no one
+heading holds, two neighbouring ones may (v0.1.155, owner: "can you now review all the zones and
+check if we can improve on layout guides"): every node lies from 45° before the first to 45°
+past the second, a 135° sector, said "Up-left or up". 25 of the 118 places hold one or two:
 
 | Zone | Place (rows) | Heading | Widest from the mean | Layouts | Line |
 |---|---|---|---|---|---|
+| Mausoleum of the Praetor | Forgotten Riches | up or up-right | 51° | 12 | "Up or up-right. Pillar switch by a checkpoint." |
 | Ogham Farmlands | Una's lute | up-left | 13° | 32 | "Up-left, behind a long hut with carts." |
-| Jungle Ruins | Gwendolyn's camp | up-left | 52° | 16 | "Up-left. Save the camp: they point the way." |
+| | Ogham Village | left or up-left | 53° | 32 | "Left or up-left from the entrance." |
+| Valley of the Titans | Relic Altar (the waypoint's room) | up-left or up | 60° | 4 | "Up-left or up: take charges over duration." |
+| Jungle Ruins | Venom Crypts | up-left or up | 72° | 16 | "Up-left or up; follow snakes on the ground." |
+| | Silverfist | up-left or up | 68° | 16 | "Up-left or up. Cornered? Respawn resets him." |
+| | Gwendolyn's camp | up-left | 52° | 16 | "Up-left. Save the camp: they point the way." |
+| Infested Barrens | Chimeral Wetlands | left or up-left | 49° | 18 | "Left or up-left, where sand turns to jungle." |
 | Jiquani's Machinarium | Blackjaw; the Sanctum | down-left | 20°, 20° | 12 | zone: "Head down-left from the entrance." |
 | Jiquani's Sanctum | Medium soul cores | up-left | 33° | 4 | "Up-left. No core? Respawn: they move." |
-| Abandoned Prison | Forael; Forgotten Cells; Armoury | up-right | 47°, 45°, 10° | 4 | zone: "Head up-right from the entrance." |
+| Abandoned Prison | Forael; Forgotten Cells; Armoury; Solitary Confinement | up-right; up-right; up-right; up or up-right | 47°, 45°, 10°, 71° | 4 | zone: "Head up or up-right from the entrance." |
 | Isle of Kin | Flayed sailor | up | 39° | 8 | "Up from the entrance." |
+| | Doomed Mine; Beast Pen; Blind Beast; Volcanic Warrens | up-left or up | 62°, 46°, 48°, 58° | 8 | zone: "Head up-left or up from the entrance." |
+| The Excavation | Excavated Cache; Benedictus | up-left or up | 65°, 39° | 5 | zone: "Head up-left or up from the entrance." |
 | Ngakanu | Mad Butcher; Heart of the Tribe | up-right | 7°, 27° | 4 | zone: "Head up-right from the entrance." |
+| Heart of the Tribe | Tavakai | up-right or right | 62° | 3 | "Up-right or right. Sun blast: hug the edge." |
 
-A zone line where all the zone's places with rows lie the same way; a row's line otherwise,
-merged with the line it had (one line under a row). The other 107 places lie in different
-directions in different layouts: a direction there would be wrong in some runs, so their rows
-keep a clue the player can see where a source gives one. `scripts/directions.test.mjs` fails
-when a place that holds a heading has no line with it, and when a line starts with a direction
-that does not hold. A waypoint or portal into the zone lands elsewhere: the lines say "from the
-entrance".
+A zone line where every place of the zone the graphs have (away from the entrance, in two
+layouts or more) lies in its sector; a row's line otherwise, merged with the line it had (one
+line under a row). Until v0.1.155 the Abandoned Prison's zone line said "up-right", which its
+exit to Solitary Confinement leaves in some layouts (238° to 343°); the test now checks a zone
+line against every place. The other 93 places lie in more than a quarter of the directions over
+their layouts: a direction there would be wrong in some runs, so their rows keep a clue the
+player can see where a source gives one. `scripts/directions.test.mjs` fails when a place that
+holds a heading has no line whose words cover it, and when a line starts with a direction that
+does not hold (a row's for its place, a zone line for every place). A waypoint or portal into
+the zone lands elsewhere: the lines say "from the entrance".
+
+Looked at in the same review and not used: a half of the map (every node above the entrance,
+say) holds for 12 more places, but mostly where the entrance is at the map's edge, which the
+player sees anyway. Rules between places over every layout: Kedge Bay is one chain of rooms in
+all 8 layouts (no node with three ways), so Tombgrowl, the Abandoned Ship and the Dead Man's
+Chest are all on the way to Journey's End: the zone line "Hug the coastline: everything is on
+the way." (`data`, Angormus, Celteron). The Jungle Ruins' exit to the Infested Barrens is within
+0.19 of the zone's span from the Venom Crypts' in every layout (Celteron's "Close to the Venom
+Crypts' exit.", now also `data`); Aggorat's exit to the Black Chambers is next to the node
+tagged `sacrifice_river` in every layout (Celteron's red canal). The graphs' edge kinds are
+mostly tile joints (`woods_cliff`, `rooms`), not something the player sees. Mobalytics' layout
+guides for Acts 2 to 4 (`mobalytics.gg/poe-2/guides/campaign-layout-act-2` to `-4`) refuse
+automated reads (HTTP 403): not imported.
 
 Clues brought back with the directions, now that nothing else shows where these places are
 (B1 had taken them out as vague, "Removed during polish (B1)"): the Hunting Grounds' blood

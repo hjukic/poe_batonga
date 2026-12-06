@@ -1,5 +1,15 @@
 # Where we stopped — 2026-11-13
 
+> **v0.1.155 (2026-12-06): more directions from the layouts** (owner: "can you now review all
+> the zones and check if we can improve on layout guides"). Where no one direction holds in
+> every layout, two neighbouring ones may ("Up-left or up"): 25 places of 118 have a direction
+> now (11 before), in the Mausoleum, Farmlands, Valley of the Titans, Jungle Ruins, Infested
+> Barrens, Abandoned Prison (its zone line was wrong for the exit), Isle of Kin, Excavation and
+> Heart of the Tribe. Kedge Bay is one path in every layout: "Hug the coastline: everything is
+> on the way." Mobalytics' Acts 2-4 layout guides refuse automated reads: not imported. To
+> test: the new lines in Act 3-4 zones; the Valley's Relic Altar at the waypoint is still
+> unconfirmed.
+
 > **v0.1.154 (2026-12-06): the caravan's early Trial row is optional** (owner, in the Ardura
 > Caravan: "the list says trial waypount come back, but there is no trial open now?"). The
 > desert map shows the Trial only with a Djinn Barya; this early only Balbala's gives one, and

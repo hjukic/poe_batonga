@@ -222,9 +222,9 @@
   "G2_6": {
    "hints": {
     "relic-altar": {
-     "text": "Take charges gained over duration.",
-     "kind": "tip",
+     "text": "Up-left or up: take charges over duration.",
      "src": [
+      "data",
       "angormus"
      ]
     },

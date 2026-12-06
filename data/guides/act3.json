@@ -62,9 +62,9 @@
   "G3_3": {
    "hints": {
     "kill-silverfist": {
-     "text": "Cornered? Respawn at checkpoint to reset him.",
-     "kind": "boss",
+     "text": "Up-left or up. Cornered? Respawn resets him.",
      "src": [
+      "data",
       "angormus",
       "celteron"
      ]
@@ -83,8 +83,9 @@
      ]
     },
     "enter-venom-crypts": {
-     "text": "Follow the snakes on the ground.",
+     "text": "Up-left or up; follow snakes on the ground.",
      "src": [
+      "data",
       "angormus",
       "celteron"
      ]
@@ -92,7 +93,8 @@
     "enter-infested-barrens": {
      "text": "Close to the Venom Crypts' exit.",
      "src": [
-      "celteron"
+      "celteron",
+      "data"
      ]
     }
    }
@@ -107,8 +109,9 @@
      ]
     },
     "enter-chimeral-wetlands": {
-     "text": "Hug a wall; where sand turns to jungle.",
+     "text": "Left or up-left, where sand turns to jungle.",
      "src": [
+      "data",
       "angormus",
       "celteron"
      ]

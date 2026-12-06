@@ -199,8 +199,9 @@
      ]
     },
     "forgotten-riches": {
-     "text": "By a checkpoint; switch on a pillar nearby.",
+     "text": "Up or up-right. Pillar switch by a checkpoint.",
      "src": [
+      "data",
       "maxroll-secrets",
       "domistae"
      ]
@@ -311,6 +312,12 @@
       "codex",
       "data",
       "celteron"
+     ]
+    },
+    "enter-ogham-village": {
+     "text": "Left or up-left from the entrance.",
+     "src": [
+      "data"
      ]
     }
    }
