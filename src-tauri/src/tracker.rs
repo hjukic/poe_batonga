@@ -327,11 +327,17 @@ pub struct Progress {
     pub log_path: Option<String>,
     #[serde(default)]
     pub log_offset: Option<u64>,
-    /// Which file `log_offset` was read to in (C5 of 2026-12-06): another file at `log_path`
-    /// at the next start is read as a first run reads the log (`Tail::start`). Absent from
-    /// files saved before: the offset is used as it was.
+    /// Which file `log_offset` was read to in (C5 of 2026-12-06), its number (`FileId`: Unix
+    /// inode, Windows creation time): another file at `log_path` at the next start is read as a
+    /// first run reads the log (`Tail::start`). Absent from files saved before: the offset is
+    /// used as it was.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub log_file: Option<FileId>,
+    pub log_file: Option<u64>,
+    /// `fnv1a` of the bytes just before `log_offset` (C4b of 2026-12-06): at the next start the
+    /// file at `log_path` must have them there too. Absent from files saved before: `log_file`
+    /// alone decides.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub log_check: Option<u64>,
 }
 
 /// Applies one event to progress. Returns true if anything visible changed.
@@ -1886,6 +1892,9 @@ struct Tail {
     id: Option<FileId>,
     pos: u64,
     pending: Vec<u8>,
+    /// The bytes just before the end of the last complete line (`bytes_before`): what is
+    /// compared when this file is taken up again (`Kept::again`, `Tail::start`).
+    before: Vec<u8>,
     /// Since when the path has been missing.
     gone: Option<std::time::Instant>,
     /// Whether the end of this file was reached since it was opened. What it holds before that
@@ -1920,20 +1929,29 @@ enum Polled {
     Idle,
 }
 
-/// Which file a path holds, from the file's metadata: on Unix its inode; on Windows its creation
-/// time, which is what stable Rust gives (the file index is not). The device is left out: the
-/// path names the file system, and btrfs numbers a subvolume's device when it is mounted, so the
-/// same file can have another device number after the machine restarts. None elsewhere.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(transparent)]
-pub struct FileId(u64);
+/// Which file a path holds, within one run of the app, from the file's metadata: on Unix its
+/// device and inode; on Windows its creation time, which is what stable Rust gives (the file
+/// index is not). None elsewhere. Across a restart only `number` is kept (`Progress::log_file`):
+/// btrfs numbers a subvolume's device when it is mounted, so the same file can have another
+/// device number after the machine restarts. Neither tells every two files apart (an inode
+/// freed and given again, a creation time a new file inherits on Windows), so where a file is
+/// taken up again after a while the bytes before the place read to are compared too
+/// (`CHECKED`, `Kept::again`, `Tail::start`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct FileId {
+    device: u64,
+    number: u64,
+}
 
 impl FileId {
     fn of(metadata: &std::fs::Metadata) -> Option<FileId> {
         #[cfg(unix)]
-        return Some(FileId(std::os::unix::fs::MetadataExt::ino(metadata)));
+        return {
+            use std::os::unix::fs::MetadataExt;
+            Some(FileId { device: metadata.dev(), number: metadata.ino() })
+        };
         #[cfg(windows)]
-        return Some(FileId(std::os::windows::fs::MetadataExt::creation_time(metadata)));
+        return Some(FileId { device: 0, number: std::os::windows::fs::MetadataExt::creation_time(metadata) });
         #[cfg(not(any(unix, windows)))]
         return {
             let _ = metadata;
@@ -1946,20 +1964,43 @@ impl FileId {
 /// `at_path`. On Windows a file made within seconds under a name just freed can inherit the old
 /// one's creation time, so the length is looked at too. On every system: a file only grows while
 /// it is followed, so the path's file being longer than the open one, read after it, is another
-/// file.
+/// file. (The open file holds its inode: no other file at the path can have it meanwhile.)
 fn replaced(open: &std::fs::Metadata, at_path: &std::fs::Metadata) -> bool {
     FileId::of(open) != FileId::of(at_path) || open.len() < at_path.len()
+}
+
+/// How many bytes before the place read to are compared when a file is taken up again (C4b of
+/// 2026-12-06): fewer only at the file's start. A log line starts with its time and a number
+/// that counts up, so another file with these bytes at this place is not to be expected.
+const CHECKED: u64 = 64;
+
+/// The bytes of `file` just before `at`: `CHECKED` of them, fewer at the file's start.
+fn bytes_before(file: &mut File, at: u64) -> std::io::Result<Vec<u8>> {
+    let from = at.saturating_sub(CHECKED);
+    file.seek(SeekFrom::Start(from))?;
+    let mut bytes = vec![0; (at - from) as usize];
+    file.read_exact(&mut bytes)?;
+    Ok(bytes)
+}
+
+/// FNV-1a (64 bits): what `progress.json` keeps of the bytes before its offset (`logCheck`).
+/// Written out, so it is the same with every build and Rust version.
+fn fnv1a(bytes: &[u8]) -> u64 {
+    bytes.iter().fold(0xcbf2_9ce4_8422_2325, |hash, &byte| (hash ^ byte as u64).wrapping_mul(0x0100_0000_01b3))
 }
 
 /// A tail an error ended, its file closed (C4 of 2026-12-06): nothing of the log stays open until
 /// the next try. On Windows a file deleted while a handle to it is open can stay "delete
 /// pending", and the game may then be unable to make a new log at its path. What `again` needs:
-/// which file it was, how far it was read, and whether it was the game's own log.
+/// which file it was, how far it was read and the bytes before that, and whether it was the
+/// game's own log.
 struct Kept {
     path: PathBuf,
     id: Option<FileId>,
     pos: u64,
     pending: Vec<u8>,
+    /// The bytes before `pos - pending`, the end of the last complete line (`Tail::before`).
+    before: Vec<u8>,
     own: bool,
 }
 
@@ -1968,51 +2009,77 @@ impl Kept {
     /// `LOG_GONE`): the path opened again. The same file is read on from where it was read to;
     /// what was written meanwhile is history, and its end restores where the player is, as
     /// before the error. Another file at the path, or the same one cut short, is read from 0
-    /// like one `poll` finds there: history, and its end restores nothing (`own`). Which file it
-    /// is, is its `FileId`, and a file only grows: one shorter than the place read to is another.
-    /// (With the old file kept open, before C4, a path's file longer than it was another file
-    /// too, `replaced`; closed, its length now is not known.)
+    /// like one `poll` finds there: history, and its end restores nothing (`own`). The same file
+    /// is the same `FileId`, not shorter than the place read to, and with the same bytes before
+    /// the end of its last complete line (C4b: closed, the old file's number can go to another
+    /// file, and a new file on Windows can inherit its creation time).
     fn again(&self) -> std::io::Result<Tail> {
-        let file = File::open(&self.path)?;
+        let mut file = File::open(&self.path)?;
         let at_path = file.metadata()?;
         let id = FileId::of(&at_path);
-        let same = at_path.len() >= self.pos && self.id == id;
-        let (pos, pending, own) = if same { (self.pos, self.pending.clone(), self.own) } else { (0, Vec::new(), false) };
-        Ok(Tail { path: self.path.clone(), file, id, pos, pending, gone: None, live: false, own })
+        let read_through = self.pos - self.pending.len() as u64;
+        let same = at_path.len() >= self.pos && self.id == id && bytes_before(&mut file, read_through)? == self.before;
+        let (pos, pending, before, own) =
+            if same { (self.pos, self.pending.clone(), self.before.clone(), self.own) } else { (0, Vec::new(), Vec::new(), false) };
+        Ok(Tail { path: self.path.clone(), file, id, pos, pending, before, gone: None, live: false, own })
     }
 }
 
-/// Where the log at `path` was read to when the progress was saved: the offset, and which file
-/// it is in when that was saved (`Progress::log_file`). None for another path, or none saved.
-fn saved_log(progress: &Progress, path: &str) -> Option<(u64, Option<FileId>)> {
-    (progress.log_path.as_deref() == Some(path)).then_some(progress.log_offset).flatten().map(|offset| (offset, progress.log_file))
+/// Where the log was read to when the progress was saved (`saved_log`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct SavedLog {
+    offset: u64,
+    /// `Progress::log_file`, when it was saved.
+    file: Option<u64>,
+    /// `Progress::log_check`, when it was saved.
+    check: Option<u64>,
+}
+
+/// Where the log at `path` was read to when the progress was saved. None for another path, or
+/// none saved.
+fn saved_log(progress: &Progress, path: &str) -> Option<SavedLog> {
+    let offset = progress.log_offset.filter(|_| progress.log_path.as_deref() == Some(path))?;
+    Some(SavedLog { offset, file: progress.log_file, check: progress.log_check })
 }
 
 impl Tail {
     fn open(path: &Path) -> std::io::Result<Self> {
         let file = File::open(path)?;
         let id = FileId::of(&file.metadata()?);
-        Ok(Self { path: path.to_path_buf(), file, id, pos: 0, pending: Vec::new(), gone: None, live: false, own: true })
+        Ok(Self { path: path.to_path_buf(), file, id, pos: 0, pending: Vec::new(), before: Vec::new(), gone: None, live: false, own: true })
     }
 
     /// The log at the app's start: read on from the saved offset (`saved_log`) when it is in the
-    /// file at the path now: the same file, when which one was saved, and not past its end.
-    /// Else, another file at the path (replaced while the app was off; C5 of 2026-12-06: one
-    /// grown past the offset was read from it) or no offset: from its latest game start, as a
-    /// first run (`first_run_offset`). Either way, what it holds is history (`live`).
-    fn start(path: &Path, saved: Option<(u64, Option<FileId>)>) -> std::io::Result<Self> {
+    /// file at the path now: not past its end, the same file number when one was saved (C5), and
+    /// the same bytes before the offset when they were saved (C4b). Else, another file at the
+    /// path (replaced while the app was off; before C5 one grown past the offset was read from
+    /// it) or no offset: from its latest game start, as a first run (`first_run_offset`). Either
+    /// way, what it holds is history (`live`).
+    fn start(path: &Path, saved: Option<SavedLog>) -> std::io::Result<Self> {
         let mut tail = Tail::open(path)?;
         let len = tail.file.metadata()?.len();
-        tail.pos = match saved {
-            Some((offset, file)) if offset <= len && file.is_none_or(|file| Some(file) == tail.id) => offset,
-            _ => first_run_offset(&mut tail.file, len)?,
+        let number = tail.id.map(|id| id.number);
+        let saved = saved.filter(|saved| saved.offset <= len && saved.file.is_none_or(|file| Some(file) == number));
+        let resumed = match saved {
+            Some(saved) => {
+                let before = bytes_before(&mut tail.file, saved.offset)?;
+                saved.check.is_none_or(|check| check == fnv1a(&before)).then_some((saved.offset, before))
+            }
+            None => None,
+        };
+        (tail.pos, tail.before) = match resumed {
+            Some(resumed) => resumed,
+            None => {
+                let at = first_run_offset(&mut tail.file, len)?;
+                (at, bytes_before(&mut tail.file, at)?)
+            }
         };
         Ok(tail)
     }
 
     /// Closes the file and keeps what the next try needs (`Kept::again`).
     fn close(self) -> Kept {
-        Kept { path: self.path, id: self.id, pos: self.pos, pending: self.pending, own: self.own }
+        Kept { path: self.path, id: self.id, pos: self.pos, pending: self.pending, before: self.before, own: self.own }
     }
 
     /// The offset just after the last complete line read.
@@ -2041,6 +2108,7 @@ impl Tail {
             self.id = FileId::of(&self.file.metadata()?);
             self.pos = 0;
             self.pending.clear();
+            self.before.clear();
             self.live = false;
             self.own = false;
             return Ok(Polled::Restarted);
@@ -2059,6 +2127,8 @@ impl Tail {
         self.pending.extend_from_slice(&chunk);
         let Some(last_newline) = self.pending.iter().rposition(|&b| b == b'\n') else { return Ok(Polled::Partial) };
         let complete: Vec<u8> = self.pending.drain(..=last_newline).collect();
+        self.before.extend_from_slice(&complete[complete.len().saturating_sub(CHECKED as usize)..]);
+        self.before.drain(..self.before.len().saturating_sub(CHECKED as usize));
         // Written while it is followed: the game's log from here on.
         self.own |= self.live;
         Ok(Polled::Lines(complete, self.read_through(), self.live))
@@ -2105,8 +2175,9 @@ fn read_on(app: &AppHandle, path_text: &str, tail: &mut Tail) -> std::io::Result
             Polled::Lines(complete, read_through, live) => {
                 // A panic in one batch loses that batch, not the reading (the lock is taken
                 // back with `relock`).
-                let file = tail.id;
-                crate::guarded("Tracker: a log batch", || process(app, path_text, file, &complete, read_through, live));
+                let file = tail.id.map(|id| id.number);
+                let check = fnv1a(&tail.before);
+                crate::guarded("Tracker: a log batch", || process(app, path_text, (file, check), &complete, read_through, live));
                 continue; // more may be waiting beyond MAX_READ
             }
             Polled::Partial => {
@@ -2177,7 +2248,9 @@ fn exit_names(area: &str) -> Vec<String> {
         .unwrap_or_default()
 }
 
-fn process(app: &AppHandle, path: &str, file: Option<FileId>, bytes: &[u8], read_through: u64, live: bool) {
+/// `file`: the number of the file read (`FileId`) and `fnv1a` of the bytes before `read_through`,
+/// saved with it.
+fn process(app: &AppHandle, path: &str, file: (Option<u64>, u64), bytes: &[u8], read_through: u64, live: bool) {
     let recorder = app.state::<crate::layout::Recorder>();
     let tracker = app.state::<Tracker>();
     let mut inner = crate::relock(&tracker.0);
@@ -2203,7 +2276,7 @@ fn process(app: &AppHandle, path: &str, file: Option<FileId>, bytes: &[u8], read
     }
     inner.progress.log_path = Some(path.to_string());
     inner.progress.log_offset = Some(read_through);
-    inner.progress.log_file = file;
+    (inner.progress.log_file, inner.progress.log_check) = (file.0, Some(file.1));
     if inner.in_zone != was_in_zone {
         crate::identity::trace("zone-state",serde_json::json!({"inZone":inner.in_zone,"area":inner.progress.current_area,"epoch":inner.identity.epoch,"seq":inner.identity.seq,"latest":crate::identity::latest_input(),"submitted":inner.identity.submitted,"pending":inner.identity.pending}));
     }
@@ -4061,11 +4134,14 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    /// C5 (2026-12-06): which file the log offset is in is saved beside it. At the next start the
-    /// same file is read on from the offset; another one at the path (replaced while the app was
-    /// off, longer than the offset) is read from its latest game start, as a first run reads the
-    /// log. A progress file saved before (no `logFile`) uses the offset as before. Read as `init`
-    /// reads it (`characters::load`, `clear_binding`, `keep_chosen`).
+    /// C5 and C4b (2026-12-06): which file the log offset is in, and what comes just before it,
+    /// are saved beside it. At the next start the same file is read on from the offset; another
+    /// one at the path (replaced while the app was off, longer than the offset) is read from its
+    /// latest game start, as a first run reads the log, also when it has the old one's number
+    /// (an inode given again, a creation time inherited on Windows; made equal here). A progress
+    /// file saved before has no `logCheck` (the number alone decides) or neither (v0.1.137: the
+    /// offset is used as before). Read as `init` reads it (`characters::load`, `clear_binding`,
+    /// `keep_chosen`).
     #[test]
     fn a_log_replaced_while_the_app_was_off_is_read_as_a_first_run() {
         let text = |lines: &[String]| lines.iter().map(|l| format!("{l}\n")).collect::<String>();
@@ -4077,15 +4153,22 @@ mod tests {
         let path_text = path.display().to_string();
         std::fs::write(&path, text(&[game_start(), login(), enter("G1_1"), enter("G1_town")])).unwrap();
 
-        // The first run reads the log; `process` keeps where it was read to, in which file, and
-        // `Inner::save` writes it.
+        // The first run reads the log; `process` keeps where it was read to, in which file and
+        // what comes before it, and `Inner::save` writes it.
         let mut tail = Tail::start(&path, None).unwrap();
         assert_eq!(tail.pos, 0);
         while !matches!(tail.poll().unwrap(), Polled::Partial | Polled::Idle) {}
         let offset = tail.read_through();
-        let progress = Progress { log_path: Some(path_text.clone()), log_offset: Some(offset), log_file: tail.id, ..Default::default() };
+        assert_eq!(tail.before, std::fs::read(&path).unwrap()[offset as usize - 64..offset as usize]);
+        let progress = Progress {
+            log_path: Some(path_text.clone()),
+            log_offset: Some(offset),
+            log_file: tail.id.map(|id| id.number),
+            log_check: Some(fnv1a(&tail.before)),
+            ..Default::default()
+        };
         let saved = serde_json::to_value(crate::characters::SavedProgress { progress, characters: Default::default() }).unwrap();
-        assert!(saved["logFile"].is_u64(), "{saved}");
+        assert!(saved["logFile"].is_u64() && saved["logCheck"].is_u64(), "{saved}");
         drop(tail); // the app is closed
         // The next start, as `init` and `follow` make it: where reading starts.
         let start = |saved: &serde_json::Value| {
@@ -4093,8 +4176,12 @@ mod tests {
             let (mut progress, mut characters) = (loaded.progress, loaded.characters);
             characters.clear_binding(&mut progress);
             characters.keep_chosen(&mut progress);
-            Tail::start(&path, saved_log(&progress, &path_text)).unwrap().pos
+            let tail = Tail::start(&path, saved_log(&progress, &path_text)).unwrap();
+            // What the next save keeps of it is of the place it starts at.
+            assert_eq!(tail.before, std::fs::read(&path).unwrap()[tail.pos.saturating_sub(64) as usize..tail.pos as usize]);
+            tail.pos
         };
+        let number = || serde_json::json!(FileId::of(&std::fs::metadata(&path).unwrap()).unwrap().number);
 
         // The same file, grown while the app was off: read on from the offset.
         std::fs::write(&path, text(&[game_start(), login(), enter("G1_1"), enter("G1_town"), enter("G1_2")])).unwrap();
@@ -4106,8 +4193,18 @@ mod tests {
         assert!(std::fs::metadata(&path).unwrap().len() > offset);
         assert_eq!(start(&saved), before.len() as u64);
         assert_ne!(before.len() as u64, offset);
-        // A progress file saved before C5 has no `logFile`: the offset, as before.
-        let mut older = saved.clone();
+        // With the old file's number (C4b): the bytes before the offset differ, so the same.
+        let mut same_number = saved.clone();
+        same_number["logFile"] = number();
+        assert_eq!(start(&same_number), before.len() as u64, "not read on from the old offset");
+        // Saved by C5 alone (a number, no `logCheck`): the number decides.
+        let mut no_check = same_number.clone();
+        no_check.as_object_mut().unwrap().remove("logCheck");
+        assert_eq!(start(&no_check), offset);
+        no_check["logFile"] = saved["logFile"].clone();
+        assert_eq!(start(&no_check), before.len() as u64);
+        // A v0.1.137 progress file has neither: the offset, as before.
+        let mut older = no_check.clone();
         older.as_object_mut().unwrap().remove("logFile");
         assert_eq!(start(&older), offset);
         // Another path, or an offset past the file's end: a first run, as before.
@@ -4117,6 +4214,65 @@ mod tests {
         std::fs::write(&path, text(&[game_start()])).unwrap();
         assert_eq!(start(&older), 0);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// C4b (2026-12-06): with the old file closed, its identity can go to another file (an inode
+    /// given again, a creation time inherited on Windows). A file at the path with the same
+    /// identity, longer than the place read to but with other bytes before it, is another file:
+    /// read from 0, as history. The same file grown is read on. Fewer than `CHECKED` bytes at a
+    /// file's start are compared as they are. The identity is made equal in the test: a real
+    /// collision cannot be made at will.
+    #[test]
+    fn the_same_identity_with_other_bytes_before_is_another_file() {
+        let text = |lines: &[String]| lines.iter().map(|l| format!("{l}\n")).collect::<String>();
+        let append = |path: &Path, lines: &[String]| {
+            use std::io::Write;
+            File::options().append(true).open(path).unwrap().write_all(text(lines).as_bytes()).unwrap();
+        };
+        let dir = std::env::temp_dir().join(format!("batonga-tail-collision-test-{}", std::process::id()));
+        let path = dir.join("Client.txt");
+        let away = dir.join("Client.old.txt");
+        let id_at_path = || FileId::of(&std::fs::metadata(&path).unwrap());
+        for first in [text(&[login(), enter("G1_1"), enter("G1_town")]), "short\n".to_string()] {
+            let _ = std::fs::remove_dir_all(&dir);
+            std::fs::create_dir_all(&dir).unwrap();
+            std::fs::write(&path, &first).unwrap();
+            let mut tail = Tail::open(&path).unwrap();
+            while !matches!(tail.poll().unwrap(), Polled::Partial | Polled::Idle) {}
+            let mut kept = tail.close();
+            assert_eq!(kept.before, first.as_bytes()[first.len().saturating_sub(64)..], "the bytes before the place read to");
+            let own_id = kept.id;
+
+            // Replaced by a longer file with other bytes, which has the old identity.
+            std::fs::rename(&path, &away).unwrap();
+            std::fs::write(&path, text(&[login(), enter("G1_7"), enter("G1_8"), enter("G1_9"), enter("G1_11")])).unwrap();
+            assert!(std::fs::metadata(&path).unwrap().len() > kept.pos);
+            kept.id = id_at_path();
+            let again = kept.again().unwrap();
+            assert_eq!((again.pos, again.own, again.before.len()), (0, false, 0), "another file: from 0, as history");
+            // The bytes are not enough either: the same bytes, another identity.
+            kept.id = own_id;
+            std::fs::remove_file(&path).unwrap();
+            std::fs::write(&path, first.clone() + &text(&[enter("G1_2")])).unwrap();
+            assert_eq!(kept.again().unwrap().pos, 0);
+
+            // The old file back at the path, grown: the same file, read on.
+            std::fs::rename(&away, &path).unwrap();
+            append(&path, &[enter("G1_2")]);
+            assert_eq!(id_at_path(), own_id);
+            let mut again = kept.again().unwrap();
+            assert_eq!((again.pos, again.own, &again.before), (kept.pos, kept.own, &kept.before));
+            assert!(matches!(again.poll().unwrap(), Polled::Lines(bytes, ..) if bytes == text(&[enter("G1_2")]).into_bytes()));
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// The fingerprint `progress.json` keeps (`logCheck`) is FNV-1a: the same with every build.
+    #[test]
+    fn the_log_check_is_fnv1a() {
+        assert_eq!(fnv1a(b""), 0xcbf2_9ce4_8422_2325);
+        assert_eq!(fnv1a(b"a"), 0xaf63_dc4c_8601_ec8c);
+        assert_eq!(fnv1a(b"foobar"), 0x8594_4171_f739_67e8);
     }
 
     /// C3 (2026-12-06): the log is looked for in every Steam library `libraryfolders.vdf` lists.

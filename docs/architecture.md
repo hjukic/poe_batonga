@@ -247,12 +247,14 @@ the standalone client's. A library that is a Steam folder already is not listed 
 
 `tracker::follow` reads `Client.txt` read-only, twice a second, from the offset saved in
 `progress.json` (on a first run from the latest game start), at most 4 MB a look (`Tail`).
-The offset is saved with which file it is in (`logFile`, a `FileId`; C5, 2026-12-06): at the
-app's start another file at the path (replaced while the app was off) is read from its latest
-game start, as a first run (`Tail::start`); before C5 one grown past the offset was read from
-it. A `progress.json` without `logFile` uses the offset as before. Test:
-`a_log_replaced_while_the_app_was_off_is_read_as_a_first_run`. Each look compares the open
-file with the one at the path:
+The offset is saved with which file it is in (`logFile`, the `FileId`'s number; C5,
+2026-12-06) and a fingerprint of the bytes just before it (`logCheck`, FNV-1a of up to 64
+bytes; C4b): at the app's start another file at the path (replaced while the app was off) is
+read from its latest game start, as a first run (`Tail::start`); before C5 one grown past the
+offset was read from it. A `progress.json` without `logCheck` lets `logFile` alone decide; one
+without either (v0.1.137) uses the offset as before. Tests:
+`a_log_replaced_while_the_app_was_off_is_read_as_a_first_run`, `the_log_check_is_fnv1a`. Each
+look compares the open file with the one at the path:
 
 - **Cut short** (the path's file is shorter than the place read to) or **replaced** (another
   file stands at the path: deleted and made again, rotated): the path is opened again and read
@@ -283,18 +285,23 @@ file with the one at the path:
   line written after its end was read. Before T2c every new try was read from the saved
   offset and restored, whatever stood at the path.
 - **Nothing stays open between an error and the next try** (`Tail::close`, `Kept`; C4,
-  2026-12-06): only which file it was, how far it was read, the half line and whether it is
-  the game's own are kept. Before, the old file stayed open, and on Windows a file deleted
-  while a handle is open can stay "delete pending", so the game might not make a new log at
-  the path until the overlay closed. The same file is then the same `FileId`, not shorter than
-  the place read to.
-- **Which file it is** (`FileId`): on Unix the inode; the device is left out, as the path
-  names the file system and btrfs numbers a subvolume's device when it is mounted (it can
-  differ after the machine restarts). On Windows the creation time, which is what stable Rust
-  gives (the file index is not); a file made within seconds under a name just freed can
-  inherit the old one's, so while the file is open the path's file being longer than it is
-  another file too (a file only grows while it is followed). The Windows rule is
-  type-checked from Linux, not yet run.
+  2026-12-06): only which file it was, how far it was read, the half line, the bytes before
+  the end of its last complete line and whether it is the game's own are kept. Before, the old
+  file stayed open, and on Windows a file deleted while a handle is open can stay "delete
+  pending", so the game might not make a new log at the path until the overlay closed.
+- **How the same file is recognised.** While it is open (each look): the same `FileId` (Unix
+  device and inode, Windows creation time), and the path's file not shorter than the place
+  read to nor longer than the open one (on Windows a file made within seconds under a name just
+  freed can inherit the old one's creation time; a file only grows while it is followed; an
+  open file keeps its inode). Taken up again with the file closed, after an error
+  (`Kept::again`) or at the app's start (`Tail::start`), an identity can have gone to another
+  file (an inode given again; a creation time inherited), so the bytes just before the end of
+  the last complete line read (`Tail::before`: 64, fewer at the file's start) must also be the
+  same bytes at the same place (C4b, 2026-12-06; after an error they are kept, across a restart
+  their FNV-1a, `logCheck`). Across a restart only the `FileId`'s number is kept (`logFile`):
+  btrfs numbers a subvolume's device when it is mounted, so it can differ after the machine
+  restarts. The Windows rule is type-checked from Linux, not yet run. Test:
+  `the_same_identity_with_other_bytes_before_is_another_file`.
 - **The path missing** is no problem line for 5 s (`LOG_GONE`: a file being replaced is gone
   for a moment); after that it is "Log read error", and the log is looked for again every 3 s.
 - Tests: `a_replaced_log_is_read_from_its_start_once`, `a_replaced_log_is_history_until_its_end`,

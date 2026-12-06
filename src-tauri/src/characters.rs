@@ -152,6 +152,7 @@ impl Characters {
         progress.log_path = old.log_path;
         progress.log_offset = old.log_offset;
         progress.log_file = old.log_file;
+        progress.log_check = old.log_check;
         progress.current_area = old.current_area;
         progress.area_level = old.area_level;
         progress.shown_zone = old.shown_zone;
@@ -195,6 +196,7 @@ impl Characters {
         next.log_path = progress.log_path.clone();
         next.log_offset = progress.log_offset;
         next.log_file = progress.log_file;
+        next.log_check = progress.log_check;
         *progress = next;
         self.new_character = false;
         self.active = Some(name.to_string());
@@ -239,7 +241,7 @@ pub fn load(bytes: &[u8]) -> Result<SavedProgress, serde_json::Error> {
         serde_json::from_value(value)
     } else {
         let legacy: Progress = serde_json::from_value(value)?;
-        let progress = Progress { log_path: legacy.log_path.clone(), log_offset: legacy.log_offset, log_file: legacy.log_file, ..Default::default() };
+        let progress = Progress { log_path: legacy.log_path.clone(), log_offset: legacy.log_offset, log_file: legacy.log_file, log_check: legacy.log_check, ..Default::default() };
         Ok(SavedProgress { progress, characters: Characters { legacy: Some(legacy), ..Default::default() } })
     }
 }
@@ -511,16 +513,16 @@ mod tests {
         tick(&mut progress, "boss");
         progress.log_path = Some("Client.txt".into());
         progress.log_offset = Some(1234);
-        progress.log_file = serde_json::from_str("42").unwrap();
+        (progress.log_file, progress.log_check) = (Some(42), Some(7));
         chars.select(&mut progress, "First", false).unwrap();
         assert!(!progress.completed.contains_key("boss"));
         assert!(progress.dismissed.contains("boss"));
         chars.select(&mut progress, "Second", false).unwrap();
         assert_eq!(progress.log_offset, Some(1234), "switching profiles must not rewind the shared log reader");
         assert_eq!(progress.log_path.as_deref(), Some("Client.txt"));
-        assert_eq!(progress.log_file, serde_json::from_str("42").unwrap(), "nor forget which file it is in");
+        assert_eq!((progress.log_file, progress.log_check), (Some(42), Some(7)), "nor forget which file it is in");
         // Nor a restart (`tracker::init`).
         chars.clear_binding(&mut progress);
-        assert_eq!((progress.log_offset, progress.log_file), (Some(1234), serde_json::from_str("42").unwrap()));
+        assert_eq!((progress.log_offset, progress.log_file, progress.log_check), (Some(1234), Some(42), Some(7)));
     }
 }
