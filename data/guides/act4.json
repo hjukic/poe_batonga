@@ -69,39 +69,14 @@
   },
   "G4_5_1": {
    "hints": {
-    "chapel-key": [
-     {
-      "text": "Only necromancers drop it.",
-      "src": [
-       "angormus",
-       "celteron"
-      ]
-     },
-     {
-      "text": "Leaving or respawning loses the key.",
-      "kind": "tip",
-      "src": [
-       "angormus",
-       "celteron"
-      ]
-     }
-    ],
-    "kill-forael": [
-     {
-      "text": "Hug the outside wall to the chapel door.",
-      "src": [
-       "angormus",
-       "celteron"
-      ]
-     },
-     {
-      "text": "Pick life recovery from flasks.",
-      "kind": "tip",
-      "src": [
-       "angormus"
-      ]
-     }
-    ],
+    "chapel-key": {
+     "text": "Leaving or respawning loses the key.",
+     "kind": "tip",
+     "src": [
+      "angormus",
+      "celteron"
+     ]
+    },
     "enter-solitary-confinement": {
      "text": "From the chapel: hug the inner edge.",
      "src": [
@@ -112,23 +87,14 @@
   },
   "G4_5_2": {
    "hints": {
-    "kill-the-prisoner": [
-     {
-      "text": "Hug the outside wall.",
-      "src": [
-       "angormus",
-       "celteron"
-      ]
-     },
-     {
-      "text": "Use the ballista fast, or his life comes back.",
-      "kind": "boss",
-      "src": [
-       "angormus",
-       "celteron"
-      ]
-     }
-    ]
+    "kill-the-prisoner": {
+     "text": "Use the ballista fast, or his life comes back.",
+     "kind": "boss",
+     "src": [
+      "angormus",
+      "celteron"
+     ]
+    }
    },
    "general": [
     {
@@ -149,29 +115,13 @@
       "angormus"
      ]
     },
-    "kill-scourge-of-the-skies": [
-     {
-      "text": "Follow the counter-clockwise spiral to him.",
-      "src": [
-       "angormus",
-       "celteron"
-      ]
-     },
-     {
-      "text": "Stay behind him.",
-      "kind": "boss",
-      "src": [
-       "angormus"
-      ]
-     },
-     {
-      "text": "Found him? Respawn to the shrine first.",
-      "kind": "tip",
-      "src": [
-       "celteron"
-      ]
-     }
-    ]
+    "kill-scourge-of-the-skies": {
+     "text": "Follow the counter-clockwise spiral to him.",
+     "src": [
+      "angormus",
+      "celteron"
+     ]
+    }
    }
   },
   "G4_1_1": {
@@ -238,27 +188,12 @@
   },
   "G4_3_2": {
    "hints": {
-    "beckoning-clam": {
-     "text": "Hug the outside wall.",
+    "kill-diamora": {
+     "text": "Follow her singing: louder is closer.",
      "src": [
-      "angormus",
-      "celteron"
+      "angormus"
      ]
     },
-    "kill-diamora": [
-     {
-      "text": "Follow her singing: louder is closer.",
-      "src": [
-       "angormus"
-      ]
-     },
-     {
-      "text": "Deepest section; statues line the way.",
-      "src": [
-       "celteron"
-      ]
-     }
-    ],
     "caverns-portal-town": {
      "text": "Talk to Matiki first, or he stays behind.",
      "kind": "tip",
@@ -330,22 +265,14 @@
       "celteron"
      ]
     },
-    "kill-torvian": [
-     {
-      "text": "Hug the outside wall to him.",
-      "src": [
-       "angormus"
-      ]
-     },
-     {
-      "text": "Make his rocks hit the casters: buffs gone.",
-      "kind": "boss",
-      "src": [
-       "angormus",
-       "celteron"
-      ]
-     }
-    ]
+    "kill-torvian": {
+     "text": "Make his rocks hit the casters: buffs gone.",
+     "kind": "boss",
+     "src": [
+      "angormus",
+      "celteron"
+     ]
+    }
    },
    "general": [
     {
@@ -360,61 +287,28 @@
    ]
   },
   "G4_11_1b": {
+   "hints": {}
+  },
+  "G4_11_2": {
    "hints": {
-    "enter-heart-of-the-tribe": {
-     "text": "Hug the outside wall.",
+    "kill-tavakai": {
+     "text": "Sun blast: hug the edge of the arena.",
+     "kind": "boss",
      "src": [
-      "angormus",
       "celteron"
      ]
     }
    }
   },
-  "G4_11_2": {
-   "hints": {
-    "kill-tavakai": [
-     {
-      "text": "Go uphill; a mid-zone checkpoint: wrong way.",
-      "src": [
-       "angormus",
-       "celteron"
-      ]
-     },
-     {
-      "text": "Stay on top of him; dodge phase two's shots.",
-      "kind": "boss",
-      "src": [
-       "angormus",
-       "celteron"
-      ]
-     },
-     {
-      "text": "Sun blast: hug the edge of the arena.",
-      "kind": "boss",
-      "src": [
-       "celteron"
-      ]
-     }
-    ]
-   }
-  },
   "G4_10": {
    "hints": {
-    "kill-benedictus": [
-     {
-      "text": "The exit is opposite the entrance.",
-      "src": [
-       "celteron"
-      ]
-     },
-     {
-      "text": "Respawn only before the fight.",
-      "kind": "tip",
-      "src": [
-       "celteron"
-      ]
-     }
-    ]
+    "kill-benedictus": {
+     "text": "Respawn only before the fight.",
+     "kind": "tip",
+     "src": [
+      "celteron"
+     ]
+    }
    }
   }
  }

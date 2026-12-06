@@ -8,22 +8,8 @@
  "zones": {
   "G3_1": {
    "hints": {
-    "kill-rootdredge": {
-     "text": "Through the middle of the zone.",
-     "src": [
-      "angormus",
-      "celteron"
-     ]
-    },
     "orok-campsite-basket": {
      "text": "At the very edge; kill both rares first.",
-     "src": [
-      "angormus",
-      "celteron"
-     ]
-    },
-    "enter-ziggurat-encampment": {
-     "text": "Along the edge, often over a bridge.",
      "src": [
       "angormus",
       "celteron"
@@ -168,22 +154,13 @@
   },
   "G3_10": {
    "hints": {
-    "chaos-trial-complete": [
-     {
-      "text": "Kill rares: they lower the timer.",
-      "kind": "tip",
-      "src": [
-       "celteron"
-      ]
-     },
-     {
-      "text": "Click the altar before you leave.",
-      "kind": "tip",
-      "src": [
-       "celteron"
-      ]
-     }
-    ]
+    "chaos-trial-complete": {
+     "text": "Click the altar before you leave.",
+     "kind": "tip",
+     "src": [
+      "celteron"
+     ]
+    }
    }
   },
   "G3_6_1": {
@@ -200,28 +177,9 @@
   },
   "G3_6_2": {
    "hints": {
-    "medium-soul-cores": [
-     {
-      "text": "Around the outside: the layout is fixed.",
-      "src": [
-       "angormus"
-      ]
-     },
-     {
-      "text": "No core? Respawn at checkpoint: they move.",
-      "kind": "tip",
-      "src": [
-       "angormus",
-       "celteron"
-      ]
-     }
-    ]
-   }
-  },
-  "G3_8": {
-   "hints": {
-    "molten-vault-wp": {
-     "text": "Bottom path, straight out; up when forced.",
+    "medium-soul-cores": {
+     "text": "No core? Respawn at checkpoint: they move.",
+     "kind": "tip",
      "src": [
       "angormus",
       "celteron"
@@ -229,24 +187,17 @@
     }
    }
   },
+  "G3_8": {
+   "hints": {}
+  },
   "G3_9": {
    "hints": {
-    "kill-mektul": [
-     {
-      "text": "Frost cores get you past the lava.",
-      "src": [
-       "angormus"
-      ]
-     },
-     {
-      "text": "Keep out of the molten gold; kite him off it.",
-      "kind": "boss",
-      "src": [
-       "angormus",
-       "celteron"
-      ]
-     }
-    ]
+    "kill-mektul": {
+     "text": "Frost cores get you past the lava.",
+     "src": [
+      "angormus"
+     ]
+    }
    },
    "general": [
     {
@@ -299,20 +250,12 @@
       "celteron"
      ]
     },
-    "kill-viper-napuatzi": [
-     {
-      "text": "Cross water whenever you can.",
-      "src": [
-       "angormus"
-      ]
-     },
-     {
-      "text": "Road splits: take the right, else down.",
-      "src": [
-       "celteron"
-      ]
-     }
-    ],
+    "kill-viper-napuatzi": {
+     "text": "Road splits: take the right, else down.",
+     "src": [
+      "celteron"
+     ]
+    },
     "enter-aggorat": {
      "text": "Level 39 first.",
      "kind": "level",
@@ -320,53 +263,29 @@
      "src": [
       "angormus"
      ]
-    },
-    "sacrificial-heart": {
-     "text": "Only Vaal Goliaths drop it.",
-     "kind": "tip",
-     "src": [
-      "celteron"
-     ]
     }
    }
   },
   "G3_16": {
    "hints": {
-    "enter-black-chambers": [
-     {
-      "text": "After the altar: checkpoint back to the exit.",
-      "kind": "tip",
-      "src": [
-       "angormus"
-      ]
-     },
-     {
-      "text": "Follow the red canal.",
-      "src": [
-       "celteron"
-      ]
-     }
-    ]
+    "enter-black-chambers": {
+     "text": "After the altar: checkpoint back to the exit.",
+     "kind": "tip",
+     "src": [
+      "angormus"
+     ]
+    }
    }
   },
   "G3_17": {
    "hints": {
-    "kill-doryani": [
-     {
-      "text": "Two crossings, then to the middle.",
-      "src": [
-       "angormus",
-       "celteron"
-      ]
-     },
-     {
-      "text": "Bring lightning res; circle in phase two.",
-      "kind": "boss",
-      "src": [
-       "celteron"
-      ]
-     }
-    ]
+    "kill-doryani": {
+     "text": "Two crossings, then to the middle.",
+     "src": [
+      "angormus",
+      "celteron"
+     ]
+    }
    }
   },
   "G3_2_2": {

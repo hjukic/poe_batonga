@@ -126,7 +126,8 @@ What `data/guides/act1-ways.json` holds and how each number was found:
   serves several rows they are one place, named per row (the Miller's exit to town; Draven's
   room has the way back to the Cemetery; the Executioner's arena holds the exit to the
   Ramparts, `teleport1disabled-Arena`). A row whose place no graph tags and no source gives has
-  no mark: the waypoints, Una in the Grelwood, Delwyn, the crop circle, the Executioner's wall.
+  no mark: Delwyn, the crop circle, the Executioner's wall, and waypoints without a graph tag.
+  Una and the waypoint in the Grelwood are at the Tree of Souls (`soultree`), so both have a mark.
 - **Depth**: the place's distance from the entrance the player comes in by (campaign order) as
   a share of the farthest node's, the median over every layout and every node that stands for
   it (where a layout has several candidates, as the Cemetery's doors, all of them). By hand only
@@ -458,6 +459,10 @@ The rewards show his icons, one per kind before the name, in the kind's colour
 currency, a lasting boon, a town upgrade, rare gear, a quest item). The kind is read from the
 reward's own words; `scripts/rewards.test.mjs` fails on a reward with no icon.
 
+On 2026-12-06, the 233 objective rows without a reward were checked against the installed game's
+`QuestRewards` and `QuestRewardOffers` tables. Those tables tie offers to quests, not exact route
+steps; a row names a reward only when a guide places it at that step.
+
 ## Removed 2026-12-04
 
 The rule is in "How hints are written". Kept here so a line can be brought back: zone, step
@@ -510,9 +515,79 @@ The rule is in "How hints are written". Kept here so a line can be brought back:
 | G1_7 | enter-tomb | Halfway in, on the other side wall. | On the opposite side wall. |
 | G4_7 | kill-scourge-of-the-skies | Keep moving behind him: dodge his slam. | Stay behind him. |
 
+## Removed during polish (B1)
+
+| Zone | Step | Line |
+|---|---|---|
+| G1_2 | enter-mud-burrow | By the waypoint. |
+| G1_7 | ancient-ruins | By a checkpoint. |
+| G1_7 | general | Click the waypoint at the entrance. |
+| G1_8 | kill-draven | Big ribs mark his arena. |
+| G1_11 | kill-crowbell | Follow the blood trails. |
+| G1_11 | small-ritual | In the middle. |
+| G1_12 | kill-king-in-the-mists | Arena often opposite the entrance. |
+| G1_15 | kill-geonor | Roll behind his swings; keep him mid-arena. |
+| G1_town | general | A better weapon, if a vendor has one. |
+| G2_4_1 | kill-kabala | Snakes mean you are on her way. |
+| G2_4_1 | kill-kabala | Along a wall, rarely in the middle. |
+| G2_8 | kill-vultures | Hug the edge: pull them one at a time. |
+| G2_8 | the-unremembered | Hug the walls. |
+| G2_9_2 | kill-tor-gul | Hug the wall. |
+| G3_1 | kill-rootdredge | Through the middle of the zone. |
+| G3_1 | enter-ziggurat-encampment | Along the edge, often over a bridge. |
+| G3_8 | molten-vault-wp | Bottom path, straight out; up when forced. |
+| G3_14 | sacrificial-heart | Only Vaal Goliaths drop it. |
+| G3_16 | enter-black-chambers | Follow the red canal. |
+| G4_5_1 | kill-forael | Hug the outside wall to the chapel door. |
+| G4_7 | kill-scourge-of-the-skies | Stay behind him. |
+| G4_3_2 | beckoning-clam | Hug the outside wall. |
+| G4_11_1b | enter-heart-of-the-tribe | Hug the outside wall. |
+
+**Shortened during polish (B1)**
+
+| Zone | Step | Was | Is |
+|---|---|---|---|
+| G1_town | general | Level 10: greater flasks from Una, if needed. | Level 10: Una sells greater flasks. |
+
+## Removed during polish (B2)
+
+Three rows keep two lines: `G1_6/enter-cemetery` (level target and Una skip), `G1_11/hunting-grounds-to-freythorn` (level target and locust route), and `G1_15/kill-geonor` (level target and the route through the manor). Zone lines remain separate.
+
+| Zone | Step | Line |
+|---|---|---|
+| G1_5 | obelisks-of-rust | Open weapon racks on the way: better weapons. |
+| G1_6 | enter-cemetery | Follow the caskets. |
+| G1_7 | enter-mausoleum | On a side wall. |
+| G1_7 | kill-lachlann | Stand between him and the arena's centre. |
+| G1_9 | haunted-treasure | At the junction: check both sides. |
+| G1_9 | kill-asinia | Through the middle, far side. |
+| G1_11 | kill-crowbell | Stun him into the bell: a shorter bell phase. |
+| G1_13_2 | blacksmiths-chest | In the workshop with the smithing tools. |
+| G1_14 | enter-ogham-manor | Follow the U round. |
+| G1_14 | gallows-secret | Midway, by a checkpoint: up to the hanged man. |
+| G1_15 | kill-candlemass | Or after Geonor, while his loot drops. |
+| G1_15 | kill-geonor | Floor three: past the table; else dead end. |
+| G2_4_3 | ignite-water-goddess | Walk to the far edge of her bed first. |
+| G3_10 | chaos-trial-complete | Kill rares: they lower the timer. |
+| G3_6_2 | medium-soul-cores | Around the outside: the layout is fixed. |
+| G3_9 | kill-mektul | Keep out of the molten gold; kite him off it. |
+| G3_14 | kill-viper-napuatzi | Cross water whenever you can. |
+| G4_5_1 | chapel-key | Only necromancers drop it. |
+| G4_5_2 | kill-the-prisoner | Hug the outside wall. |
+| G4_3_2 | kill-diamora | Deepest section; statues line the way. |
+| G4_8b | kill-torvian | Hug the outside wall to him. |
+| G4_11_2 | kill-tavakai | Go uphill; a mid-zone checkpoint: wrong way. |
+| G4_11_2 | kill-tavakai | Stay on top of him; dodge phase two's shots. |
+| G4_10 | kill-benedictus | The exit is opposite the entrance. |
+| G1_15 | kill-geonor | Keep off his frost sigils: they freeze you. |
+| G2_7 | kill-zalmarath | Stand in his armpit; his cold ghosts freeze. |
+| G3_17 | kill-doryani | Bring lightning res; circle in phase two. |
+| G4_7 | kill-scourge-of-the-skies | Found him? Respawn to the shrine first. |
+| G4_5_1 | kill-forael | Pick life recovery from flasks. |
+
 ## Not confirmed for 0.5.5 (check in 1.0)
 
-- Boss lines from poevault (Asinia's bone cage, Geonor's frost sigils, the King in the Mists'
+- Boss lines from poevault (Asinia's bone cage, the King in the Mists'
   two curses): the page gives no version; the moves are old ones and may have changed.
 - Where-lines from maxroll-secrets (0.3.0): the workshop chest, the gallows by a checkpoint,
   Candlemass's psalm, Forgotten Riches' pillar switch.

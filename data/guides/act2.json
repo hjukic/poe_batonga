@@ -175,27 +175,12 @@
   },
   "G2_4_1": {
    "hints": {
-    "kill-kabala": [
-     {
-      "text": "Snakes mean you are on her way.",
-      "src": [
-       "angormus",
-       "celteron"
-      ]
-     },
-     {
-      "text": "Along a wall, rarely in the middle.",
-      "src": [
-       "angormus"
-      ]
-     },
-     {
-      "text": "By a head-shaped tile with ears.",
-      "src": [
-       "celteron"
-      ]
-     }
-    ],
+    "kill-kabala": {
+     "text": "By a head-shaped tile with ears.",
+     "src": [
+      "celteron"
+     ]
+    },
     "enter-lost-city": {
      "text": "Red brick floor marks the exit.",
      "src": [
@@ -216,23 +201,14 @@
   },
   "G2_4_3": {
    "hints": {
-    "ignite-water-goddess": [
-     {
-      "text": "Press Esc twice to skip her talk.",
-      "kind": "tip",
-      "src": [
-       "angormus",
-       "celteron"
-      ]
-     },
-     {
-      "text": "Walk to the far edge of her bed first.",
-      "kind": "tip",
-      "src": [
-       "celteron"
-      ]
-     }
-    ]
+    "ignite-water-goddess": {
+     "text": "Press Esc twice to skip her talk.",
+     "kind": "tip",
+     "src": [
+      "angormus",
+      "celteron"
+     ]
+    }
    },
    "general": [
     {
@@ -262,21 +238,12 @@
   },
   "G2_7": {
    "hints": {
-    "kill-zalmarath": [
-     {
-      "text": "Cross the middle bridge; stairs lead to him.",
-      "src": [
-       "angormus"
-      ]
-     },
-     {
-      "text": "Stand in his armpit; his cold ghosts freeze.",
-      "kind": "boss",
-      "src": [
-       "celteron"
-      ]
-     }
-    ]
+    "kill-zalmarath": {
+     "text": "Cross the middle bridge; stairs lead to him.",
+     "src": [
+      "angormus"
+     ]
+    }
    }
   },
   "G2_8": {
@@ -288,25 +255,8 @@
       "celteron"
      ]
     },
-    "kill-vultures": [
-     {
-      "text": "Look for green, rotten ground.",
-      "src": [
-       "angormus",
-       "celteron"
-      ]
-     },
-     {
-      "text": "Hug the edge: pull them one at a time.",
-      "kind": "boss",
-      "src": [
-       "angormus",
-       "celteron"
-      ]
-     }
-    ],
-    "the-unremembered": {
-     "text": "Hug the walls.",
+    "kill-vultures": {
+     "text": "Look for green, rotten ground.",
      "src": [
       "angormus",
       "celteron"
@@ -315,14 +265,7 @@
    }
   },
   "G2_9_2": {
-   "hints": {
-    "kill-tor-gul": {
-     "text": "Hug the wall.",
-     "src": [
-      "angormus"
-     ]
-    }
-   }
+   "hints": {}
   },
   "G2_12": {
    "hints": {

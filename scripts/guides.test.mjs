@@ -241,7 +241,7 @@ test('at most two errand lines in any town visit, at any level', () => {
   }
   // A planted third line in the second visit is caught.
   const extra = { text: 'Planted.', src: ['gtd'], after: 'enter-clearfell', until: 'town-to-grelwood' };
-  assert.equal(mostErrands([...errands, extra]).count, 3);
+  assert.equal(mostErrands([...errands, extra, { ...extra, text: 'Planted again.' }]).count, 3);
 });
 
 test('errands are pinned by leaving steps, so a log line moves them on', () => {
