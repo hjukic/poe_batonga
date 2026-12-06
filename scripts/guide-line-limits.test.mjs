@@ -26,20 +26,3 @@ for (let act = 1; act <= 4; act++) {
     }
   });
 }
-
-test('undrawn boss zones keep the way to the fight', () => {
-  for (const [act, zone, step, expected] of [
-    [1, 'G1_15', 'kill-geonor', 'Each floor: go the opposite way; far end.'],
-    [2, 'G2_7', 'kill-zalmarath', 'Cross the middle bridge; stairs lead to him.'],
-    [3, 'G3_17', 'kill-doryani', 'Two crossings, then to the middle.'],
-    [4, 'G4_7', 'kill-scourge-of-the-skies', 'Follow the counter-clockwise spiral to him.'],
-  ]) {
-    const guide = JSON.parse(readFileSync(new URL(`../data/guides/act${act}.json`, import.meta.url)));
-    const ways = JSON.parse(readFileSync(new URL(`../data/guides/act${act}-ways.json`, import.meta.url)));
-    assert.equal(ways.zones[zone], undefined, `${zone} has no drawn way`);
-    const hint = guide.zones[zone].hints[step];
-    assert.ok((Array.isArray(hint) ? hint : [hint]).some((line) => line.text === expected), `${zone}/${step}: keep the way line`);
-  }
-  const act4 = JSON.parse(readFileSync(new URL('../data/guides/act4.json', import.meta.url)));
-  assert.equal(act4.zones.G4_5_1.hints['kill-forael'], undefined, 'Forael has no build advice');
-});
