@@ -126,7 +126,8 @@ What `data/guides/act1-ways.json` holds and how each number was found:
   serves several rows they are one place, named per row (the Miller's exit to town; Draven's
   room has the way back to the Cemetery; the Executioner's arena holds the exit to the
   Ramparts, `teleport1disabled-Arena`). A row whose place no graph tags and no source gives has
-  no mark: the waypoints, Una in the Grelwood, Delwyn, the crop circle, the Executioner's wall.
+  no mark: Delwyn, the crop circle, the Executioner's wall, and waypoints without a graph tag.
+  Una and the waypoint in the Grelwood are at the Tree of Souls (`soultree`), so both have a mark.
 - **Depth**: the place's distance from the entrance the player comes in by (campaign order) as
   a share of the farthest node's, the median over every layout and every node that stands for
   it (where a layout has several candidates, as the Cemetery's doors, all of them). By hand only
