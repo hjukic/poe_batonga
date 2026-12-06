@@ -924,10 +924,13 @@ pub struct Problems {
 #[derive(Debug, Default, Clone, PartialEq)]
 pub struct Session {
     /// The area entered last, and the one entered before it (`TrackerView::came_from`). An entry
-    /// into the same area again (a new instance) keeps where it was entered from. Not a
+    /// into the same area again (a new instance) keeps where it was entered from, but not after
+    /// a death (`died`): the player is back at a checkpoint, not where they came in. Not a
     /// character's: a character switch does not move it.
     last: Option<String>,
     came_from: Option<String>,
+    /// The player died since the last zone entry (`is_death`, read live).
+    died: bool,
     /// A login or a game start was read and no zone entered since: the next entry is where the
     /// game puts the character (`Inner::meets_new_character`). False when the app starts.
     login: bool,
@@ -965,6 +968,7 @@ impl Inner {
     pub fn read_line(&mut self, line: &str, live: bool, running: bool) -> (bool, Option<LogEvent>) {
         if live && is_death(line) {
             self.fight = None;
+            self.session.died = true;
         }
         // Who is playing, from the log (the main source on every platform), and its level.
         let mut changed = note_character(self, line);
@@ -1037,14 +1041,15 @@ impl Inner {
     /// there). Only for the game's own log (`Tail::own`): the last zone of a file put in its
     /// place is history.
     fn restore_live(&mut self, zone: Option<&LogEvent>, in_zone: bool, session: Option<String>, named: Option<&str>, running: bool) {
-        let Inner { progress, characters, .. } = self;
+        let Inner { progress, characters, identity, .. } = self;
         let new_session = characters.new_session(progress, session);
         characters.keep_chosen(progress);
+        if new_session {
+            identity.invalidate();
+        }
         if let Some(name) = named {
             characters.bind_from_log(progress, name);
-        }
-        if new_session {
-            self.identity.invalidate();
+            tracking_note(identity, characters, name);
         }
         if let Some(event @ LogEvent::ZoneEntered { area, level, .. }) = zone {
             let Inner { routes, progress, .. } = self;
@@ -1085,7 +1090,12 @@ impl Inner {
         let session = &mut self.session;
         if session.last.as_deref() != Some(area.as_str()) {
             session.came_from = session.last.replace(area);
+        } else if session.died {
+            // Back after a death, at a checkpoint: not where the zone was entered (2026-12-06:
+            // the drawing put the player at the Grelwood's entrance after each death there).
+            session.came_from = None;
         }
+        session.died = false;
         session.login = false;
         session.entered = Some((self.characters.active.clone(), self.progress.completed.clone()));
         session.seen = None;
@@ -1369,16 +1379,30 @@ fn valid_name(name: &str) -> bool {
 
 /// A line that names the character (`character_in_line`) binds that character's profile;
 /// a level-up line also keeps the new level in it, so another character's level-up changes
-/// only its own. True when the profile or its level changed.
+/// only its own. True when the profile, its level or the note in Settings changed.
 pub fn note_character(inner: &mut Inner, line: &str) -> bool {
     let Some(name) = character_in_line(line) else { return false };
-    let Inner { progress, characters, .. } = inner;
+    let Inner { progress, characters, identity, .. } = inner;
     let mut changed = characters.bind_from_log(progress, &name);
     let bound = characters.active.as_deref().is_some_and(|active| active.to_lowercase() == name.to_lowercase());
+    changed |= tracking_note(identity, characters, &name);
     if let (true, Some((_, level))) = (bound, level_up_in_line(line)) {
         changed |= progress.level != Some(level);
         progress.level = Some(level);
     }
+    changed
+}
+
+/// The note in Settings once the log has named who is playing: no longer what it waited for
+/// (2026-12-06: with a controller the character screens are never read on Linux, as no
+/// click or key starts a read, and Settings said "Waiting for the character creation or
+/// selection screen" beside the character the log had named). Only when that character is
+/// the one in use (`bind_from_log` may not have made it so). True when it changed.
+fn tracking_note(identity: &mut crate::identity::Recognition, characters: &crate::characters::Characters, named: &str) -> bool {
+    let Some(active) = characters.active.as_deref().filter(|active| active.to_lowercase() == named.to_lowercase()) else { return false };
+    let note = format!("Tracking: {active}");
+    let changed = identity.note != note;
+    identity.note = note;
     changed
 }
 
@@ -4530,6 +4554,11 @@ mod tests {
         assert_eq!(came_from(&inner).as_deref(), Some("G1_6"), "back from the Grim Tangle");
         play(&mut inner, &[enter("G1_4")]);
         assert_eq!(came_from(&inner).as_deref(), Some("G1_6"), "a new instance of the same area");
+        // A death: back in the same area at a checkpoint, not at the door last used.
+        read(&mut inner, &[line("INFO", ": Hero has been slain."), enter("G1_4")]);
+        assert_eq!(came_from(&inner), None, "respawned after a death");
+        read(&mut inner, &[enter("G1_6"), enter("G1_4")]);
+        assert_eq!(came_from(&inner).as_deref(), Some("G1_6"), "the next door is known again");
         // A login: the first zone after it is entered from the menus.
         play(&mut inner, &[line("INFO", "Async connecting to mil.login.pathofexile2.com:21270"), enter("G1_4")]);
         assert_eq!(came_from(&inner), None, "after a login");
@@ -4885,8 +4914,11 @@ mod tests {
         let mut inner = playing();
         play(&mut inner, &[enter("G1_4")]);
         assert_eq!(inner.view().level, None, "no level-up seen yet");
+        inner.identity.invalidate();
         assert!(note_character(&mut inner, &at(": Hollow_Sue (Ranger) is now level 6")));
         assert_eq!(inner.characters.active.as_deref(), Some("Hollow_Sue"), "the log names who plays");
+        // Settings no longer says it waits for the character screens (a controller never starts a read).
+        assert_eq!(inner.view().identity_note, "Tracking: Hollow_Sue");
         assert_eq!(inner.view().level, Some(6));
         assert!(!note_character(&mut inner, &at(": Hollow_Sue has been slain.")), "a death says no level");
         assert_eq!(inner.view().level, Some(6));

@@ -1,5 +1,14 @@
 # Where we stopped — 2026-11-13
 
+> **v0.1.141 (2026-12-06): from the owner's play session** (owner: "i started playing, pls
+> check how it goes and fix any app issues"; a Monk in the Grelwood, with a controller). After a
+> death the drawing no longer puts the player at the zone's entrance: back at a checkpoint,
+> where they stand is unknown until a row places them. Settings says "Tracking: <name>" once the
+> log names the character; it said "Waiting for the character creation or selection screen"
+> beside it. Found, not changed: with a controller the character screens are never read on
+> Linux (a read starts on a click or a key), so the character comes from the log at the first
+> level-up or death; until then the last character's profile is used.
+
 > **v0.1.139 (2026-12-06): housekeeping** (owner: "pls cleanup", "do hauskeeping"). Nothing
 > changes for the player. A boss test no longer leaves a folder in `/tmp` each run; the Windows
 > type check has no warning left (`last_monitor` is Linux-only); PLAN.md's zone-guide paragraph
