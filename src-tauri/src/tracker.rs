@@ -1851,7 +1851,8 @@ fn set_log_status(app: &AppHandle, connected: bool, path: Option<&Path>, message
 
 pub fn spawn(app: AppHandle) {
     std::thread::spawn(move || {
-        // The log as it was followed before an error: the next try goes on from it (`Tail::again`).
+        // The log as it was followed before an error, its file closed: the next try goes on
+        // from it (`Kept::again`).
         let mut tail = None;
         loop {
             let Some(path) = find_log() else {
@@ -1876,6 +1877,8 @@ pub fn spawn(app: AppHandle) {
 struct Tail {
     path: PathBuf,
     file: File,
+    /// Which file `file` is.
+    id: Option<FileId>,
     pos: u64,
     pending: Vec<u8>,
     /// Since when the path has been missing.
@@ -1912,43 +1915,78 @@ enum Polled {
     Idle,
 }
 
-/// Whether the open file is not the one at the path any more. `open` is read after `at_path`.
-/// Unix: the device and the inode. Windows: the creation time is what stable Rust gives (the
-/// file index is not); a file made within seconds under a name just freed can inherit the old
-/// one's, so the length is looked at too. On every system: a file only grows while it is
-/// followed, so the path's file being longer than the open one, read after it, is another file.
-fn replaced(open: &std::fs::Metadata, at_path: &std::fs::Metadata) -> bool {
-    #[cfg(unix)]
-    let same = {
-        use std::os::unix::fs::MetadataExt;
-        open.dev() == at_path.dev() && open.ino() == at_path.ino()
-    };
-    #[cfg(windows)]
-    let same = {
-        use std::os::windows::fs::MetadataExt;
-        open.creation_time() == at_path.creation_time()
-    };
-    #[cfg(not(any(unix, windows)))]
-    let same = true;
-    !same || open.len() < at_path.len()
+/// Which file a path holds, from the file's metadata: on Unix its inode; on Windows its creation
+/// time, which is what stable Rust gives (the file index is not). The device is left out: the
+/// path names the file system, and btrfs numbers a subvolume's device when it is mounted, so the
+/// same file can have another device number after the machine restarts. None elsewhere.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct FileId(u64);
+
+impl FileId {
+    fn of(metadata: &std::fs::Metadata) -> Option<FileId> {
+        #[cfg(unix)]
+        return Some(FileId(std::os::unix::fs::MetadataExt::ino(metadata)));
+        #[cfg(windows)]
+        return Some(FileId(std::os::windows::fs::MetadataExt::creation_time(metadata)));
+        #[cfg(not(any(unix, windows)))]
+        return {
+            let _ = metadata;
+            None
+        };
+    }
 }
 
-impl Tail {
-    fn open(path: &Path) -> std::io::Result<Self> {
-        Ok(Self { path: path.to_path_buf(), file: File::open(path)?, pos: 0, pending: Vec::new(), gone: None, live: false, own: true })
-    }
+/// Whether the open file is not the one at the path any more (`FileId`). `open` is read after
+/// `at_path`. On Windows a file made within seconds under a name just freed can inherit the old
+/// one's creation time, so the length is looked at too. On every system: a file only grows while
+/// it is followed, so the path's file being longer than the open one, read after it, is another
+/// file.
+fn replaced(open: &std::fs::Metadata, at_path: &std::fs::Metadata) -> bool {
+    FileId::of(open) != FileId::of(at_path) || open.len() < at_path.len()
+}
 
+/// A tail an error ended, its file closed (C4 of 2026-12-06): nothing of the log stays open until
+/// the next try. On Windows a file deleted while a handle to it is open can stay "delete
+/// pending", and the game may then be unable to make a new log at its path. What `again` needs:
+/// which file it was, how far it was read, and whether it was the game's own log.
+struct Kept {
+    path: PathBuf,
+    id: Option<FileId>,
+    pos: u64,
+    pending: Vec<u8>,
+    own: bool,
+}
+
+impl Kept {
     /// After an error ended the following (a read that failed, the path gone for longer than
     /// `LOG_GONE`): the path opened again. The same file is read on from where it was read to;
     /// what was written meanwhile is history, and its end restores where the player is, as
     /// before the error. Another file at the path, or the same one cut short, is read from 0
-    /// like one `poll` finds there: history, and its end restores nothing (`own`).
-    fn again(&self) -> std::io::Result<Self> {
+    /// like one `poll` finds there: history, and its end restores nothing (`own`). Which file it
+    /// is, is its `FileId`, and a file only grows: one shorter than the place read to is another.
+    /// (With the old file kept open, before C4, a path's file longer than it was another file
+    /// too, `replaced`; closed, its length now is not known.)
+    fn again(&self) -> std::io::Result<Tail> {
         let file = File::open(&self.path)?;
         let at_path = file.metadata()?;
-        let same = at_path.len() >= self.pos && self.file.metadata().is_ok_and(|open| !replaced(&open, &at_path));
+        let id = FileId::of(&at_path);
+        let same = at_path.len() >= self.pos && self.id == id;
         let (pos, pending, own) = if same { (self.pos, self.pending.clone(), self.own) } else { (0, Vec::new(), false) };
-        Ok(Self { path: self.path.clone(), file, pos, pending, gone: None, live: false, own })
+        Ok(Tail { path: self.path.clone(), file, id, pos, pending, gone: None, live: false, own })
+    }
+}
+
+impl Tail {
+    fn open(path: &Path) -> std::io::Result<Self> {
+        let file = File::open(path)?;
+        let id = FileId::of(&file.metadata()?);
+        Ok(Self { path: path.to_path_buf(), file, id, pos: 0, pending: Vec::new(), gone: None, live: false, own: true })
+    }
+
+    /// Closes the file and keeps what the next try needs (`Kept::again`).
+    fn close(self) -> Kept {
+        Kept { path: self.path, id: self.id, pos: self.pos, pending: self.pending, own: self.own }
     }
 
     /// The offset just after the last complete line read.
@@ -1974,6 +2012,7 @@ impl Tail {
                 Err(error) if error.kind() == std::io::ErrorKind::NotFound => return self.missing(error),
                 Err(error) => return Err(error),
             };
+            self.id = FileId::of(&self.file.metadata()?);
             self.pos = 0;
             self.pending.clear();
             self.live = false;
@@ -2010,10 +2049,11 @@ impl Tail {
 /// start, read on) the live context is restored from it. A file cut short or replaced at its
 /// path is read again from 0 as history, and its end restores nothing: where the player is
 /// stays unknown until a line written after that says it (`Tail`). `kept`: the tail of the
-/// try before, which an error ended; the same path is followed on from it (`Tail::again`).
-fn follow(app: &AppHandle, path: &Path, kept: &mut Option<Tail>) -> std::io::Result<()> {
+/// try before, which an error ended; the same path is followed on from it (`Kept::again`).
+/// When this try ends, its tail is kept with its file closed.
+fn follow(app: &AppHandle, path: &Path, kept: &mut Option<Kept>) -> std::io::Result<()> {
     let path_text = path.display().to_string();
-    let next = match kept.as_ref().filter(|before| before.path == path) {
+    let mut tail = match kept.as_ref().filter(|before| before.path == path) {
         Some(before) => before.again()?,
         None => {
             let mut tail = Tail::open(path)?;
@@ -2034,11 +2074,16 @@ fn follow(app: &AppHandle, path: &Path, kept: &mut Option<Tail>) -> std::io::Res
             tail
         }
     };
-    let tail = kept.insert(next);
     // Replay the saved cursor before publishing live context. The saved zone may
     // belong to an earlier login, even though a game process is running now.
     set_log_status(app, true, Some(path), "Reading game log (read-only)");
+    let Err(error) = read_on(app, &path_text, &mut tail);
+    *kept = Some(tail.close());
+    Err(error)
+}
 
+/// `follow`'s loop: reads the log on until an I/O error.
+fn read_on(app: &AppHandle, path_text: &str, tail: &mut Tail) -> std::io::Result<std::convert::Infallible> {
     loop {
         match tail.poll()? {
             Polled::Restarted => {
@@ -2048,7 +2093,7 @@ fn follow(app: &AppHandle, path: &Path, kept: &mut Option<Tail>) -> std::io::Res
             Polled::Lines(complete, read_through, live) => {
                 // A panic in one batch loses that batch, not the reading (the lock is taken
                 // back with `relock`).
-                crate::guarded("Tracker: a log batch", || process(app, &path_text, &complete, read_through, live));
+                crate::guarded("Tracker: a log batch", || process(app, path_text, &complete, read_through, live));
                 continue; // more may be waiting beyond MAX_READ
             }
             Polled::Partial => {
@@ -3862,7 +3907,7 @@ mod tests {
         // An error ends the following before anything was written to it (a read that failed):
         // the same file again, and its end still restores nothing.
         out_of_zone(&mut inner);
-        let mut tail = tail.again().unwrap();
+        let mut tail = tail.close().again().unwrap();
         assert_eq!(follow_to_end(&mut tail, &mut inner), [false]);
         assert!(!inner.in_zone);
 
@@ -3874,7 +3919,7 @@ mod tests {
         out_of_zone(&mut inner);
         append(&path, &[enter("G1_4")]);
         let read_to = tail.pos;
-        let mut tail = tail.again().unwrap();
+        let mut tail = tail.close().again().unwrap();
         assert_eq!(tail.pos, read_to, "read on from where it was read to");
         assert_eq!(follow_to_end(&mut tail, &mut inner), [true]);
         assert!(inner.in_zone);
@@ -3882,11 +3927,13 @@ mod tests {
 
         // The path gone for longer than a moment, then another file there (an earlier
         // session): read from its start, and its end restores nothing.
-        std::fs::remove_file(&path).unwrap();
-        assert_eq!(tail.again().err().map(|e| e.kind()), Some(std::io::ErrorKind::NotFound));
+        // (Renamed away, not deleted: a deleted file's inode may be given to the next file.)
+        let kept = tail.close();
+        std::fs::rename(&path, dir.join("Client.gone.txt")).unwrap();
+        assert_eq!(kept.again().err().map(|e| e.kind()), Some(std::io::ErrorKind::NotFound));
         out_of_zone(&mut inner);
         std::fs::write(&path, text(&[login(), enter("G1_town"), enter("G1_7")])).unwrap();
-        let mut tail = tail.again().unwrap();
+        let mut tail = kept.again().unwrap();
         assert_eq!(tail.pos, 0);
         assert_eq!(follow_to_end(&mut tail, &mut inner), [false]);
         assert!(!inner.in_zone);
@@ -3895,6 +3942,108 @@ mod tests {
         follow_to_end(&mut tail, &mut inner);
         assert!(inner.in_zone);
         assert_eq!(area(&inner), "G1_8");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// C4 (2026-12-06): after an error nothing of the log stays open: the tail is kept as its
+    /// file's identity, how far it was read and whether it is the game's own (`Kept`). `again`
+    /// decides as it did with the old file open (the rule before C4, written out here): the same
+    /// file, unchanged or grown, is read on, a line half written included; one cut short, or
+    /// another at the path (shorter, longer, as long), is read from 0. A file that took the
+    /// path's place and was not written to since stays history (`own`).
+    #[test]
+    fn again_decides_the_same_with_the_file_closed() {
+        /// The rule before C4, with the old file still open.
+        fn with_open_file(open: &File, path: &Path, pos: u64) -> bool {
+            let at_path = std::fs::metadata(path).unwrap();
+            let open = open.metadata().unwrap();
+            #[cfg(unix)]
+            let same = {
+                use std::os::unix::fs::MetadataExt;
+                open.dev() == at_path.dev() && open.ino() == at_path.ino()
+            };
+            #[cfg(windows)]
+            let same = {
+                use std::os::windows::fs::MetadataExt;
+                open.creation_time() == at_path.creation_time()
+            };
+            at_path.len() >= pos && same && open.len() >= at_path.len()
+        }
+        fn append(path: &Path, text: &str) {
+            use std::io::Write;
+            File::options().append(true).open(path).unwrap().write_all(text.as_bytes()).unwrap();
+        }
+        fn drain(tail: &mut Tail) {
+            while !matches!(tail.poll().unwrap(), Polled::Partial | Polled::Idle) {}
+        }
+        /// How many of this process's open files are the one at `path` (Linux).
+        #[cfg(target_os = "linux")]
+        fn open_handles(path: &Path) -> usize {
+            let file = std::fs::canonicalize(path).unwrap();
+            std::fs::read_dir("/proc/self/fd").unwrap().flatten().filter(|fd| std::fs::read_link(fd.path()).is_ok_and(|to| to == file)).count()
+        }
+        let text = |lines: &[String]| lines.iter().map(|l| format!("{l}\n")).collect::<String>();
+        let first = text(&[login(), enter("G1_1"), enter("G1_town")]);
+        let dir = std::env::temp_dir().join(format!("batonga-tail-kept-test-{}", std::process::id()));
+        let path = dir.join("Client.txt");
+        type Change = fn(&Path, &Path);
+        // What happens at the path between the error and the next try, and whether the file
+        // there is the same one.
+        let cases: [(&str, Change, bool); 8] = [
+            ("nothing written", |_, _| {}, true),
+            ("grown", |_, path| append(path, &format!("{}\n", enter("G1_2"))), true),
+            ("a half-written line finished", |_, path| append(path, "line\n"), true),
+            ("cut short in place", |_, path| std::fs::write(path, format!("{}\n", enter("G1_4"))).unwrap(), false),
+            ("renamed away, a shorter file there", |dir, path| {
+                std::fs::rename(path, dir.join("Client.old.txt")).unwrap();
+                std::fs::write(path, format!("{}\n", enter("G1_4"))).unwrap();
+            }, false),
+            ("renamed away, a longer file there", |dir, path| {
+                std::fs::rename(path, dir.join("Client.old.txt")).unwrap();
+                std::fs::write(path, [login(), enter("G1_7"), enter("G1_8"), enter("G1_9"), enter("G1_11")].map(|l| l + "\n").concat()).unwrap();
+            }, false),
+            ("deleted, a file as long there", |_, path| {
+                let length = std::fs::metadata(path).unwrap().len() as usize;
+                std::fs::remove_file(path).unwrap();
+                std::fs::write(path, "x".repeat(length - 1) + "\n").unwrap();
+            }, false),
+            ("a replacement not written to since, nothing written", |_, _| {}, true),
+        ];
+        for (case, change, same) in cases {
+            let _ = std::fs::remove_dir_all(&dir);
+            std::fs::create_dir_all(&dir).unwrap();
+            std::fs::write(&path, &first).unwrap();
+            let mut tail = Tail::open(&path).unwrap();
+            if case.starts_with("a half-written") {
+                append(&path, "half a ");
+            }
+            drain(&mut tail);
+            if case.starts_with("a replacement") {
+                std::fs::rename(&path, dir.join("Client.old.txt")).unwrap();
+                std::fs::write(&path, text(&[enter("G1_2")])).unwrap();
+                drain(&mut tail);
+                assert!(!tail.own);
+            }
+            assert!(tail.pos > 0);
+            // The rule before C4 keeps the old file open.
+            let open = tail.file.try_clone().unwrap();
+            #[cfg(target_os = "linux")]
+            assert_eq!(open_handles(&path), 2, "{case}");
+            let kept = tail.close();
+            #[cfg(target_os = "linux")]
+            assert_eq!(open_handles(&path), 1, "{case}: only the old rule's handle is left");
+            change(&dir, &path);
+            let again = kept.again().unwrap();
+            let read_on = again.pos == kept.pos;
+            assert_eq!(read_on, with_open_file(&open, &path, kept.pos), "{case}: as with the file open");
+            assert_eq!(read_on, same, "{case}");
+            if read_on {
+                assert_eq!((&again.pending, again.own), (&kept.pending, kept.own), "{case}");
+            } else {
+                assert_eq!((again.pos, again.pending.len(), again.own), (0, 0, false), "{case}: from 0, as history");
+            }
+            assert_eq!(!kept.pending.is_empty(), case.starts_with("a half-written"), "{case}");
+        }
         let _ = std::fs::remove_dir_all(&dir);
     }
 

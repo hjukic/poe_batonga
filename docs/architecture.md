@@ -271,21 +271,30 @@ Each look compares the open file with the one at the path:
   before the new file was first looked at is not shown until the next entry. Before T2c such
   a file's last zone was shown as the present one while the game ran.
 - **After an error** (a read that failed, the path gone for longer than `LOG_GONE`) the log
-  is looked for again and followed on from the tail of the try before (`Tail::again`): the
+  is looked for again and followed on from the tail of the try before (`Kept::again`): the
   same file from where it was read to, what was written meanwhile as history, and its end
   restores the zone as before the error; another file at the path from 0, as history, and
   its end restores nothing. A file that took the path's place is the game's log again once a
   line written after its end was read. Before T2c every new try was read from the saved
   offset and restored, whatever stood at the path.
-- **Which file it is:** on Unix the device and inode. On Windows the creation time, which is
-  what stable Rust gives (the file index is not); a file made within seconds under a name
-  just freed can inherit the old one's, so on every system the path's file being longer than
-  the open one is another file too (a file only grows while it is followed). The Windows rule
-  is type-checked from Linux, not yet run.
+- **Nothing stays open between an error and the next try** (`Tail::close`, `Kept`; C4,
+  2026-12-06): only which file it was, how far it was read, the half line and whether it is
+  the game's own are kept. Before, the old file stayed open, and on Windows a file deleted
+  while a handle is open can stay "delete pending", so the game might not make a new log at
+  the path until the overlay closed. The same file is then the same `FileId`, not shorter than
+  the place read to.
+- **Which file it is** (`FileId`): on Unix the inode; the device is left out, as the path
+  names the file system and btrfs numbers a subvolume's device when it is mounted (it can
+  differ after the machine restarts). On Windows the creation time, which is what stable Rust
+  gives (the file index is not); a file made within seconds under a name just freed can
+  inherit the old one's, so while the file is open the path's file being longer than it is
+  another file too (a file only grows while it is followed). The Windows rule is
+  type-checked from Linux, not yet run.
 - **The path missing** is no problem line for 5 s (`LOG_GONE`: a file being replaced is gone
   for a moment); after that it is "Log read error", and the log is looked for again every 3 s.
 - Tests: `a_replaced_log_is_read_from_its_start_once`, `a_replaced_log_is_history_until_its_end`,
-  `only_the_games_own_log_says_where_the_player_is`.
+  `only_the_games_own_log_says_where_the_player_is`, `again_decides_the_same_with_the_file_closed`,
+  `every_steam_library_is_looked_in`.
 
 ## What the page gets beside the checklist
 
