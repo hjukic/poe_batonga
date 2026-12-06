@@ -1,6 +1,7 @@
 # Architecture
 
-What the app is made of, as built (v0.1.74). The first proposal (2026-11-11) planned more
+What the app is made of, as built (kept current with each version; the radar's parts, the
+capture loop to the navigator below, are parked: `RADAR` in `main.rs` is off). The first proposal (2026-11-11) planned more
 parts than were needed (SQLite, portal capture, a vision module); this page describes what
 is there. Requirements: [scope](scope.md); decisions: [decision log](decisions.md).
 
