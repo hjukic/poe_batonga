@@ -88,10 +88,11 @@
     {
       "id": "travel-trial-waypoint",
       "kind": "objective",
+      "optional": true,
       "returns": true,
-      "parts": [{ "text": "Trial waypoint, come back" }],
+      "parts": [{ "text": "Trial waypoint with Balbala's Barya" }],
       "trigger": { "type": "zoneEntered", "area": "G2_13" },
-      "evidence": "Zone-generation line for G2_13 (Trial of the Sekhemas): only the waypoint now, the trial at level 28. A detour that returns: it ends no visit, and the later 'Waypoint to the Trial' entry may tick it too (the zone was entered)."
+      "evidence": "Zone-generation line for G2_13 (Trial of the Sekhemas): only the waypoint now, the trial at level 28. A detour that returns: it ends no visit, and the later 'Waypoint to the Trial' entry may tick it too (the zone was entered). Optional, as Balbala (Traitor's Passage) is: the desert map shows the Trial only with a Djinn Barya, and his is the only one this early (owner, 2026-12-06, Balbala skipped: 'there is no trial open now'); the Deshar vultures' opens it later ('Waypoint to the Trial')."
     },
     {
       "id": "travel-mastodon-badlands",

@@ -1,5 +1,12 @@
 # Where we stopped — 2026-11-13
 
+> **v0.1.154 (2026-12-06): the caravan's early Trial row is optional** (owner, in the Ardura
+> Caravan: "the list says trial waypount come back, but there is no trial open now?"). The
+> desert map shows the Trial only with a Djinn Barya; this early only Balbala's gives one, and
+> Balbala is optional. "Trial waypoint with Balbala's Barya" is optional too; the later
+> "Waypoint to the Trial" (the Deshar vultures' Barya) stays. To test: the caravan list after
+> Zarka and Asala goes on to Mastodon Badlands.
+
 > **v0.1.153 (2026-12-06): vendor regexes in town** (owner: "can i have a regex section in
 > settings, where i can add a regex and it should maybe be shown in cities so that i can easily
 > copy when leveling to shop"). Settings "Regex": one per line. In a town each is a line; a
