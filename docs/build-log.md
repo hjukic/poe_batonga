@@ -206,3 +206,16 @@ council's three rechecks on the assembled candidate, the last one ready from all
 Run numbers: 2 builders with 4 follow-up passes in 106 minutes of wall time, 105 task-minutes; the
 council 55 task-minutes over one round and three rechecks. The tracker package set the wall time
 (91 minutes, three passes from the rechecks).
+
+## Polish after the app council, 2026-12-06 (v0.1.138)
+
+Owner: "lets polish". Three builders in parallel: the panel and drawing (Claude Opus, D2: A1 to A3),
+the guide lines and rewards (GPT Sol, D2: B1 to B3, one fix pass from the chair's review: the way
+line over a fight tip in zones with no drawing, the audit script kept out), the core (Claude Opus,
+D3: C1 to C6, one fix pass from GPT Sol's review: the identity of the log saved with a check of
+the bytes before the offset, Steam's registered folder on Windows). GPT Sol reviewed the core,
+ready after one recheck. The chair: the README, which still described v0.1.8x.
+
+Not built: a gone tick proven in the next area, page settings in `settings.json`, removing a
+profile, the Windows button renaming the running binary, a Windows replacement log of the same
+creation time and length (the reviewer's residual; a Windows run can show it).

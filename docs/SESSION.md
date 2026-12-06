@@ -1,5 +1,21 @@
 # Where we stopped — 2026-11-13
 
+> **v0.1.138 (2026-12-06): polish** (owner: "lets polish", after the screenshots of v0.1.137;
+> the list: `docs/review-2026-12-05-app-council.md`, "Follow-ups, not built"). The panel: the
+> open Settings menu is opaque and opens under the problem lines, "Update and restart" closes
+> it; names on one side of a drawing are a full line apart (Sandswept Marsh, Kedge Bay, the
+> Abandoned Prison, Clearfell); Una has her place in the Grelwood (the Tree of Souls, from her
+> room file). The guide lines: one line under a row (three keep two: the Cemetery's and
+> Freythorn's entries, Geonor), lines that restated their row or were vague removed; in zones
+> with no drawing the way to the boss is kept over a fight tip (Geonor's floors, the Scourge's
+> spiral, Zalmarath's bridge, Doryani's crossings); every change in `docs/act1-zone-tips.md`.
+> No reward added: the game's tables give a quest's reward, not the step. Not seen: the parked
+> compass makes no window; `step-observations.jsonl` is capped at 1 MB; `Client.txt` is looked
+> for in every Steam library (and, on Windows, where Steam is registered); the log's identity
+> and the bytes before the offset are saved, so a log replaced while the app was off is read as
+> history; the label tests no longer fail by chance. **Test:** the Ogham Manor and the
+> Scourge's lines in play; with a problem line shown, open Settings.
+
 > **v0.1.137 (2026-12-06): the council's review of the app, its fixes** (owner: "spawn the
 > council, they should review our app now", then "build it", "we dont need party play", "do
 > screen reading if needed"; the record: `docs/review-2026-12-05-app-council.md`). What changed
