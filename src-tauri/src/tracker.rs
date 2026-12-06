@@ -15,8 +15,6 @@ use std::time::{Duration, SystemTime};
 use tauri::{AppHandle, Emitter, Manager};
 
 const PROGRESS_FILE: &str = "progress.json";
-/// Progress saved before there was more than one checklist.
-const OLD_PROGRESS_FILE: &str = "riverbank-progress.json";
 /// On first run, look this far back for the latest game start to replay from.
 const FIRST_RUN_LOOKBACK: u64 = 8 * 1024 * 1024;
 /// Upper bound on bytes read per poll, so a huge backlog can't stall the UI.
@@ -896,8 +894,6 @@ pub struct Inner {
     /// "manual" (W1b, 2026-12-06: with the switch set such a row kept the marker of a row the
     /// app ticks, and the player waited for a tick that could not come).
     pub quest_reading: bool,
-    /// The last dialogue lines seen live: (timestamp, speaker, text), oldest first.
-    pub recent: std::collections::VecDeque<(String, String, String)>,
     /// A boss fight under way (see `Fight`).
     pub fight: Option<Fight>,
     /// The player is in a zone: false from a game start (login, character selection)
@@ -979,14 +975,13 @@ impl Inner {
             characters.keep_chosen(progress);
             self.in_zone = false;
             self.fight = None;
-            self.recent.clear();
         }
         let parsed = parse_line(line);
         if let Some((timestamp, event)) = &parsed {
             if let LogEvent::ZoneEntered { area, .. } = event {
                 changed |= self.meets_new_character(area);
             }
-            let Inner { routes, progress, recent, fight, in_zone, characters, skip_optional, .. } = self;
+            let Inner { routes, progress, fight, in_zone, characters, skip_optional, .. } = self;
             // Not the backlog read on start: it may be another character's.
             if live && characters.active.is_none() {
                 if characters.unbound.len() == crate::characters::UNBOUND_EVENTS {
@@ -1005,12 +1000,6 @@ impl Inner {
                     changed |= hear_boss(routes, progress, fight, *skip_optional, speaker, text);
                 }
                 LogEvent::Dialogue { .. } => {}
-            }
-            if let (true, LogEvent::Dialogue { speaker, text }) = (live, event) {
-                recent.push_back((timestamp.clone(), speaker.clone(), text.clone()));
-                if recent.len() > RECENT_LINES {
-                    recent.pop_front();
-                }
             }
         }
         // After the line's ticks: an entry's own ticks are not made in the zone entered.
@@ -1398,8 +1387,6 @@ fn is_death(line: &str) -> bool {
     line.trim_end().ends_with(" has been slain.") && line.contains("] : ")
 }
 
-/// Dialogue lines kept for `Inner::note_hand_tick`.
-const RECENT_LINES: usize = 30;
 
 impl Inner {
     /// Ends the fight when its step is ticked or the boss has been quiet too long. A boss
@@ -1616,24 +1603,6 @@ impl Inner {
         }
     }
 
-    /// A step was ticked by hand: keep the dialogue lines seen just before it, in
-    /// `step-observations.jsonl` beside the progress file. Lines that turn up before
-    /// the same step every time can become its log trigger. Player chat never gets
-    /// here (`parse_line` drops it).
-    pub fn note_hand_tick(&self, id: &str) {
-        let Some(path) = self.save_path.as_ref().map(|p| p.with_file_name("step-observations.jsonl")) else { return };
-        let lines: Vec<_> = self
-            .recent
-            .iter()
-            .map(|(at, speaker, text)| serde_json::json!({ "at": at, "speaker": speaker, "text": text }))
-            .collect();
-        let at = self.progress.completed.get(id).map(|c| c.at.clone()).unwrap_or_default();
-        let entry = serde_json::json!({ "step": id, "area": self.progress.current_area, "at": at, "lines": lines });
-        if let Err(error) = append_bounded(&path, &entry.to_string(), OBSERVATIONS_MAX) {
-            eprintln!("Tracker: could not note the tick: {error}");
-        }
-    }
-
     /// Writes `progress.json` (flushed to the disk, `write_through_temp`). A save that fails
     /// leaves the file as it was and sets `Problems::not_saved`: the panel says "Progress not
     /// saved" (a release build on Windows has no terminal to print to), until a save works. It
@@ -1659,29 +1628,6 @@ impl Inner {
     }
 }
 
-/// How large `step-observations.jsonl` may grow (C2 of 2026-12-06: it only grew). An entry is
-/// about half a kilobyte, so this holds some two thousand hand ticks.
-const OBSERVATIONS_MAX: u64 = 1024 * 1024;
-
-/// Appends `line` to the file at `path`. Once the file is over `max` bytes it keeps only its
-/// newest whole lines, up to half of `max` (so it is not rewritten at every append after),
-/// written through a temporary file (`write_through_temp`). The line just added is always kept.
-fn append_bounded(path: &Path, line: &str, max: u64) -> std::io::Result<()> {
-    use std::io::Write;
-    let mut file = std::fs::OpenOptions::new().create(true).append(true).open(path)?;
-    writeln!(file, "{line}")?;
-    if file.metadata()?.len() <= max {
-        return Ok(());
-    }
-    drop(file);
-    let bytes = std::fs::read(path)?;
-    let from = bytes.len().saturating_sub((max / 2) as usize).max(1);
-    // The first line that starts at or after `from`; at the latest, the one just added.
-    let newest = bytes[..bytes.len() - 1].iter().rposition(|&b| b == b'\n').map_or(0, |n| n + 1);
-    let start = bytes[from - 1..].iter().position(|&b| b == b'\n').map_or(newest, |n| (from + n).min(newest));
-    crate::write_through_temp(path, &bytes[start..])
-}
-
 pub struct Tracker(pub Mutex<Inner>);
 
 pub fn init(app: &AppHandle) -> Tracker {
@@ -1694,7 +1640,7 @@ pub fn init(app: &AppHandle) -> Tracker {
         crate::characters::load(&bytes).map_err(|error| crate::keep_broken(&path, &error.to_string())).ok()
     };
     let routes = load_routes();
-    let saved = read(PROGRESS_FILE).or_else(|| read(OLD_PROGRESS_FILE));
+    let saved = read(PROGRESS_FILE);
     let (mut progress, mut characters) = saved.map(|s| (s.progress, s.characters)).unwrap_or_default();
     // A character may have changed while the overlay was closed, without a new
     // login-server line. Never promote a persisted active name to live identity.
@@ -1714,7 +1660,6 @@ pub fn init(app: &AppHandle) -> Tracker {
         save_path,
         skip_optional: false,
         quest_reading: crate::quest_screen::reading(),
-        recent: Default::default(),
         fight: None,
         in_zone: false,
         saved_at: Default::default(), session: Default::default(), problems: Default::default(),
@@ -2850,7 +2795,7 @@ mod tests {
             routes: vec![route], progress: Progress::default(), characters: Default::default(),
             identity: Default::default(),
             log: LogStatus { connected: true, path: None, message: String::new() },
-            save_path: None, skip_optional: false, quest_reading: crate::quest_screen::READS, recent: Default::default(), fight: None,
+            save_path: None, skip_optional: false, quest_reading: crate::quest_screen::READS, fight: None,
             in_zone: false, saved_at: Default::default(), session: Default::default(), problems: Default::default(),
         };
         // The hero did the detour last login.
@@ -3673,7 +3618,6 @@ mod tests {
             log: LogStatus { connected: false, path: None, message: String::new() },
             save_path: None,
             skip_optional: false, quest_reading: crate::quest_screen::READS,
-            recent: Default::default(),
             fight: None,
             in_zone: true,
             saved_at: Default::default(), session: Default::default(), problems: Default::default(),
@@ -4391,48 +4335,6 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    /// C2 (2026-12-06): `step-observations.jsonl` is bounded. A file over `OBSERVATIONS_MAX`
-    /// keeps its newest whole lines, in order, the one just added among them; a file under it
-    /// only has the line added; a line longer than half the bound is still kept.
-    #[test]
-    fn the_observations_keep_their_newest_lines_within_the_bound() {
-        let dir = std::env::temp_dir().join(format!("batonga-observations-test-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).unwrap();
-        let path = dir.join("step-observations.jsonl");
-        // Entries of different lengths, about half a kilobyte, as the app writes them.
-        let entry = |n: usize| format!(r#"{{"step":"step-{n}","area":"G1_1","lines":["{}"]}}"#, "x".repeat(400 + n % 7 * 30));
-        let mut all: Vec<String> = Vec::new();
-        let mut old = String::new();
-        while old.len() as u64 <= OBSERVATIONS_MAX {
-            all.push(entry(all.len()));
-            old += &format!("{}\n", all.last().unwrap());
-        }
-        std::fs::write(&path, &old).unwrap();
-        all.push(entry(all.len()));
-        append_bounded(&path, all.last().unwrap(), OBSERVATIONS_MAX).unwrap();
-        let kept = std::fs::read_to_string(&path).unwrap();
-        assert!(kept.len() as u64 <= OBSERVATIONS_MAX / 2, "{} bytes kept", kept.len());
-        assert!(kept.len() as u64 > OBSERVATIONS_MAX / 2 - 1000, "all the newest that fit: {} bytes", kept.len());
-        let lines: Vec<&str> = kept.lines().collect();
-        assert_eq!(lines, all[all.len() - lines.len()..], "whole lines, the newest, in order");
-        assert!(kept.ends_with('\n') && !dir.join("step-observations.jsonl.tmp").exists());
-
-        // Under the bound: the line is only added.
-        all.push(entry(all.len()));
-        append_bounded(&path, all.last().unwrap(), OBSERVATIONS_MAX).unwrap();
-        assert_eq!(std::fs::read_to_string(&path).unwrap(), format!("{kept}{}\n", all.last().unwrap()));
-
-        // A line longer than half the bound: kept alone. No file yet: made.
-        let long = "y".repeat(3000);
-        append_bounded(&path, &long, 4096).unwrap();
-        assert_eq!(std::fs::read_to_string(&path).unwrap(), format!("{long}\n"));
-        std::fs::remove_file(&path).unwrap();
-        append_bounded(&path, "first", 4096).unwrap();
-        assert_eq!(std::fs::read_to_string(&path).unwrap(), "first\n");
-        let _ = std::fs::remove_dir_all(&dir);
-    }
-
     /// T3 (council F9): a save that fails is said on the panel ("Progress not saved",
     /// `TrackerView::not_saved`), leaves the old file whole, is tried again with the next due
     /// save and clears with the first one that works.
@@ -4505,7 +4407,6 @@ mod tests {
             log: LogStatus { connected: false, path: None, message: String::new() },
             save_path: None,
             skip_optional: false, quest_reading: crate::quest_screen::READS,
-            recent: Default::default(),
             fight: None,
             in_zone: true,
             saved_at: Default::default(), session: Default::default(), problems: Default::default(),
@@ -4586,7 +4487,7 @@ mod tests {
             routes: load_routes(), progress: Progress::default(), characters: Default::default(),
             identity: Default::default(),
             log: LogStatus { connected: true, path: None, message: String::new() },
-            save_path: None, skip_optional: false, quest_reading: crate::quest_screen::READS, recent: Default::default(), fight: None,
+            save_path: None, skip_optional: false, quest_reading: crate::quest_screen::READS, fight: None,
             in_zone: false, saved_at: Default::default(), session: Default::default(), problems: Default::default(),
         };
         inner.progress.current_area = Some("G1_1".into());
@@ -4705,7 +4606,7 @@ mod tests {
             routes: load_routes(), progress: Progress::default(), characters: Default::default(),
             identity: Default::default(),
             log: LogStatus { connected: true, path: None, message: String::new() },
-            save_path: None, skip_optional: false, quest_reading: crate::quest_screen::READS, recent: Default::default(), fight: None,
+            save_path: None, skip_optional: false, quest_reading: crate::quest_screen::READS, fight: None,
             in_zone: true, saved_at: Default::default(), session: Default::default(), problems: Default::default(),
         };
         inner.characters.select(&mut inner.progress, "Hero", false).unwrap();

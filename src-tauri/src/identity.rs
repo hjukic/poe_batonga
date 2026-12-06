@@ -283,7 +283,6 @@ pub fn identity_observed(app: AppHandle, epoch: u64, seq: u64, result: ScreenRes
         inner.identity.submitted = submitted;
         inner.in_zone = false;
         inner.fight = None;
-        inner.recent.clear();
     }
     if menu {
         // A readable activation frame supersedes its predecessor. An unreadable
@@ -440,7 +439,7 @@ mod tests {
             routes: vec![], progress: Default::default(), characters: Default::default(),
             identity: Default::default(), log: crate::tracker::LogStatus {
                 connected: false, path: None, message: String::new(),
-            }, save_path: None, skip_optional: false, quest_reading: crate::quest_screen::READS, recent: Default::default(),
+            }, save_path: None, skip_optional: false, quest_reading: crate::quest_screen::READS,
             fight: None, in_zone: false, saved_at: Default::default(), session: Default::default(), problems: Default::default(),
         }
     }

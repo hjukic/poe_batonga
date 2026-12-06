@@ -2,10 +2,9 @@
 
 A step in `data/routes/<zone>.json` may carry a `trigger`: a line of the game's log
 (`Client.txt`) that ticks it. Steps without one are ticked by a click on their row (at any
-time, also while the panel is locked); a hand tick also stores the last 30 dialogue lines in
-`step-observations.jsonl` beside `progress.json`, so play shows which lines really come before
-each step. Past 1 MB (some two thousand hand ticks) it keeps only its newest lines, half of that.
-Nothing in the app reads it: it is read by hand when a trigger is looked for (below).
+time, also while the panel is locked). Until v0.1.139 a hand tick also stored the dialogue lines
+before it in `step-observations.jsonl`; nothing read it, and the owner had it removed
+(2026-12-06).
 
 **Measured on 2026-11-12 (the owner playing a new character): text of a dialogue panel is not
 logged.** Talks with Renly and Una in the Clearfell Encampment wrote no line; from entering the
@@ -141,8 +140,7 @@ line is gone. Tests: `node --test scripts/check-triggers.test.mjs` (with
 
 To add a trigger: find the line in the tables (`id`, text, NPC `Name`), check when the game
 says it (the `NPCTalk` option's flags, the dialogue's steps, the id), add it with `area`,
-`evidence` and `evidenceKind`, and run the checker. A step ticked by hand whose
-`step-observations.jsonl` entries show the same line before it every time is a candidate.
+`evidence` and `evidenceKind`, and run the checker.
 
 ## Numbers
 

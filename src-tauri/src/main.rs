@@ -789,9 +789,6 @@ fn toggle_step(app: AppHandle, id: String) -> Result<tracker::TrackerView, Strin
         return Err("Enter a zone and choose your character in settings first".into());
     }
     inner.click(&id)?;
-    if inner.progress.completed.contains_key(&id) {
-        inner.note_hand_tick(&id);
-    }
     inner.sync_navigation(&app);
     inner.save();
     let view = inner.view();
@@ -819,7 +816,6 @@ fn select_character(app: AppHandle, name: String, import_legacy: bool) -> Result
     inner.identity.note = format!("Tracking: {}", inner.characters.active.as_deref().unwrap_or(&name));
     identity::set_context(inner.in_zone, true);
     inner.fight = None;
-    inner.recent.clear();
     inner.sync_navigation(&app);
     inner.save();
     let view = inner.view();
