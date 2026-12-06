@@ -29,7 +29,8 @@ found", "Quest tracker not read", "Progress not saved"). The radar (a compass ne
 minimap and the big map) is parked: `RADAR` in `src-tauri/src/main.rs` is off, and its
 settings are hidden ([PLAN.md](PLAN.md)).
 
-Set `POE2_CLIENT_LOG` if the log is not found in a default Steam or standalone path. The app
+The log is looked for in every Steam library and the standalone client's folder; set
+`POE2_CLIENT_LOG` if it is elsewhere. The app
 never reads game memory and never sends input to the game.
 
 ## Run it
