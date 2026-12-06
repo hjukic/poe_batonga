@@ -1,5 +1,12 @@
 # Where we stopped — 2026-11-13
 
+> **v0.1.143 (2026-12-06): the Grelwood's places on a diamond** (owner: "with that diamon setup
+> in grelwood i meant arent the points of interest in kind of diamond layout?"). v0.1.142 drew
+> the zone's edge, which was not meant: now the four places are the diamond, as the layout files
+> show them round the zone's middle: Una and the waypoint at the bottom corner, Gerung at the
+> top, Areagne and the Grim Tangle at the sides, the way along its edges. The zone's outline is
+> gone.
+
 > **v0.1.142 (2026-12-06): the Grelwood's square, and a controller's character** (owner: "yes
 > show the diamond ring in the drawing, also make it be able to read on controller or make it on
 > regular intervals or something"). The Grelwood's drawing has its edge round the way: a faint

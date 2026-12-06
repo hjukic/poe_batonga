@@ -83,37 +83,67 @@ test('the Cemetery: the player comes in at the arena gate, and the arena lies st
   assert.equal(ways.G1_7.stops.find((stop) => stop.steps.includes('kill-lachlann')).depth, 0, 'drawn at the gate');
 });
 
-test('a zone drawn square fills a square in every layout, its far side across from where you come in', async () => {
-  const square = Object.entries(ways).filter(([, way]) => way.square);
-  assert.ok(square.length, 'the Grelwood at least');
-  for (const [zone, way] of square) {
+/** A way's diamond as the drawing finds it (src/guide-way.ts `diamond`): its side places, and its
+ *  bottom and top corners, the places on the way just below and above them. */
+const diamondOf = (way) => {
+  const sides = way.diamond.map((node) => way.stops.find((stop) => stop.node === node));
+  const line = way.stops.filter((stop) => stop.way && !sides.includes(stop));
+  const low = Math.min(...sides.map((stop) => stop.depth)), high = Math.max(...sides.map((stop) => stop.depth));
+  const bottom = line.filter((stop) => stop.depth < low).sort((a, b) => b.depth - a.depth)[0];
+  const top = line.filter((stop) => stop.depth > high).sort((a, b) => a.depth - b.depth)[0];
+  return { sides, bottom, top };
+};
+
+test('a diamond\'s places lie round the zone\'s middle like its corners in most layouts: the bottom nearest the entrance, the top across from it', async () => {
+  const drawn = Object.entries(ways).filter(([, way]) => way.diamond);
+  assert.deepEqual(drawn.map(([zone]) => zone), ['G1_4'], 'the Grelwood (owner, 2026-12-06: "arent the points of interest in kind of diamond layout?")');
+  for (const [zone, way] of drawn) {
+    const { sides, bottom, top } = diamondOf(way);
+    assert.ok(sides.every(Boolean) && bottom && top, `${zone}: four corners`);
     const data = await graph(zone);
     const layouts = layoutsOf(data, way.from);
-    assert.equal(layouts.length, data.topologies.length, `${zone}: every layout has the entrance`);
-    const isFar = matcher(measured[zone].far);
+    let nearest = 0, across = 0;
     for (const [k, layout] of layouts.entries()) {
-      const xs = layout.nodes.map((node) => node.x), ys = layout.nodes.map((node) => node.y);
-      const aspect = (Math.max(...xs) - Math.min(...xs)) / (Math.max(...ys) - Math.min(...ys));
-      assert.ok(aspect > 0.8 && aspect < 1.25, `${zone} layout ${k}: ${aspect.toFixed(2)} times as wide as high`);
-      const far = layout.nodes.map((_, i) => i).filter((i) => isFar(layout.nodes[i], layout, i));
-      assert.ok(far.length && far.every((i) => layout.depth(i) >= 0.6), `${zone} layout ${k}: the far side at least 0.6 of the way across`);
+      const at = (stop) => layout.nodes.findIndex((node, i) => matcher(stop.node)(node, layout, i));
+      const [b, t, s1, s2] = [bottom, top, ...sides].map(at);
+      assert.ok([b, t, s1, s2].every((i) => i >= 0), `${zone} layout ${k}: every corner's place`);
+      const four = [b, t, s1, s2];
+      const cx = four.reduce((sum, i) => sum + layout.nodes[i].x, 0) / 4, cy = four.reduce((sum, i) => sum + layout.nodes[i].y, 0) / 4;
+      const ring = [...four].sort((i, j) => Math.atan2(layout.nodes[i].y - cy, layout.nodes[i].x - cx) - Math.atan2(layout.nodes[j].y - cy, layout.nodes[j].x - cx));
+      if (Math.abs(ring.indexOf(b) - ring.indexOf(t)) === 2) across++;
+      if (four.every((i) => layout.depth(b) <= layout.depth(i))) nearest++;
     }
+    assert.ok(nearest / layouts.length >= ON_THE_WAY, `${zone}: the bottom corner nearest the entrance in ${nearest} of ${layouts.length} layouts`);
+    assert.ok(across / layouts.length >= ON_THE_WAY, `${zone}: the top corner across from it in ${across} of ${layouts.length} layouts`);
   }
 });
 
-test('a square zone is drawn round its way as a diamond, from where you come in to its far side; no other zone', () => {
-  const svg = waySvg(ways.G1_4, state('G1_4', { now: ['grelwood-talk-una'] }));
-  const outline = svg.match(/<path class="g-outline" d="M([\d.]+) ([\d.]+) L([\d.]+) ([\d.]+) L([\d.]+) ([\d.]+) L([\d.]+) ([\d.]+) Z"[^>]*mask=/);
-  assert.ok(outline, 'a diamond, stopping short of the marks');
-  const [bottomX, bottomY, rightX, rightY, topX, topY, leftX, leftY] = outline.slice(1).map(Number);
-  const triangle = Number(svg.match(/<path d="M42 ([\d.]+) L/)[1]) + 2.2;
-  assert.ok(bottomX === 42 && Math.abs(bottomY - triangle) < 1, 'its bottom corner where you come in');
-  const redVale = svg.match(/<rect x="40.6" y="([\d.]+)"/);
-  assert.ok(topX === 42 && Math.abs(topY - (Number(redVale[1]) + 1.4)) < 0.01, 'its top corner at the far side (the Red Vale)');
-  assert.ok(rightY === leftY && rightX - 42 === 42 - leftX && leftX >= 0 && rightX <= 100, 'even, inside the drawing');
-  assert.ok((rightX - leftX) / (bottomY - topY) > 1.6, 'about as wide as the game\'s map draws a square');
-  for (const zone of Object.keys(ways).filter((id) => !ways[id].square)) {
-    assert.ok(!waySvg(ways[zone], state(zone)).includes('g-outline'), `${zone}: no outline`);
+test('the Grelwood: Una at the diamond\'s bottom, Gerung at its top, Areagne and the Grim Tangle at its sides, with the way round it', () => {
+  const paths = (svg) => [...svg.matchAll(/<path d="([^"]*)"/g)].map(([, d]) => d);
+  const entered = waySvg(ways.G1_4, state('G1_4', { now: ['grelwood-talk-una'] }));
+  const edges = paths(entered)[0].match(/M42 ([\d.]+) L29 ([\d.]+) L42 ([\d.]+) L55 ([\d.]+) Z/);
+  assert.ok(edges, 'the diamond\'s four edges');
+  const [bottom, left, top, right] = edges.slice(1).map(Number);
+  const mark = (svg, x) => [...svg.matchAll(new RegExp(`<(?:circle cx="${x}" cy="([\\d.]+)"|rect x="${x - 1.4}" y="([\\d.]+)")`, 'g'))].map(([, cy, y]) => (cy ? Number(cy) : Number(y) + 1.4));
+  assert.ok(mark(entered, 42).some((y) => Math.abs(y - bottom) < 0.01), 'Una\'s mark at the bottom corner');
+  assert.ok(mark(entered, 42).some((y) => Math.abs(y - top) < 0.01), 'Gerung\'s mark at the top corner');
+  assert.ok(Math.abs(left - (bottom + top) / 2) < 0.01 && mark(entered, 29).includes(left), 'Areagne at the left corner, halfway');
+  assert.ok(Math.abs(right - (bottom + top) / 2) < 1.5 && mark(entered, 55).includes(right), 'the Grim Tangle at the right corner, beside the seals');
+  assert.match(entered, /<text x="26" y="[\d.]+" text-anchor="end"[^>]*>Areagne</, 'Areagne named beside her corner');
+  // The way: from the waypoint up the lower edge to Areagne; from her across to the Grim Tangle;
+  // from Gerung down the upper edge to it.
+  const areagne = paths(waySvg(ways.G1_4, state('G1_4', { now: ['kill-areagne'], done: ['grelwood-talk-una', 'grelwood-waypoint'], seen: 'grelwood-waypoint' })))[1];
+  assert.equal(areagne, `M42 ${bottom} V${bottom} L29 ${left}`);
+  const across = paths(waySvg(ways.G1_4, state('G1_4', { now: ['grelwood-grim-tangle-wp'], done: ['grelwood-talk-una', 'grelwood-waypoint', 'kill-areagne'], seen: 'kill-areagne' })))[1];
+  assert.match(across, new RegExp(`^M29 ${left} L55 [\\d.]+$`));
+  const down = paths(waySvg(ways.G1_4, state('G1_4', { now: ['grelwood-grim-tangle-wp'], done: ['grelwood-talk-una', 'grelwood-waypoint', 'kill-areagne', 'kill-gerung'], seen: 'kill-gerung' })))[1];
+  assert.match(down, new RegExp(`^M42 ${top} V${top} L55 [\\d.]+$`));
+  // The same diamond with the optional rows hidden: its corners stay where Una and Gerung are.
+  const required = ways.G1_4.stops.flatMap((stop) => stop.steps).filter((id) => !routes.G1_4.find((step) => step.id === id)?.optional);
+  const plain = paths(waySvg(ways.G1_4, state('G1_4', { current: required, now: ['grelwood-talk-una'] })))[0].match(/M42 ([\d.]+) L29 [\d.]+ L42 ([\d.]+) L55/);
+  assert.deepEqual(plain.slice(1).map(Number), [bottom, top]);
+  for (const zone of Object.keys(ways).filter((id) => !ways[id].diamond)) {
+    assert.ok(!/ Z"/.test(paths(waySvg(ways[zone], state(zone)))[0] + '"'), `${zone}: no diamond`);
   }
 });
 

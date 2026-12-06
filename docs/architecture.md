@@ -160,10 +160,14 @@ Its states and their page checks: `scripts/panel-states.mjs`, run by `scripts/re
   (`docs/act1-zone-tips.md`, "The way in Acts 2 to 4"). Two marks on the line are never closer
   than their size (`MARKS`): of two places at almost one depth, the nearer moves towards the
   entrance.
-  A zone that fills a square in every layout, its far side across from where you come in (the
-  Grelwood, the data's `square`; owner, 2026-12-06: "show the diamond ring in the drawing"), has
-  its edge drawn round the way, fainter than the line, as the game's map shows a square: a
-  diamond from the entrance at its bottom corner to the far side at its top.
+  Where a zone's places lie round its middle like a diamond's corners in most layouts (the
+  Grelwood, the data's `diamond`; owner, 2026-12-06: "arent the points of interest in kind of
+  diamond layout?"), they are drawn so: the Tree of Souls (Una, the waypoint) at the bottom
+  corner, nearest the entrance in 10 of the 12 layouts; Gerung at the top, across from it in 9;
+  Areagne's hut and the Grim Tangle at the sides, halfway up, the four edges between them, and
+  the way to a side corner along the nearer edge (from one side to the other, across the
+  middle). The corners stay where they are with optional rows hidden. The three runic seals lie
+  scattered round it: a branch as before.
   The depths and "on the way" are measured by `scripts/zone-layout.mjs` against each zone's
   entrance and far place (the data's `measure`), printed by `scripts/zone-layout-stats.mjs`;
   `scripts/guide-way.test.mjs` recomputes every one. `scripts/way-sheet.mjs` draws every way of

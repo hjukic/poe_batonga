@@ -23,11 +23,15 @@ export interface Stop {
   door?: string;
   /** Off the way on the other side from the other branches (the sources' "opposite wall"). */
   side?: 'other';
+  /** The node of the game's layout graphs it stands for (`scripts/zone-layout.mjs`). */
+  node?: string;
 }
 type Kind = 'exit' | 'place';
-/** `square`: the zone fills a square in every layout, where you come in and its far side on
- *  opposite sides (the Grelwood): drawn round the way as the game's map shows it, a diamond. */
-export interface Way { from: string | null; entrance: string; stops: Stop[]; square?: boolean }
+/** `diamond`: the `node`s of the two places at the side corners of a diamond, where a zone's
+ *  places lie round its middle like a diamond's corners in most layouts (the Grelwood: the Tree of
+ *  Souls nearest the entrance, Gerung across from it, Areagne's hut and the Grim Tangle at the
+ *  sides). Its bottom and top corners are the places on the way just below and above them. */
+export interface Way { from: string | null; entrance: string; stops: Stop[]; diamond?: [string, string] }
 /** The rows on show (`current`: listed in this visit), to do now, done, the style of the
  *  name a row names (a boss, a character); the row the player was last seen at in this stay
  *  (`TrackerView.lastSeen`) and whether that was a tick by hand, not the game
@@ -63,9 +67,6 @@ const heights = (way: Way) => {
 const GAP = 4.8;
 /** Two marks on the line no closer than this, so neither covers the other. */
 const MARKS = 3.6;
-/** Half the width of a square zone's diamond: the game's map draws a square about 1.85 times as
- *  wide as high. */
-const SQUARE = 32;
 
 type Status = 'now' | 'later' | 'done';
 type Side = 'way' | 'right' | 'left';
@@ -129,8 +130,28 @@ export function wayDrawable(way: Way, state: WayState): boolean {
   return way.stops.filter((stop) => placeOf(stop, state) !== null).length >= 2;
 }
 
+/** A zone's diamond (`Way.diamond`): its side corners' places, and its bottom and top corners,
+ *  the places on the way just below and above them, on show or not (the shape stays the whole
+ *  stay). */
+function diamond(way: Way): { sides: Stop[]; bottom: Stop; top: Stop } | null {
+  if (!way.diamond) return null;
+  const sides = way.diamond.map((node) => way.stops.find((stop) => stop.node === node)).filter((stop): stop is Stop => Boolean(stop));
+  if (sides.length !== 2) return null;
+  const [low, high] = [Math.min(...sides.map((s) => s.depth)), Math.max(...sides.map((s) => s.depth))];
+  const line = way.stops.filter((stop) => stop.way && !sides.includes(stop));
+  const below = line.filter((stop) => stop.depth < low).sort((a, b) => b.depth - a.depth)[0];
+  const above = line.filter((stop) => stop.depth > high).sort((a, b) => a.depth - b.depth)[0];
+  return below && above ? { sides, bottom: below, top: above } : null;
+}
+
 export function waySvg(way: Way, state: WayState): string {
-  const placed = way.stops.map((stop) => placeOf(stop, state)).filter((p): p is Unplaced => p !== null);
+  const shown = way.stops.map((stop) => placeOf(stop, state)).filter((p): p is Unplaced => p !== null);
+  // A diamond's side corners are off the line, the first left, the second right.
+  const corners = diamond(way);
+  const placed = shown.map((p): Unplaced => {
+    const k = corners ? corners.sides.indexOf(p.stop) : -1;
+    return k < 0 ? p : { ...p, side: k === 0 ? 'left' : 'right' };
+  });
   const yOf = heights(way);
   const at = youAt(way, state);
   // A done place keeps its name only where you stand.
@@ -145,15 +166,25 @@ export function waySvg(way: Way, state: WayState): string {
   const onLine = placed.filter((p) => p.side === 'way');
   const lineYs = spread(onLine.map((p) => yOf(p.stop.depth)), yOf(0), MARKS);
   const markY = (p: Unplaced) => lineYs[onLine.indexOf(p)];
-  const leftYs = spread(leftSide.map((p) => (p.side === 'way' ? markY(p) + 1.3 : yOf(p.stop.depth))), 41.5);
+  // A diamond's side corners halfway between its bottom and top corners on the line.
+  // A corner whose place is on show is where its mark is; one not on show where its depth is.
+  const lineY = (stop: Stop) => { const p = onLine.find((q) => q.stop === stop); return p ? markY(p) : yOf(stop.depth); };
+  const bottomY = corners ? lineY(corners.bottom) : 0;
+  const topY = corners ? lineY(corners.top) : 0;
+  const mid = (bottomY + topY) / 2;
+  const atSide = (p: Unplaced) => corners !== null && corners.sides.includes(p.stop);
+  const want = (p: Unplaced) => (atSide(p) ? mid : yOf(p.stop.depth));
+  const leftYs = spread(leftSide.map((p) => (p.side === 'way' ? markY(p) + 1.3 : want(p))), 41.5);
   leftSide.forEach((p, i) => all.push(p.side === 'way' ? { ...p, y: leftYs[i], dotY: markY(p) } : { ...p, y: leftYs[i] + 1.3, dotY: leftYs[i] }));
-  const rightYs = spread(rightSide.map((p) => yOf(p.stop.depth)), 40);
+  const rightYs = spread(rightSide.map(want), 40);
   rightSide.forEach((p, i) => all.push({ ...p, y: rightYs[i] + 1.3, dotY: rightYs[i] }));
   for (const p of placed) if (p.side === 'way' && !named(p)) all.push({ ...p, y: 0, dotY: markY(p) });
   const end = (p: Placed) => (p.side === 'way' ? SPINE : p.side === 'left' ? LEFT : RIGHT);
   const knee = (p: Placed) => (p.side === 'left' ? LEFT + 4 : RIGHT - 4);
-  const attach = (p: Placed) => (p.side === 'way' ? p.dotY : yOf(p.stop.depth));
+  const attach = (p: Placed) => (p.side === 'way' ? p.dotY : atSide(p) ? mid : yOf(p.stop.depth));
   const branch = (p: Placed) => `M${SPINE} ${attach(p)} L${knee(p)} ${p.dotY} H${end(p)}`;
+  // A side corner is reached from the line by the nearer of the diamond's corners on it.
+  const cornerFor = (y: number) => (y < mid ? topY : bottomY);
   const top = Math.min(ORIGIN, ...all.map(attach));
   const youStop = at && at !== 'entrance' ? all.find((p) => p.stop === at) ?? null : null;
   const you = at === 'entrance' ? 'entrance' : youStop;
@@ -164,22 +195,27 @@ export function waySvg(way: Way, state: WayState): string {
   // The lines stop short of the places (a mask), so a hollow mark stays hollow over any ground.
   const holes = all.map((p) => `<circle cx="${end(p)}" cy="${p.dotY}" r="${p.status === 'done' ? 0 : 1.9}" fill="#000"/>`).join('');
   parts.push(`<defs><mask id="g-way-holes" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="#fff"/>${holes}</mask></defs>`);
-  // A square zone's edge, fainter than the way: a diamond from where you come in, at its bottom
-  // corner, to the far side, at its top.
-  if (way.square) {
-    const far = yOf(Math.max(0, ...way.stops.map((stop) => stop.depth)));
-    const mid = (ORIGIN + far) / 2;
-    parts.push(`<path class="g-outline" d="M${SPINE} ${ORIGIN} L${SPINE + SQUARE} ${mid} L${SPINE} ${far} L${SPINE - SQUARE} ${mid} Z" stroke="${TEXT}" stroke-opacity="0.16" stroke-width="0.5" stroke-linejoin="round" fill="none" mask="url(#g-way-holes)"/>`);
-  }
-  const base = [`M${SPINE} ${ORIGIN} V${top}`, ...all.filter((p) => p.side !== 'way').map(branch)];
+  // A diamond's four edges, also round a side corner whose place is not on show (so the
+  // shape stays the whole stay); its side corners where their places' marks are.
+  const sideY = (side: 'left' | 'right') => all.find((p) => atSide(p) && p.side === side)?.dotY ?? mid;
+  const edges = corners ? [`M${SPINE} ${bottomY} L${LEFT} ${sideY('left')} L${SPINE} ${topY} L${RIGHT} ${sideY('right')} Z`] : [];
+  const base = [`M${SPINE} ${ORIGIN} V${top}`, ...edges, ...all.filter((p) => p.side !== 'way' && !atSide(p)).map(branch)];
   parts.push(`<path d="${base.join(' ')}" stroke="${TEXT}" stroke-opacity="0.3" stroke-width="0.5" stroke-linejoin="round" stroke-linecap="round" fill="none" mask="url(#g-way-holes)"/>`);
   // The way to the rows to do now, from where you are (unknown: none).
   if (you) {
-    const fromY = you === 'entrance' ? ORIGIN : attach(you);
     const legs: string[] = [];
-    if (you !== 'entrance' && you.side !== 'way') legs.push(`M${end(you)} ${you.dotY} H${knee(you)} L${SPINE} ${fromY}`);
     for (const p of all.filter((q) => q.status === 'now' && q !== you)) {
-      legs.push(`M${SPINE} ${fromY} V${attach(p)}${p.side === 'way' ? '' : ` L${knee(p)} ${p.dotY} H${end(p)}`}`);
+      // From one side corner to the other: across the middle.
+      if (you !== 'entrance' && atSide(you) && atSide(p)) { legs.push(`M${end(you)} ${you.dotY} L${end(p)} ${p.dotY}`); continue; }
+      // Onto the line: from the entrance, a place on it, the end of a branch, or a side corner
+      // by the diamond's corner nearer the place to go.
+      const toY = attach(p);
+      const fromY = you === 'entrance' ? ORIGIN : atSide(you) ? cornerFor(toY) : attach(you);
+      const start = you === 'entrance' || you.side === 'way' ? `M${SPINE} ${fromY}`
+        : atSide(you) ? `M${end(you)} ${you.dotY} L${SPINE} ${fromY}`
+          : `M${end(you)} ${you.dotY} H${knee(you)} L${SPINE} ${fromY}`;
+      const tail = p.side === 'way' ? `V${toY}` : atSide(p) ? `V${cornerFor(fromY)} L${end(p)} ${p.dotY}` : `V${toY} L${knee(p)} ${p.dotY} H${end(p)}`;
+      legs.push(`${start} ${tail}`);
     }
     if (legs.length) parts.push(`<path d="${legs.join(' ')}" stroke="${NOW}" stroke-width="0.75" stroke-linejoin="round" stroke-linecap="round" fill="none" mask="url(#g-way-holes)"/>`);
   }
