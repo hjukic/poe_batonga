@@ -48,7 +48,8 @@ src-tauri/target/release/poe-batonga        # Windows: src-tauri\target\release\
 
 **Ctrl+Space** shows and hides the overlay. The lock button unlocks the panel to move it and
 open the settings (gear): optional content, the zone guide, the drawing, opacity, the
-shortcut, hiding, the character, reset progress, **Update and restart** (pulls the latest
+shortcuts (show / hide; "Tick next", a key and controller buttons held together, which tick the
+list's first open row), hiding, the character, reset progress, **Update and restart** (pulls the latest
 commit, builds it and starts it; on Windows close the overlay and rebuild by hand, see
 [PLAN.md](PLAN.md) "Release day") and quit. While locked, only the lock button and the rows
 take clicks. On Wayland the overlay is a layer-shell surface above a fullscreen game; on

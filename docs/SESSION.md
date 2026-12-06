@@ -1,5 +1,14 @@
 # Where we stopped — 2026-11-13
 
+> **v0.1.147 (2026-12-06): "Tick next", by key and controller** (owner: "can we add a keybind to
+> close the first thing not checked yet on the list, and i would like if i can bind it to
+> joystick too"). Settings → Tick next: a key (as Show / hide is set) and controller buttons
+> (click, hold them together, let go; View + Up, say). Either ticks the first open row of the
+> list on show, as a click does; Delete clears either, Escape cancels. Neither is set until the
+> owner sets it. The controller is read by gilrs (gamepad.rs); this PC shows the 8BitDo and
+> Steam's virtual copy of it, which tick once together. To test live: set both, press each in a
+> zone. Buttons the game also uses act in the game too: pick ones it does not need.
+
 > **v0.1.146 (2026-12-06): a trip to town and back opens "Portal to town" again, in every
 > zone** (owner: "do that for other zones if they have the same thing"). The other zones' boss
 > lines are not yet seen in a log and tracker ticks can come after a quick portal, so a wait

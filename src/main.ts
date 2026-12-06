@@ -18,6 +18,11 @@ interface Status {
   /** false = locked: click-through except the lock and the rows a click may change (`inputAreas`). */
   interactive: boolean;
   toggleShortcut: string;
+  /** "Tick next": its key and the controller's buttons ("View + Up"); null: not set. */
+  tickShortcut?: string | null;
+  tickButtons?: string | null;
+  /** The controller's buttons are being set. */
+  settingButtons?: boolean;
   shortcutError: string | null;
   lastError: string | null;
   /** Wayland layer surface: moved with move_overlay_by instead of window dragging. */
@@ -199,6 +204,7 @@ document.querySelector<HTMLElement>('#app')!.innerHTML = `
     <hr />
     <label class="row"><span>Opacity</span><input id="opacity" type="range" min="10" max="90" value="25" /><output id="opacity-value" for="opacity">25%</output></label>
     <div class="row"><span>Show / hide</span><button id="shortcut" class="keycap" type="button" title="Click, then press a new shortcut"></button></div>
+    <div class="row"><span>Tick next</span><button id="tick-shortcut" class="keycap" type="button" title="Click, then press a key; Delete clears it"></button><button id="tick-buttons" class="keycap" type="button" title="Click, then hold buttons on the controller; Delete clears them"></button></div>
     <p id="shortcut-error" class="warning" hidden></p>
     <hr />
     <!-- Only where the app can tell whether the game is on screen (Status.watchesGame). -->
@@ -225,9 +231,12 @@ const settings = $('#settings');
 const settingsToggle = $('#settings-toggle');
 const lockButton = $<HTMLButtonElement>('#lock');
 const shortcutButton = $<HTMLButtonElement>('#shortcut');
+const tickShortcutButton = $<HTMLButtonElement>('#tick-shortcut');
+const tickButtonsButton = $<HTMLButtonElement>('#tick-buttons');
 const optionalContent = $<HTMLInputElement>('#optional-content');
 let status: Status | undefined;
-let recording = false;
+/** The key being set: Show / hide's or Tick next's. */
+let recording: 'toggle' | 'tick' | null = null;
 
 const shortcutLabel = (accelerator: string) =>
   accelerator.split('+').map((key) => key.replace(/^Key(?=.)/, '').replace(/^Digit(?=.)/, '')).join(' + ');
@@ -250,7 +259,10 @@ function render(next: Status) {
   if (!next.interactive) setSettingsOpen(false);
   // The gear comes and goes with the lock: the name has more or less room.
   measureName();
-  if (!recording) shortcutButton.textContent = shortcutLabel(next.toggleShortcut);
+  if (recording !== 'toggle') shortcutButton.textContent = shortcutLabel(next.toggleShortcut);
+  if (recording !== 'tick') tickShortcutButton.textContent = next.tickShortcut ? shortcutLabel(next.tickShortcut) : 'Key';
+  tickButtonsButton.classList.toggle('recording', next.settingButtons === true);
+  tickButtonsButton.textContent = next.settingButtons ? 'Hold buttons…' : next.tickButtons ?? 'Controller';
   $('#auto-hide-row').hidden = !next.watchesGame;
   showMessage('#shortcut-error', next.shortcutError);
   // A failed action shows until the next status or view arrives without one.
@@ -926,7 +938,7 @@ mapPreview.addEventListener('change', () => {
   if (mapPreview.checked) drawPreview(lastFullView, true);
 });
 
-// ---- Show / hide shortcut ----
+// ---- Shortcuts: Show / hide, Tick next ----
 function acceleratorFrom(event: KeyboardEvent): string | null {
   if (['Control', 'Alt', 'Shift', 'Meta', 'OS'].includes(event.key)) return null;
   const mods = [event.ctrlKey && 'Ctrl', event.altKey && 'Alt', event.shiftKey && 'Shift', event.metaKey && 'Super'].filter(Boolean);
@@ -935,34 +947,68 @@ function acceleratorFrom(event: KeyboardEvent): string | null {
   return [...mods, event.code].join('+');
 }
 function stopRecording() {
-  recording = false;
-  shortcutButton.classList.remove('recording');
-  if (status) shortcutButton.textContent = shortcutLabel(status.toggleShortcut);
+  recording = null;
+  for (const button of [shortcutButton, tickShortcutButton]) button.classList.remove('recording');
+  if (status?.settingButtons) void call('set_buttons_mode', { on: false });
+  else if (status) render(status);
 }
-shortcutButton.addEventListener('click', () => {
-  recording = true;
-  shortcutButton.classList.add('recording');
-  shortcutButton.textContent = 'Press keys…';
+function startRecording(which: 'toggle' | 'tick') {
+  stopRecording();
+  recording = which;
+  const button = which === 'toggle' ? shortcutButton : tickShortcutButton;
+  button.classList.add('recording');
+  button.textContent = 'Press keys…';
   showMessage('#shortcut-error', null);
+}
+shortcutButton.addEventListener('click', () => startRecording('toggle'));
+tickShortcutButton.addEventListener('click', () => startRecording('tick'));
+tickButtonsButton.addEventListener('click', () => {
+  stopRecording();
+  showMessage('#shortcut-error', null);
+  void invoke<Status>('set_buttons_mode', { on: true }).then(render).catch((error) => showMessage('#shortcut-error', String(error)));
 });
+const settingKeys = (command: string, args: Record<string, unknown>) =>
+  void invoke<Status>(command, args)
+    .then((next) => { render(next); stopRecording(); })
+    .catch((error) => { stopRecording(); showMessage('#shortcut-error', String(error)); });
 document.addEventListener('keydown', (event) => {
+  const clears = event.key === 'Delete' || event.key === 'Backspace';
+  if (status?.settingButtons) {
+    event.preventDefault();
+    if (event.key === 'Escape') return stopRecording();
+    if (clears) settingKeys('clear_tick_buttons', {});
+    return;
+  }
   if (recording) {
     event.preventDefault();
     if (event.key === 'Escape') return stopRecording();
+    if (recording === 'tick' && clears) return settingKeys('set_tick_shortcut', { accelerator: null });
     const accelerator = acceleratorFrom(event);
     if (!accelerator) return;
-    void invoke<Status>('set_toggle_shortcut', { accelerator })
-      .then((next) => { stopRecording(); render(next); })
-      .catch((error) => { stopRecording(); showMessage('#shortcut-error', String(error)); });
+    if (recording === 'toggle') settingKeys('set_toggle_shortcut', { accelerator });
+    else settingKeys('set_tick_shortcut', { accelerator });
     return;
   }
   if (event.key === 'Escape') return setSettingsOpen(false);
-  // While the overlay itself has focus the global shortcut may not reach it.
-  if (status && acceleratorFrom(event)?.toLowerCase() === status.toggleShortcut.toLowerCase()) {
+  // While the overlay itself has focus the global shortcuts may not reach it.
+  const pressed = acceleratorFrom(event)?.toLowerCase();
+  if (status && pressed === status.toggleShortcut.toLowerCase()) {
     event.preventDefault();
     void call('set_visibility', { visible: false });
+  } else if (pressed && pressed === status?.tickShortcut?.toLowerCase()) {
+    event.preventDefault();
+    tickNext();
   }
 });
+
+/** "Tick next" (its key or the controller's buttons): the first open row of the list on show
+ *  is ticked, as a click on it would. Nothing outside a zone's checklist. */
+function tickNext() {
+  if (!lastTracker || panelMode(lastTracker, optionalContent.checked) !== 'checklist') return;
+  const next = listedSteps.find((step) => step.kind === 'objective' && step.state !== 'done');
+  if (!next) return;
+  void toggleStep(next.id).then(renderTracker).catch((error) => showMessage('#action-error', String(error)));
+}
 
 // ---- Window size and the clickable areas ----
 const panel = $('.panel');
@@ -1247,6 +1293,7 @@ async function start() {
     await step('restart-status', () => listen<{ step: string; error: string | null }>('restart-status', (event) => renderRestart(event.payload.step, event.payload.error)));
     await step('overlay-status', () => listen<Status>('overlay-status', (event) => render(event.payload)));
     await step('tracker-state', () => listen<TrackerView>('tracker-state', (event) => renderTracker(event.payload)));
+    await step('tick-next', () => listen('tick-next', tickNext));
     await step('identity-frame', () => listen<{ epoch: number; seq: number; full: OcrFrame; focused: OcrFrame; known: KnownCharacter[]; dryRun: boolean; click: [number, number] | null; look: number | null }>('identity-frame', (event) => {
       const { epoch, seq, full, focused, known, dryRun, click, look } = event.payload;
       try {
