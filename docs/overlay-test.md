@@ -27,7 +27,7 @@ One window: the panel (zone, checklist, recognised layout). The compass around t
 is parked with the radar (`RADAR` in `main.rs`): its window is not made; with the radar on it
 is a second window, shown only with "Compass (parked)" on. **Ctrl+Space** shows and hides them
 (settings: another shortcut). The lock button: locked, clicks pass through to the game
-except on the lock and the first line of each row a click may change (open, "probably done",
+except on the lock and the first line of each row a click may change (open or
 ticked by hand); unlocked, the gear appears left of the lock, the top bar drags the panel (on a
 layer surface its place is kept for the next start), and Settings holds "Update and restart"
 and "Quit". On Wayland the panel is a layer surface, so it stays above a fullscreen game.
@@ -38,8 +38,7 @@ and "Quit". On Wayland the panel is a layer surface, so it stays above a fullscr
 headless Chromium and runs their page checks: the click areas while locked, a double click, a
 clicked row's shield while the app has not answered, the now and passed rows, the problem lines
 and when they go, the header locked and unlocked (no zone name of `data/routes/` wraps), the
-levels' states and their note, the empty, unplanned and no-checklist states, the Settings rows,
-a "probably done" row. It fails on a page exception, a
+levels' states and their note, the empty, unplanned and no-checklist states, the Settings rows. It fails on a page exception, a
 console error or a failed check. It needs Chromium and the page served, so it is not part of
 `node --test scripts/`:
 

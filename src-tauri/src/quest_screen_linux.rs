@@ -114,7 +114,6 @@ mod tests {
         let mut reader = LineReader::load().unwrap();
         let read = lines(&mut reader, &image).unwrap();
         let reading = super::super::read(&read);
-        assert!(reading.single, "{read:?}");
         assert_eq!(reading.headers, 1, "{read:?}");
         assert_eq!(reading.quests["MudBurrower"].orders, BTreeSet::from([4]), "{read:?}");
     }

@@ -51,11 +51,6 @@ pub struct NpcLine {
     /// for scripts/check-triggers.mjs. Not used to match.
     #[serde(default)]
     pub id: Option<String>,
-    /// The boss of the next kill step rises on this line, though he may not speak: the
-    /// line starts his fight (`boss_after_line`). Only lines marked so; any other line
-    /// before a boss (the Wounded Man's "Find the Miller...", live v0.1.115) does not.
-    #[serde(default)]
-    pub emerges: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -101,13 +96,13 @@ impl TryFrom<RawTrigger> for Trigger {
             RawTrigger::ZoneEntered { area, after } => Ok(Trigger::ZoneEntered { area, after }),
             RawTrigger::NpcLine { area, speaker, text, lines, after } => {
                 let lines = match (speaker, text, lines.is_empty()) {
-                    (Some(speaker), Some(text), true) => vec![NpcLine { speaker, text, id: None, emerges: false }],
+                    (Some(speaker), Some(text), true) => vec![NpcLine { speaker, text, id: None }],
                     (None, None, false) => lines,
                     _ => return Err("npcLine needs either speaker and text, or lines".into()),
                 };
                 let lines: Vec<NpcLine> = lines
                     .into_iter()
-                    .map(|l| NpcLine { speaker: shown_text(&l.speaker), text: shown_text(&l.text), id: l.id, emerges: l.emerges })
+                    .map(|l| NpcLine { speaker: shown_text(&l.speaker), text: shown_text(&l.text), id: l.id })
                     .collect();
                 // An empty speaker or text would match nothing real, or an empty log line.
                 if lines.iter().any(|l| l.speaker.is_empty() || l.text.is_empty()) {
@@ -161,10 +156,6 @@ pub struct Step {
     /// waypoint grab before the Red Vale). Once it is done the row is not listed at all.
     #[serde(default)]
     pub until: Option<String>,
-    /// A boss that never speaks (the game's tables have no line for it: Areagne, Ervig,
-    /// the Crowbell, Candlemass): the app cannot see its fight, so its row is not `tracked`.
-    #[serde(default)]
-    pub silent: bool,
     /// Other zones a zone-entry trigger also counts from, besides the list's own: the Red
     /// Vale's "Portal to town" when the player walks back and takes the Grelwood's waypoint.
     #[serde(default, rename = "alsoFrom")]
@@ -292,13 +283,10 @@ fn is_system_line(speaker: &str, text: &str) -> bool {
 pub struct Completion {
     pub at: String,
     /// "log", "screen" (the quest tracker), "implied" (a later step was logged or read),
-    /// "map" (a boss's grey icon), "manual", or "likely" (`LIKELY`: probably done).
+    /// "map" (a boss's grey icon) or "manual". Nothing is ticked on a guess: what the app
+    /// cannot see is left to a click (owner, 2026-12-06).
     pub source: String,
     pub evidence: String,
-    /// Set on a "likely" tick made because this quest left the tracker's list
-    /// (`apply_screen`, `gone`): the quest read in the list again takes the tick back.
-    #[serde(default, rename = "questGone", skip_serializing_if = "Option::is_none")]
-    pub quest_gone: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -386,8 +374,7 @@ pub fn apply(routes: &[Route], progress: &mut Progress, timestamp: &str, event: 
     let mut ticks: BTreeMap<&str, (&Step, String, &str)> = BTreeMap::new();
     for (route, step) in routes.iter().flat_map(|r| r.steps.iter().map(move |s| (r, s))) {
         let Some(trigger) = &step.trigger else { continue };
-        // A kill only "likely" is still open to its kill line.
-        if !unconfirmed(progress, &step.id) || progress.dismissed.contains(&step.id) {
+        if progress.completed.contains_key(&step.id) || progress.dismissed.contains(&step.id) {
             continue;
         }
         let (evidence, source) = match (trigger, event) {
@@ -441,7 +428,7 @@ pub fn apply(routes: &[Route], progress: &mut Progress, timestamp: &str, event: 
     for (step, evidence, source) in ticks.into_values() {
         progress.completed.insert(
             step.id.clone(),
-            Completion { at: timestamp.to_string(), source: source.into(), evidence, quest_gone: None },
+            Completion { at: timestamp.to_string(), source: source.into(), evidence },
         );
         changed = true;
     }
@@ -513,74 +500,44 @@ fn imply_earlier(routes: &[Route], progress: &mut Progress, timestamp: &str, don
             }
             progress.completed.insert(
                 step.id.clone(),
-                Completion { at: timestamp.to_string(), source: "implied".into(), evidence: format!("Before {}", route.steps[last].id), quest_gone: None },
+                Completion { at: timestamp.to_string(), source: "implied".into(), evidence: format!("Before {}", route.steps[last].id) },
             );
         }
     }
 }
 
 /// Ticks the steps a confirmed quest-tracker state proves done (`quest_screen`), and the
-/// unseen steps before them as the log does. True when a row changed. A step unticked
-/// by hand stays unticked; a "likely" row becomes proven ("screen"), a confirmed one stays.
-///
-/// `gone`: the state was not read; the quest was missing from the list (`Confirmed::gone`).
-/// Loot labels or a tooltip over the column and a misread look the same as a finished quest,
-/// so the rows it would prove are only "probably done" (`LIKELY`, council F1 of 2026-12-05):
-/// the panel asks "done?", a click confirms, nothing before them is implied. Such a tick
-/// names its quest (`Completion::quest_gone`); when that quest is read in the list again at
-/// a state that does not prove the row, the tick is taken back: the row is open as before
-/// (the app's own tick: no `dismissed`). A state read later that proves it makes it "screen".
+/// unseen steps before them as the log does. True when a row was ticked. A step unticked
+/// by hand stays unticked.
 // The quest tracker is read on Windows and Linux (`quest_screen.rs`).
 #[cfg_attr(not(any(target_os = "windows", target_os = "linux")), allow(dead_code))]
-pub fn apply_screen(routes: &[Route], progress: &mut Progress, quest: &str, orders: &BTreeSet<u32>, evidence: &str, gone: bool) -> bool {
+pub fn apply_screen(routes: &[Route], progress: &mut Progress, quest: &str, orders: &BTreeSet<u32>, evidence: &str) -> bool {
     let done_before: BTreeSet<String> = progress.completed.keys().cloned().collect();
     let at = now_label();
-    let (mut ticked, mut changed) = (false, false);
+    let mut ticked = false;
     for step in routes.iter().flat_map(|r| &r.steps) {
-        if !step.screen.iter().any(|c| c.proves(quest, orders)) {
-            // The quest is in the list after all: what its leaving ticked is open again.
-            let by_leaving = progress.completed.get(&step.id).is_some_and(|done| done.source == LIKELY && done.quest_gone.as_deref() == Some(quest));
-            if by_leaving && !gone {
-                progress.completed.remove(&step.id);
-                changed = true;
-            }
+        if !step.screen.iter().any(|c| c.proves(quest, orders))
+            || progress.completed.contains_key(&step.id)
+            || progress.dismissed.contains(&step.id)
+        {
             continue;
         }
-        // A "probably done" row is still open to proof (R-F7); a confirmed one stays.
-        if !unconfirmed(progress, &step.id) || progress.dismissed.contains(&step.id) {
-            continue;
-        }
-        if gone {
-            // Already "probably done" (a quiet boss, or this quest gone before): as it is.
-            if !progress.completed.contains_key(&step.id) {
-                let done = Completion { at: at.clone(), source: LIKELY.into(), evidence: evidence.to_string(), quest_gone: Some(quest.to_string()) };
-                progress.completed.insert(step.id.clone(), done);
-                changed = true;
-            }
-            continue;
-        }
-        progress.completed.insert(
-            step.id.clone(),
-            Completion { at: at.clone(), source: "screen".into(), evidence: evidence.to_string(), quest_gone: None },
-        );
+        progress.completed.insert(step.id.clone(), Completion { at: at.clone(), source: "screen".into(), evidence: evidence.to_string() });
         ticked = true;
     }
     if ticked {
         imply_earlier(routes, progress, &at, &done_before);
     }
-    ticked || changed
+    ticked
 }
 
-/// Ticks or unticks a step by hand; a click on a "likely" kill confirms it (it stays done).
+/// Ticks or unticks a step by hand.
 pub fn toggle(routes: &[Route], progress: &mut Progress, id: &str) -> Result<(), String> {
     let step = routes.iter().flat_map(|r| &r.steps).find(|s| s.id == id).ok_or("Unknown step")?;
     if step.kind != "objective" {
         return Err("Only objectives can be ticked".into());
     }
-    if progress.completed.get(id).is_some_and(|done| done.source == LIKELY) {
-        // A click on a "probably done" kill confirms it.
-        progress.completed.insert(id.to_string(), Completion { at: now_label(), source: "manual".into(), evidence: "Confirmed by hand".into(), quest_gone: None });
-    } else if let Some(done) = progress.completed.remove(id) {
+    if let Some(done) = progress.completed.remove(id) {
         // Unticking what the app ticked tells it not to tick that step again. Taking
         // back one's own click does not: the step is simply open again.
         if done.source != "manual" {
@@ -590,7 +547,7 @@ pub fn toggle(routes: &[Route], progress: &mut Progress, id: &str) -> Result<(),
         progress.dismissed.remove(id);
         progress.completed.insert(
             id.to_string(),
-            Completion { at: now_label(), source: "manual".into(), evidence: "Ticked by hand".into(), quest_gone: None },
+            Completion { at: now_label(), source: "manual".into(), evidence: "Ticked by hand".into() },
         );
     }
     Ok(())
@@ -614,7 +571,7 @@ pub struct StepView {
     target: Option<String>,
     /// "done", "open" (watched in the log) or "manual" (no log trigger known).
     state: String,
-    /// "log", "screen", "implied", "map", "manual", or "likely" (a boss quiet for 30 s).
+    /// "log", "screen", "implied", "map" or "manual".
     source: Option<String>,
     /// The app can tick this row by itself on this platform (`tracked`).
     tracked: bool,
@@ -699,7 +656,7 @@ fn reopen_town_trip(routes: &[Route], progress: &mut Progress, town: &str, zone:
             visits[i] == visits[at]
                 && earlier.kind == "objective"
                 && !earlier.optional
-                && (earlier.trigger.is_some() || !earlier.screen.is_empty() || (is_boss(earlier) && !earlier.silent))
+                && (earlier.trigger.is_some() || !earlier.screen.is_empty())
                 && listed(earlier, progress)
                 && !done(&earlier.id)
         };
@@ -755,14 +712,11 @@ fn is_boss(step: &Step) -> bool {
     step.parts.iter().any(|p| p.style.as_deref() == Some("boss"))
 }
 
-/// Whether the app can tick a step by itself in this run: a log trigger, a boss kill (its
-/// fight starts when the boss speaks and ends with the kill line or as "likely" after
-/// `FIGHT_QUIET`; not a boss marked `silent`: it never speaks, so no fight is seen), and
-/// while the quest tracker is read (`quest_reading`: `Inner::quest_reading`) a quest-tracker
-/// rule. Otherwise a click or an implied tick only.
+/// Whether the app can tick a step by itself in this run: a log trigger, and while the quest
+/// tracker is read (`quest_reading`: `Inner::quest_reading`) a quest-tracker rule. Otherwise a
+/// click or an implied tick only.
 pub fn tracked(step: &Step, quest_reading: bool) -> bool {
-    step.kind == "objective"
-        && (step.trigger.is_some() || (is_boss(step) && !step.silent) || (quest_reading && !step.screen.is_empty()))
+    step.kind == "objective" && (step.trigger.is_some() || (quest_reading && !step.screen.is_empty()))
 }
 
 /// Whether a step's trigger is a zone entry into another area: it leaves the zone.
@@ -926,8 +880,8 @@ pub struct TrackerView {
     /// saw them (the way draws its triangle hollow).
     last_seen_by_hand: bool,
     /// A row of this zone changed in this stay, since the player was last seen there (or since
-    /// the entry), by something that does not show where they are: an untick, a "likely" kill,
-    /// the map's grey icon, a catch-up reading of the quest tracker, an implied tick without an
+    /// the entry), by something that does not show where they are: an untick, the map's grey
+    /// icon, a catch-up reading of the quest tracker, an implied tick without an
     /// observation (`Inner::changed_unseen`). Where the player stands is then not known: neither
     /// the last place seen nor the entrance or door.
     changed_unseen: bool,
@@ -960,8 +914,7 @@ pub struct Inner {
     pub identity: crate::identity::Recognition,
     pub log: LogStatus,
     pub save_path: Option<PathBuf>,
-    /// The page's "Optional content" is off: the compass passes over optional steps, and an
-    /// optional boss starts no fight (`hear_boss`).
+    /// The page's "Optional content" is off: the compass passes over optional steps.
     pub skip_optional: bool,
     /// Whether the quest tracker is read in this run (`quest_screen::reading`, asked once at
     /// the start): the system reads it and `BATONGA_SCREEN_RECOGNITION=0` is not set. Without
@@ -969,8 +922,6 @@ pub struct Inner {
     /// "manual" (W1b, 2026-12-06: with the switch set such a row kept the marker of a row the
     /// app ticks, and the player waited for a tick that could not come).
     pub quest_reading: bool,
-    /// A boss fight under way (see `Fight`).
-    pub fight: Option<Fight>,
     /// The player is in a zone: false from a game start (login, character selection)
     /// until the first zone is entered. The compass shows only in a zone.
     pub in_zone: bool,
@@ -1023,14 +974,13 @@ pub struct Session {
 
 /// A tick that observes the player at that moment: a log line (a kill, a talk, an entry) or a
 /// watched change on the quest tracker (`Inner::apply_screen`). Not an implied tick (a later row
-/// was seen: it says nothing about where the player is), a boss gone quiet ("likely", 30 s after
-/// the fight) or the map's grey icon (read whenever the map is opened). A tick by hand is the
-/// player's word for it (`by_hand`).
+/// was seen: it says nothing about where the player is) or the map's grey icon (read whenever
+/// the map is opened). A tick by hand is the player's word for it (`by_hand`).
 fn observes(done: &Completion) -> bool {
     done.source == "log" || done.source == "screen"
 }
 
-/// A tick by hand: a click on an open row, or one that confirms a "likely" kill (`toggle`).
+/// A tick by hand: a click on an open row (`toggle`).
 fn by_hand(done: &Completion) -> bool {
     done.source == "manual"
 }
@@ -1042,7 +992,6 @@ impl Inner {
     /// line's event.
     pub fn read_line(&mut self, line: &str, live: bool, running: bool) -> (bool, Option<LogEvent>) {
         if live && is_death(line) {
-            self.fight = None;
             self.session.died = true;
         }
         // Who is playing, from the log (the main source on every platform), and its level.
@@ -1053,14 +1002,13 @@ impl Inner {
             changed |= characters.new_session(progress, Some(line.to_string()));
             characters.keep_chosen(progress);
             self.in_zone = false;
-            self.fight = None;
         }
         let parsed = parse_line(line);
         if let Some((timestamp, event)) = &parsed {
             if let LogEvent::ZoneEntered { area, .. } = event {
                 changed |= self.meets_new_character(area);
             }
-            let Inner { routes, progress, fight, in_zone, characters, skip_optional, .. } = self;
+            let Inner { routes, progress, in_zone, characters, .. } = self;
             // Not the backlog read on start: it may be another character's.
             if live && characters.active.is_none() {
                 if characters.unbound.len() == crate::characters::UNBOUND_EVENTS {
@@ -1069,16 +1017,8 @@ impl Inner {
                 characters.unbound.push((timestamp.clone(), event.clone(), progress.current_area.clone()));
             }
             changed |= apply(routes, progress, timestamp, event);
-            match event {
-                // A new zone: whatever fight there was is behind the player.
-                LogEvent::ZoneEntered { .. } => {
-                    *fight = None;
-                    *in_zone = running && live;
-                }
-                LogEvent::Dialogue { speaker, text } if live && *in_zone => {
-                    changed |= hear_boss(routes, progress, fight, *skip_optional, speaker, text);
-                }
-                LogEvent::Dialogue { .. } => {}
+            if let LogEvent::ZoneEntered { .. } = event {
+                *in_zone = running && live;
             }
         }
         // After the line's ticks: an entry's own ticks are not made in the zone entered.
@@ -1214,7 +1154,7 @@ impl Inner {
     /// where one line ticks several; the implied ticks that come with it say nothing more.
     /// Without one, a row ticked by hand (`by_hand`) is where the player says they are: a click
     /// is looked at when made (`click`), so it is later than any other change found with
-    /// it. Any other change (an untick, a "likely" kill, a map tick, a catch-up reading, implied
+    /// it. Any other change (an untick, a map tick, a catch-up reading, implied
     /// ticks alone) leaves where the player is unknown until the next observation or tick by
     /// hand. Ticks are applied as they happen (the log line by line, the tracker when read), so
     /// the last one noted is the last by time; the two kinds of `Completion::at` (the log's local
@@ -1260,8 +1200,8 @@ impl Inner {
 
     /// A row of this zone changed in this stay since the player was last seen (or since the
     /// entry) by something else than an observation or a tick by hand
-    /// (`TrackerView::changed_unseen`): noted at a look, or changed since the last one (a
-    /// "likely" kill or a map tick between log lines). Also after a character switch in the zone
+    /// (`TrackerView::changed_unseen`): noted at a look, or changed since the last one (a map
+    /// tick between log lines). Also after a character switch in the zone
     /// (the ticks are another character's).
     fn changed_unseen(&self) -> bool {
         let Some((character, _)) = &self.session.entered else { return false };
@@ -1312,118 +1252,6 @@ fn zone_since_start(text: &str) -> bool {
     let last = text.lines().rev().find(|line| session_boundary(line));
     let after = last.and_then(|line| text.rfind(line)).map_or(text, |at| &text[at..]);
     after.contains("Generating level ") || last.is_none()
-}
-
-/// A boss fight under way, for the kill it may tick "likely" (`settle_fight`). It starts
-/// when a boss of the zone whose kill step is open speaks (live lines only), and ends
-/// when that step is ticked, the player dies or changes zone, or the boss has said
-/// nothing for `FIGHT_QUIET` (bosses bark every few seconds while they fight; one that
-/// never speaks starts no fight).
-#[derive(Debug, Clone, PartialEq)]
-pub struct Fight {
-    /// The boss's kill step.
-    pub step: String,
-    /// When the boss last spoke.
-    pub last_line: std::time::Instant,
-    /// Other bosses of the zone heard before this one, each with its last line: their kills
-    /// are settled on their own timers (`Inner::settle_fight`). Cleared with the fight.
-    pub earlier: Vec<(String, std::time::Instant)>,
-}
-
-/// A boss silent for this long is taken to be dead or left behind. The Bloated Miller's
-/// lines came at most 19 s apart in two logged fights.
-pub const FIGHT_QUIET: Duration = Duration::from_secs(30);
-
-/// The open kill step in `area` of the boss who is speaking. As in the layout recorder,
-/// the speaker must contain the checklist's boss name (at least four letters), so
-/// "Beira" matches "Beira of the Rotten Pack". Where the kill row has a line trigger whose
-/// speakers carry the boss's name, only those speakers count (R-F3 of 2026-11-13): "Lachlann
-/// the Lost", the man at the gate, is not "Lachlann of Endless Lament", the boss. A trigger
-/// spoken by someone else (Mortimer for the Miller) leaves the name rule as it was.
-pub fn boss_step<'a>(routes: &'a [Route], progress: &Progress, area: &str, speaker: &str) -> Option<&'a Step> {
-    let speaker = speaker.to_lowercase();
-    routes.iter().filter(|r| r.zone.id == area).flat_map(|r| &r.steps).find(|step| {
-        let Some(name) = boss_name(step) else { return false };
-        let own = own_speakers(step);
-        unconfirmed(progress, &step.id)
-            && name.len() >= 4
-            && speaker.contains(&name)
-            && (own.is_empty() || own.contains(&speaker))
-    })
-}
-
-/// A kill row's boss name, lower case.
-fn boss_name(step: &Step) -> Option<String> {
-    step.parts.iter().find(|p| p.style.as_deref() == Some("boss")).map(|p| p.text.trim().to_lowercase())
-}
-
-/// The speakers of a kill row's own line trigger that carry the boss's name, lower case:
-/// the boss's own forms. Empty when the row has no line trigger or others say it.
-fn own_speakers(step: &Step) -> Vec<String> {
-    match (&step.trigger, boss_name(step)) {
-        (Some(Trigger::NpcLine { lines, .. }), Some(name)) => {
-            lines.iter().map(|l| l.speaker.to_lowercase()).filter(|s| s.contains(&name)).collect()
-        }
-        _ => Vec::new(),
-    }
-}
-
-/// A step not yet known done: open, or only "likely" (`LIKELY`).
-fn unconfirmed(progress: &Progress, id: &str) -> bool {
-    progress.completed.get(id).is_none_or(|done| done.source == LIKELY)
-}
-
-/// The source of a step taken as probably done: a kill whose boss was quiet for `FIGHT_QUIET`
-/// (`Inner::probably_done`), or a step whose quest left the tracker's list (`apply_screen`,
-/// `gone`). The panel shows "done?", a click confirms; proof (a kill line, a tracker state)
-/// makes it a proven tick. Only a boss's fight starts or ends by it (`hear_boss`,
-/// `settle_fight` work on kill rows): a talk probably done touches no fight.
-pub const LIKELY: &str = "likely";
-
-/// A live line in the current zone: a boss of the zone whose kill is not confirmed speaks
-/// (or emerges): its fight starts, or resumes. A row ticked as "likely" opens again: the
-/// boss is not dead. True when a row opened again.
-///
-/// With `skip_optional` ("Optional content" off) an optional boss starts no fight: its row is
-/// not listed, so it is not ticked "likely" (Kedge Bay's Doran). Its kill
-/// line, when it has one, still ticks it (`apply`).
-pub fn hear_boss(routes: &[Route], progress: &mut Progress, fight: &mut Option<Fight>, skip_optional: bool, speaker: &str, text: &str) -> bool {
-    let area = progress.current_area.clone().unwrap_or_default();
-    let step = boss_step(routes, progress, &area, speaker).or_else(|| boss_after_line(routes, progress, &area, text));
-    let Some(step) = step.filter(|step| !(skip_optional && step.optional)) else {
-        return false;
-    };
-    // Another boss heard before keeps its own timer (R-F8): Areagne, then Gerung.
-    let mut earlier = Vec::new();
-    if let Some(current) = fight.take() {
-        earlier = current.earlier;
-        if current.step != step.id {
-            earlier.push((current.step, current.last_line));
-        }
-    }
-    earlier.retain(|(id, _)| *id != step.id);
-    *fight = Some(Fight { step: step.id.clone(), last_line: std::time::Instant::now(), earlier });
-    let reopened = progress.completed.get(&step.id).is_some_and(|done| done.source == LIKELY);
-    if reopened {
-        progress.completed.remove(&step.id);
-    }
-    reopened
-}
-
-/// The open kill step that follows the step this line triggers, in `area`, when the line
-/// is marked `emerges`: the line a boss emerges on starts his fight though he does not say it (the Rust King rises at the third
-/// obelisk with a "Ghostly Voice" line, then may say nothing: the owner's fight of 2026-11-13).
-pub fn boss_after_line<'a>(routes: &'a [Route], progress: &Progress, area: &str, text: &str) -> Option<&'a Step> {
-    let route = routes.iter().find(|r| r.zone.id == area)?;
-    let said = |step: &Step| matches!(&step.trigger, Some(Trigger::NpcLine { lines, .. }) if lines.iter().any(|l| l.emerges && l.text == text));
-    let at = route.steps.iter().position(said)?;
-    route.steps[at + 1..]
-        .iter()
-        .filter(|step| step.kind == "objective")
-        .find(|step| step.parts.iter().any(|p| p.style.as_deref() == Some("boss")))
-        // A boss with lines of its own starts its fight by them only (R-F3): Lachlann's
-        // fight does not start at the Memorial Gate's line.
-        .filter(|step| unconfirmed(progress, &step.id) && own_speakers(step).is_empty())
 }
 
 /// The character a log line names: a level-up (`: <name> (<Class>) is now level <n>`) or a
@@ -1488,57 +1316,6 @@ fn is_death(line: &str) -> bool {
 
 
 impl Inner {
-    /// Ends the fight when its step is ticked or the boss has been quiet too long. A boss
-    /// quiet that long, with the player still alive in the zone (a death or a zone change
-    /// ends the fight first), is taken as probably killed: ticked as "likely" (owner,
-    /// decision 4 of 2026-11-13: the arrow moves on, a click confirms). The same boss
-    /// speaking again opens it again (`hear_boss`). Unticking it by hand keeps it open.
-    /// A kill ticked in any way ends its boss's fight: proven, or "likely" because its quest
-    /// left the tracker's list while the fight was on (`apply_screen`; a kill "likely" from
-    /// before opened again when the boss spoke, `hear_boss`). Only a boss's own kill row does:
-    /// a talk "probably done" ends no fight.
-    /// True when a fight ended.
-    pub fn settle_fight(&mut self) -> bool {
-        let Some(fight) = self.fight.take() else { return false };
-        // Bosses heard earlier in the fight, each on its own timer (R-F8 of 2026-11-13).
-        let mut earlier = Vec::new();
-        for (step, last_line) in fight.earlier {
-            if self.progress.completed.contains_key(&step) {
-                continue;
-            }
-            if last_line.elapsed() > FIGHT_QUIET {
-                self.probably_done(&step);
-                continue;
-            }
-            earlier.push((step, last_line));
-        }
-        let killed = self.progress.completed.contains_key(&fight.step);
-        if !killed && fight.last_line.elapsed() <= FIGHT_QUIET {
-            self.fight = Some(Fight { earlier, ..fight });
-            return false;
-        }
-        if !killed {
-            self.probably_done(&fight.step);
-        }
-        // The kill came while another boss heard before is not yet quiet: its fight goes on.
-        if let Some(at) = (0..earlier.len()).max_by_key(|&i| earlier[i].1) {
-            let (step, last_line) = earlier.remove(at);
-            self.fight = Some(Fight { step, last_line, earlier });
-            return false;
-        }
-        true
-    }
-
-    /// A boss quiet for `FIGHT_QUIET`: its kill is ticked as "likely", unless unticked by hand.
-    fn probably_done(&mut self, step: &str) {
-        if !self.progress.dismissed.contains(step) {
-            self.progress.completed.insert(
-                step.to_string(),
-                Completion { at: now_label(), source: LIKELY.into(), evidence: "The boss fell silent for 30 s: probably killed".into(), quest_gone: None },
-            );
-        }
-    }
-
     /// Ticks the kill steps of the current zone's bosses the map shows dead
     /// (`Recorder::dead_bosses`: the boss's own icon seen alive, then grey at the same
     /// place). True when a step was ticked. A step unticked by hand stays unticked.
@@ -1551,14 +1328,14 @@ impl Inner {
                 continue;
             };
             if !dead.iter().any(|name| name == boss)
-                || !unconfirmed(progress, &step.id)
+                || progress.completed.contains_key(&step.id)
                 || progress.dismissed.contains(&step.id)
             {
                 continue;
             }
             progress.completed.insert(
                 step.id.clone(),
-                Completion { at: now_label(), source: "map".into(), evidence: format!("The map shows {boss}'s icon grey"), quest_gone: None },
+                Completion { at: now_label(), source: "map".into(), evidence: format!("The map shows {boss}'s icon grey") },
             );
             ticked = true;
         }
@@ -1571,11 +1348,7 @@ impl Inner {
     pub fn screen_watch(&self) -> Option<String> {
         let character = self.characters.active.clone()?;
         let open = self.routes.iter().flat_map(|r| &r.steps).any(|step| {
-            // A "likely" row is still open to the tracker: to its proof, and to being taken
-            // back when its quest is read in the list again (`apply_screen`).
-            !step.screen.is_empty()
-                && unconfirmed(&self.progress, &step.id)
-                && !self.progress.dismissed.contains(&step.id)
+            !step.screen.is_empty() && !self.progress.completed.contains_key(&step.id) && !self.progress.dismissed.contains(&step.id)
         });
         (self.in_zone && open).then_some(character)
     }
@@ -1583,13 +1356,11 @@ impl Inner {
     /// A state the quest tracker confirmed: its rows ticked (`apply_screen`). A `watched` change
     /// is an observation of the player (`Inner::look`); a catch-up (the first reading after a
     /// start or a character switch, one after the tracker was covered) ticks the rows all the
-    /// same, but leaves where the player is unknown (`quest_screen::Confirmed::watched`). So
-    /// does a quest that left the list (`gone`): its rows are only "probably done", and a row
-    /// opened again (the quest read in the list after all) is no sighting either. True when a
-    /// row changed.
+    /// same, but leaves where the player is unknown (`quest_screen::Confirmed::watched`). True
+    /// when a row was ticked.
     #[cfg_attr(not(any(target_os = "windows", target_os = "linux")), allow(dead_code))]
-    pub fn apply_screen(&mut self, quest: &str, orders: &BTreeSet<u32>, evidence: &str, watched: bool, gone: bool) -> bool {
-        let changed = apply_screen(&self.routes, &mut self.progress, quest, orders, evidence, gone);
+    pub fn apply_screen(&mut self, quest: &str, orders: &BTreeSet<u32>, evidence: &str, watched: bool) -> bool {
+        let changed = apply_screen(&self.routes, &mut self.progress, quest, orders, evidence);
         if changed {
             self.look(watched, None);
         }
@@ -1759,7 +1530,6 @@ pub fn init(app: &AppHandle) -> Tracker {
         save_path,
         skip_optional: false,
         quest_reading: crate::quest_screen::reading(),
-        fight: None,
         in_zone: false,
         saved_at: Default::default(), session: Default::default(), problems: Default::default(),
     }))
@@ -1989,7 +1759,7 @@ struct Tail {
     /// Whether the end of this file was reached since it was opened. What it holds before that
     /// is history, not play happening now: at the app's start, and (T2b, 2026-12-05) in a file
     /// put in the path's place, which was read as live play (an old zone entry shown as the
-    /// zone, old dialogue starting a fight or held for an unknown character).
+    /// zone, old dialogue held for an unknown character).
     live: bool,
     /// Whether the end of this file says where the player is now: the game's own log, as the
     /// app found it at its start and read it on. Not a file that took the path's place or was
@@ -2288,7 +2058,6 @@ fn read_on(app: &AppHandle, path_text: &str, tail: &mut Tail) -> std::io::Result
                     tick_map_kills(app);
                 }
             }
-            settle_quiet_fight(app);
         });
         std::thread::sleep(POLL);
     }
@@ -2379,15 +2148,6 @@ fn process(app: &AppHandle, path: &str, file: (Option<u64>, u64), bytes: &[u8], 
         inner.sync_navigation(app);
         let _ = app.emit("tracker-state", inner.view());
     }
-    // After the checklist is up to date: a kill ticked in this batch ends the fight. A boss
-    // heard earlier and quiet since is ticked "likely" here: shown at once.
-    let before = inner.progress.completed.clone();
-    inner.settle_fight();
-    if inner.progress.completed != before {
-        inner.sync_navigation(app);
-        inner.save();
-        let _ = app.emit("tracker-state", inner.view());
-    }
     let in_zone = inner.in_zone;
     drop(inner);
     if in_zone != was_in_zone {
@@ -2404,7 +2164,6 @@ fn set_in_zone(app: &AppHandle, in_zone: bool) {
     let mut profile_changed = false;
     if !in_zone {
         crate::identity::set_context(false, false);
-        inner.fight = None;
         let Inner { characters, progress, .. } = &mut *inner;
         profile_changed = characters.new_session(progress, None);
         characters.keep_chosen(progress);
@@ -2437,20 +2196,6 @@ fn tick_map_kills(app: &AppHandle) {
     inner.sync_navigation(app);
     inner.save();
     let _ = app.emit("tracker-state", inner.view());
-    inner.settle_fight();
-}
-
-/// Between log lines: ends a fight whose boss has gone quiet.
-fn settle_quiet_fight(app: &AppHandle) {
-    let tracker = app.state::<Tracker>();
-    let mut inner = crate::relock(&tracker.0);
-    let before = inner.progress.completed.len();
-    inner.settle_fight();
-    if inner.progress.completed.len() != before {
-        inner.sync_navigation(app);
-        inner.save();
-        let _ = app.emit("tracker-state", inner.view());
-    }
 }
 
 #[cfg(test)]
@@ -2480,7 +2225,7 @@ mod tests {
             let lines: Vec<String> = lines.iter().map(|l| l.to_string()).collect();
             for _ in 0..times {
                 for c in watcher.frame(&read(&lines)) {
-                    apply_screen(&routes, progress, &c.quest, &c.orders, &c.evidence, c.gone);
+                    apply_screen(&routes, progress, &c.quest, &c.orders, &c.evidence);
                 }
             }
         };
@@ -2493,137 +2238,16 @@ mod tests {
         assert_eq!(kill.source, "screen");
         assert!(kill.evidence.contains("Enter the logging encampment"));
         assert!(!progress.completed.contains_key("talk-renly"));
-        // In town, then Renly's reward: the quest leaves the list, his next one shows.
+        // In town, then Renly's reward: the quest leaves the list, his next one shows. Absence
+        // is no proof: the talk is left to a click (owner, 2026-12-06).
         feed(&mut progress, &["Reaching Clearfell", "Talk to the Blacksmith"], 2);
-        assert!(!progress.completed.contains_key("talk-renly"));
-        // Absence is no proof (Q1): "probably done", and nothing before it implied.
         feed(&mut progress, &["Treacherous Ground", "Search Clearfell to find the Mud Burrow entrance", "Slay the Devourer in its lair"], 3);
-        assert_eq!(progress.completed["talk-renly"].source, LIKELY);
-        assert_eq!(progress.completed["talk-renly"].quest_gone.as_deref(), Some("TheMiller"));
+        assert!(!progress.completed.contains_key("talk-renly"));
         // A step unticked by hand is not ticked again.
         let mut progress = Progress::default();
         progress.dismissed.insert("kill-bloated-miller".into());
-        apply_screen(&routes, &mut progress, "TheMiller", &BTreeSet::from([4]), "test", false);
+        apply_screen(&routes, &mut progress, "TheMiller", &BTreeSet::from([4]), "test");
         assert!(!progress.completed.contains_key("kill-bloated-miller"));
-    }
-
-    /// Q1 (council F1 of 2026-12-05): a quest missing from the tracker is absence, not a state
-    /// read: loot labels over the column or a misread look the same as a finished quest. Its
-    /// rows are "probably done" (the panel's "done?"), never "screen"; the quest read in the list
-    /// again takes them back; a click confirms; a row unticked by hand stays unticked.
-    #[test]
-    fn a_quest_gone_from_the_tracker_is_only_probably_done() {
-        use crate::quest_screen::{read, Watcher};
-        let reward = ["Reaching Clearfell", "Take Renly's reward", "Treacherous Ground", "Kill the Devourer"];
-        let without = ["Treacherous Ground", "Kill the Devourer"];
-        let feed = |inner: &mut Inner, watcher: &mut Watcher, lines: &[&str], times: usize| {
-            let lines: Vec<String> = lines.iter().map(|l| l.to_string()).collect();
-            for _ in 0..times {
-                for c in watcher.frame(&read(&lines)) {
-                    inner.apply_screen(&c.quest, &c.orders, &c.evidence, c.watched, c.gone);
-                }
-            }
-        };
-        let row = |inner: &Inner, id: &str| {
-            let view = inner.view();
-            let row = view.steps.iter().find(|s| s.id == id).unwrap().clone();
-            (row.state, row.source)
-        };
-        let mut inner = playing();
-        let mut watcher = Watcher::default();
-        play(&mut inner, &[enter("G1_1"), enter("G1_town")]);
-        feed(&mut inner, &mut watcher, &reward, 2);
-        assert_eq!(inner.progress.completed["kill-bloated-miller"].source, "screen", "a state read is proof");
-        assert_eq!(row(&inner, "talk-renly"), ("open".into(), None));
-        // The quest's lines missing for three reads while the quest below still reads.
-        let before = inner.progress.completed.clone();
-        feed(&mut inner, &mut watcher, &without, 3);
-        let talk = inner.progress.completed["talk-renly"].clone();
-        assert_eq!((talk.source.as_str(), talk.quest_gone.as_deref()), (LIKELY, Some("TheMiller")));
-        assert_eq!(row(&inner, "talk-renly"), ("done".into(), Some(LIKELY.into())), "the panel's \"done?\"");
-        let new: Vec<&String> = inner.progress.completed.keys().filter(|id| !before.contains_key(*id)).collect();
-        assert_eq!(new, ["talk-renly"], "nothing else ticked, nothing implied");
-        assert!(inner.view().last_seen.is_none() && inner.view().changed_unseen, "no sighting of the player");
-        assert!(inner.screen_watch().is_some(), "the tracker is still read for it");
-        // The quest read again at its earlier state: the row is open as before, not held back.
-        feed(&mut inner, &mut watcher, &reward, 2);
-        assert_eq!(row(&inner, "talk-renly"), ("open".into(), None));
-        assert!(inner.progress.dismissed.is_empty(), "the app's own tick: no hold");
-        assert_eq!(inner.progress.completed["kill-bloated-miller"].source, "screen", "a proven row stays");
-        // Gone again, then a click: confirmed, and the quest read again no longer opens it.
-        feed(&mut inner, &mut watcher, &without, 3);
-        assert_eq!(inner.progress.completed["talk-renly"].source, LIKELY);
-        toggle(&inner.routes.clone(), &mut inner.progress, "talk-renly").unwrap();
-        assert_eq!(inner.progress.completed["talk-renly"].source, "manual");
-        feed(&mut inner, &mut watcher, &reward, 2);
-        assert_eq!(inner.progress.completed["talk-renly"].source, "manual", "the player's tick");
-        // A real completion read later proves a "probably done" row (the log's line would too).
-        let mut inner = playing();
-        let mut watcher = Watcher::default();
-        play(&mut inner, &[enter("G1_1"), enter("G1_town")]);
-        feed(&mut inner, &mut watcher, &reward, 2);
-        feed(&mut inner, &mut watcher, &without, 3);
-        assert_eq!(inner.progress.completed["talk-renly"].source, LIKELY);
-        feed(&mut inner, &mut watcher, &["Reaching Clearfell", "Quest Complete", "Treacherous Ground", "Kill the Devourer"], 2);
-        let talk = &inner.progress.completed["talk-renly"];
-        assert_eq!((talk.source.as_str(), talk.quest_gone.as_deref()), ("screen", None), "the quest's completed state, read");
-        // A row unticked by hand (the app's tick taken back) stays unticked.
-        let mut inner = playing();
-        let mut watcher = Watcher::default();
-        play(&mut inner, &[enter("G1_1"), enter("G1_town")]);
-        inner.progress.dismissed.insert("talk-renly".into());
-        feed(&mut inner, &mut watcher, &reward, 2);
-        feed(&mut inner, &mut watcher, &without, 3);
-        assert_eq!(row(&inner, "talk-renly"), ("open".into(), None));
-        // It survives a restart: the tick and the quest it waits for are saved.
-        let saved: Completion = serde_json::from_str(&serde_json::to_string(&talk.clone()).unwrap()).unwrap();
-        assert_eq!(saved, *talk);
-        let likely = Completion { at: "now".into(), source: LIKELY.into(), evidence: String::new(), quest_gone: Some("TheMiller".into()) };
-        assert_eq!(serde_json::from_str::<Completion>(&serde_json::to_string(&likely).unwrap()).unwrap(), likely);
-        assert!(serde_json::from_str::<Completion>(r#"{"at":"a","source":"log","evidence":"e"}"#).unwrap().quest_gone.is_none(), "an older file");
-    }
-
-    /// Q1: "probably done" starts and ends a fight for a boss's own kill row only. A talk gone
-    /// from the tracker during a fight leaves the fight on; a kill whose quest left the list
-    /// (Krutog: no kill line, no later state) ends its fight as its proof did before, and the
-    /// boss speaking again opens the row and resumes the fight.
-    #[test]
-    fn a_talk_probably_done_touches_no_fight() {
-        let complete = BTreeSet::from([0]);
-        let mut inner = playing();
-        play(&mut inner, &[enter("G1_2")]);
-        let Inner { routes, progress, fight, .. } = &mut inner;
-        hear_boss(routes, progress, fight, false, "Beira of the Rotten Pack", "Cold...");
-        assert!(inner.apply_screen("TheMiller", &complete, "left the list", true, true));
-        assert_eq!(inner.progress.completed["talk-renly"].source, LIKELY);
-        assert!(!inner.settle_fight(), "Beira's fight goes on");
-        assert_eq!(inner.fight.as_ref().unwrap().step, "kill-beira");
-        assert!(!inner.progress.completed.contains_key("kill-beira"));
-        // The talk "probably done" is no boss: a line by its NPC starts no fight and keeps the tick.
-        let Inner { routes, progress, fight, .. } = &mut inner;
-        *fight = None;
-        progress.current_area = Some("G1_town".into());
-        assert!(!hear_boss(routes, progress, fight, false, "Renly", "Welcome."));
-        assert!(fight.is_none());
-        assert_eq!(inner.progress.completed["talk-renly"].source, LIKELY);
-        // A kill row: Krutog's quest leaves the list while he fights.
-        let mut inner = playing();
-        play(&mut inner, &[enter("G4_1_2")]);
-        let Inner { routes, progress, fight, .. } = &mut inner;
-        hear_boss(routes, progress, fight, false, "Krutog", "...");
-        assert_eq!(fight.as_ref().unwrap().step, "kill-krutog");
-        assert!(inner.apply_screen("Act4KillGoblinGiant", &complete, "left the list", true, true));
-        assert_eq!(inner.progress.completed["kill-krutog"].source, LIKELY);
-        assert!(inner.settle_fight(), "the kill row is ticked: the fight is over");
-        let Inner { routes, progress, fight, .. } = &mut inner;
-        assert!(hear_boss(routes, progress, fight, false, "Krutog", "..."), "he speaks: not dead");
-        assert!(!inner.progress.completed.contains_key("kill-krutog"));
-        assert_eq!(inner.fight.as_ref().unwrap().step, "kill-krutog");
-        // Quiet for 30 s, then the quest gone again: the quiet boss's tick stays as it is.
-        inner.fight.as_mut().unwrap().last_line = std::time::Instant::now() - FIGHT_QUIET - Duration::from_secs(1);
-        assert!(inner.settle_fight());
-        assert!(!inner.apply_screen("Act4KillGoblinGiant", &complete, "left the list", true, true), "already probably done");
-        assert_eq!(inner.progress.completed["kill-krutog"].quest_gone, None);
     }
 
     #[test]
@@ -2880,7 +2504,7 @@ mod tests {
             routes: vec![route], progress: Progress::default(), characters: Default::default(),
             identity: Default::default(),
             log: LogStatus { connected: true, path: None, message: String::new() },
-            save_path: None, skip_optional: false, quest_reading: crate::quest_screen::READS, fight: None,
+            save_path: None, skip_optional: false, quest_reading: crate::quest_screen::READS,
             in_zone: false, saved_at: Default::default(), session: Default::default(), problems: Default::default(),
         };
         // The hero did the detour last login.
@@ -3241,22 +2865,18 @@ mod tests {
         play(&mut inner, &[npc("Mortimer", "Well done! Please come inside.")]);
         play(&mut inner, &[line("INFO", "Async connecting to mil.login.pathofexile2.com:21270")]);
         assert!(here(&inner).is_empty());
-        // A boss gone "probably done" here.
+        // A boss the map shows dead here.
         let mut inner = playing();
         play(&mut inner, &[enter("G1_2")]);
-        let Inner { routes, progress, fight, .. } = &mut inner;
-        hear_boss(routes, progress, fight, false, "Beira of the Rotten Pack", "Cold...");
-        inner.fight.as_mut().unwrap().last_line = std::time::Instant::now() - FIGHT_QUIET - Duration::from_secs(1);
-        assert!(inner.settle_fight());
-        assert_eq!(inner.progress.completed["kill-beira"].source, LIKELY);
+        inner.progress.completed.insert("kill-beira".into(), Completion { at: "now".into(), source: "map".into(), evidence: String::new() });
         assert_eq!(here(&inner), ["kill-beira"]);
     }
 
     /// X1, X5 (the way, fix passes 1 and 3): where the player was last seen in this stay
     /// (`TrackerView::last_seen`): the row last ticked by an observation at that moment (a log
     /// line, a watched change on the quest tracker) or by hand (`last_seen_by_hand`, v0.1.136),
-    /// by time, not route order. Any other change of a row of this zone (an untick, a "likely"
-    /// kill, a map tick, a catch-up reading, implied ticks alone) leaves it unknown
+    /// by time, not route order. Any other change of a row of this zone (an untick, a map tick,
+    /// a catch-up reading, implied ticks alone) leaves it unknown
     /// (`TrackerView::changed_unseen`) until the next observation or tick by hand; an entry
     /// starts all three afresh.
     #[test]
@@ -3267,7 +2887,7 @@ mod tests {
         // A click as the app makes it (main.rs, toggle_step).
         let click = |inner: &mut Inner, id: &str| inner.click(id).unwrap();
         let tick = |inner: &mut Inner, id: &str, source: &str| {
-            inner.progress.completed.insert(id.into(), Completion { at: "now".into(), source: source.into(), evidence: String::new(), quest_gone: None });
+            inner.progress.completed.insert(id.into(), Completion { at: "now".into(), source: source.into(), evidence: String::new() });
         };
         // The Riverbank: nothing changed at the entry; the Wounded Man's line, then the Miller's.
         let mut inner = playing();
@@ -3285,13 +2905,13 @@ mod tests {
         // The quest tracker: a watched change is an observation.
         let mut inner = playing();
         play(&mut inner, &[enter("G1_1")]);
-        assert!(inner.apply_screen("TheMiller", &BTreeSet::from([3]), "tracker", true, false));
+        assert!(inner.apply_screen("TheMiller", &BTreeSet::from([3]), "tracker", true));
         assert_eq!((seen(&inner).as_deref(), unseen(&inner)), (Some("kill-bloated-miller"), false), "a watched change");
         // A catch-up (the first reading after a start or a switch, or after a gap) ticks the row
         // but leaves no position, not even the place seen before.
         let mut inner = playing();
         play(&mut inner, &[enter("G1_1"), npc("Wounded Man", "Reach... Clearfell... Find the Miller...")]);
-        assert!(inner.apply_screen("TheMiller", &BTreeSet::from([3]), "tracker", false, false));
+        assert!(inner.apply_screen("TheMiller", &BTreeSet::from([3]), "tracker", false));
         assert_eq!(inner.progress.completed["kill-bloated-miller"].source, "screen");
         assert!(unseen(&inner), "a catch-up reading");
         play(&mut inner, &[line("INFO", "a chat line")]);
@@ -3340,18 +2960,12 @@ mod tests {
         click(&mut inner, "hunting-grounds-waypoint");
         click(&mut inner, "hunting-grounds-waypoint");
         assert_eq!((seen(&inner).as_deref(), hand(&inner), unseen(&inner)), (Some("small-ritual"), true, true), "walked past: unticked is unknown, ticked again moves nothing");
-        // A "likely" kill: Clearfell's Beira gone quiet. The click that confirms it is a tick by
-        // hand at her place.
+        // Clearfell: Beira's kill, ticked by hand, is a tick by hand at her place.
         let mut inner = playing();
         play(&mut inner, &[enter("G1_2")]);
-        let Inner { routes, progress, fight, .. } = &mut inner;
-        hear_boss(routes, progress, fight, false, "Beira of the Rotten Pack", "Cold...");
-        inner.fight.as_mut().unwrap().last_line = std::time::Instant::now() - FIGHT_QUIET - Duration::from_secs(1);
-        assert!(inner.settle_fight());
-        assert_eq!((seen(&inner), unseen(&inner)), (None, true), "a likely kill");
         click(&mut inner, "kill-beira");
         assert_eq!(inner.progress.completed["kill-beira"].source, "manual");
-        assert_eq!((seen(&inner).as_deref(), hand(&inner), unseen(&inner)), (Some("kill-beira"), true, false), "confirmed by hand");
+        assert_eq!((seen(&inner).as_deref(), hand(&inner), unseen(&inner)), (Some("kill-beira"), true, false), "ticked by hand");
         // A tick by hand in another zone's list changes nothing here.
         click(&mut inner, "talk-lachlann");
         assert_eq!((seen(&inner).as_deref(), hand(&inner)), (Some("kill-beira"), true));
@@ -3481,90 +3095,6 @@ mod tests {
         assert!(carried(&inner).is_empty(), "{:?}", carried(&inner));
     }
 
-    /// R-F3: Lachlann the Lost (the man at the gate) speaking starts no fight, so 30 quiet
-    /// seconds leave the kill open; Lachlann of Endless Lament (the boss) starts it.
-    #[test]
-    fn a_namesake_starts_no_fight() {
-        let mut inner = playing();
-        play(&mut inner, &[enter("G1_7")]);
-        let Inner { routes, progress, fight, .. } = &mut inner;
-        hear_boss(routes, progress, fight, false, "Lachlann the Lost", "At last! It's open! Praise the First Ones!");
-        assert!(fight.is_none());
-        assert!(!inner.settle_fight());
-        assert!(!inner.progress.completed.contains_key("kill-lachlann"));
-        let Inner { routes, progress, fight, .. } = &mut inner;
-        hear_boss(routes, progress, fight, false, "Lachlann of Endless Lament", "You will not have her!");
-        assert_eq!(fight.as_ref().unwrap().step, "kill-lachlann");
-        // A boss whose kill line someone else says (Mortimer) still starts by name.
-        assert_eq!(boss_step(&inner.routes, &inner.progress, "G1_1", "The Bloated Miller").map(|s| s.id.as_str()), Some("kill-bloated-miller"));
-        assert!(boss_step(&inner.routes, &inner.progress, "G1_1", "Mortimer").is_none());
-    }
-
-    /// R-F7: the quest tracker's proof turns a "probably done" kill into a proven one; a kill
-    /// confirmed by hand stays as it is.
-    #[test]
-    fn a_screen_proof_upgrades_a_likely_kill() {
-        let routes = load_routes();
-        let mut progress = Progress::default();
-        let likely = Completion { at: "now".into(), source: LIKELY.into(), evidence: "quiet".into(), quest_gone: None };
-        progress.completed.insert("kill-bloated-miller".into(), likely);
-        assert!(apply_screen(&routes, &mut progress, "TheMiller", &BTreeSet::from([3]), "tracker", false));
-        assert_eq!(progress.completed["kill-bloated-miller"].source, "screen");
-        let mut progress = Progress::default();
-        done(&mut progress, "kill-bloated-miller");
-        apply_screen(&routes, &mut progress, "TheMiller", &BTreeSet::from([3]), "tracker", false);
-        assert_eq!(progress.completed["kill-bloated-miller"].source, "manual");
-    }
-
-    /// R-F8: two bosses of one zone speaking in turn (Areagne, then Gerung) keep their own
-    /// timers: neither's pending state is lost; quiet, both are probably done; the kill of one
-    /// leaves the other's fight going. A death or a zone change clears the fight, and these.
-    #[test]
-    fn two_bosses_keep_their_own_timers() {
-        let mut inner = playing();
-        play(&mut inner, &[enter("G1_4")]);
-        let hear = |inner: &mut Inner, speaker: &str| {
-            let Inner { routes, progress, fight, .. } = inner;
-            hear_boss(routes, progress, fight, false, speaker, "...");
-        };
-        let ago = |inner: &mut Inner, secs: u64| {
-            let fight = inner.fight.as_mut().unwrap();
-            let at = std::time::Instant::now() - Duration::from_secs(secs);
-            fight.last_line = at;
-            for (_, last) in &mut fight.earlier {
-                *last = at;
-            }
-        };
-        hear(&mut inner, "Areagne");
-        hear(&mut inner, "Gerung, the Brambleghast");
-        let fight = inner.fight.as_ref().unwrap();
-        assert_eq!((fight.step.as_str(), fight.earlier.len()), ("kill-gerung", 1));
-        hear(&mut inner, "Areagne");
-        let fight = inner.fight.as_ref().unwrap();
-        assert_eq!(fight.step, "kill-areagne");
-        assert_eq!(fight.earlier.iter().map(|(id, _)| id.as_str()).collect::<Vec<_>>(), ["kill-gerung"]);
-        ago(&mut inner, 5);
-        assert!(!inner.settle_fight());
-        ago(&mut inner, FIGHT_QUIET.as_secs() + 1);
-        assert!(inner.settle_fight());
-        for id in ["kill-areagne", "kill-gerung"] {
-            assert_eq!(inner.progress.completed[id].source, LIKELY, "{id}");
-        }
-        // Gerung's kill confirmed while Areagne spoke a moment ago: her fight goes on.
-        let mut inner = playing();
-        play(&mut inner, &[enter("G1_4")]);
-        hear(&mut inner, "Areagne");
-        hear(&mut inner, "Gerung, the Brambleghast");
-        toggle(&inner.routes.clone(), &mut inner.progress, "kill-gerung").unwrap();
-        assert!(!inner.settle_fight(), "not over");
-        assert_eq!(inner.fight.as_ref().unwrap().step, "kill-areagne");
-        assert!(!inner.progress.completed.contains_key("kill-areagne"));
-        // Leaving the zone or dying ends the fight (`process`): the earlier boss with it.
-        inner.fight = None;
-        assert!(!inner.settle_fight());
-        assert!(!inner.progress.completed.contains_key("kill-areagne"));
-    }
-
     /// R-F4: one event ticks at most one row of a list, the last whose `after` holds. The
     /// caravan's early Trial waypoint skipped, the Spires done: the late Trial entry ticks
     /// "Waypoint to the Trial" and leaves the waypoint grab open.
@@ -3642,10 +3172,6 @@ mod tests {
         std::fs::remove_dir_all(dir).unwrap();
     }
 
-    fn done(progress: &mut Progress, id: &str) {
-        progress.completed.insert(id.into(), Completion { at: "now".into(), source: "manual".into(), evidence: String::new(), quest_gone: None });
-    }
-
     #[test]
     fn a_logged_step_takes_the_unseen_steps_before_it_as_done() {
         let routes = one_route(
@@ -3703,7 +3229,6 @@ mod tests {
             log: LogStatus { connected: false, path: None, message: String::new() },
             save_path: None,
             skip_optional: false, quest_reading: crate::quest_screen::READS,
-            fight: None,
             in_zone: true,
             saved_at: Default::default(), session: Default::default(), problems: Default::default(),
         };
@@ -3774,23 +3299,6 @@ mod tests {
         // A click ticks it again and lifts the hold.
         toggle(&routes, &mut progress, "enter-clearfell").unwrap();
         assert!(progress.dismissed.is_empty());
-    }
-
-    #[test]
-    fn a_zone_boss_speaking_names_its_open_kill_step() {
-        let routes = load_routes();
-        let mut progress = Progress::default();
-        let step = |progress: &Progress, area: &str, speaker: &str| {
-            boss_step(&routes, progress, area, speaker).map(|s| s.id.clone())
-        };
-        assert_eq!(step(&progress, "G1_1", "The Bloated Miller").as_deref(), Some("kill-bloated-miller"));
-        // The game's longer name holds the checklist's.
-        assert_eq!(step(&progress, "G1_2", "Beira of the Rotten Pack").as_deref(), Some("kill-beira"));
-        // Not a boss, not this zone's boss, and not once the boss is dead.
-        assert_eq!(step(&progress, "G1_1", "Mortimer"), None);
-        assert_eq!(step(&progress, "G1_2", "The Bloated Miller"), None);
-        done(&mut progress, "kill-bloated-miller");
-        assert_eq!(step(&progress, "G1_1", "The Bloated Miller"), None);
     }
 
     #[test]
@@ -3911,7 +3419,6 @@ mod tests {
                     // `set_in_zone(app, false)`.
                     Polled::Restarted => {
                         inner.in_zone = false;
-                        inner.fight = None;
                         let Inner { characters, progress, .. } = inner;
                         characters.new_session(progress, None);
                         characters.keep_chosen(progress);
@@ -3952,33 +3459,31 @@ mod tests {
         std::fs::write(&path, text(&[login(), enter("G1_1"), wounded_man, miller.clone(), enter("G1_town")])).unwrap();
         assert_eq!(follow_to_end(&mut tail, &mut inner), 1, "started over, and its end reached once");
         assert!(!inner.in_zone, "an old entry is not where the player is");
-        assert!(inner.fight.is_none(), "old dialogue starts no fight");
         assert_eq!(inner.characters.active, None, "the new character of that session");
         assert!(inner.characters.unbound.is_empty(), "no old event is held");
         assert!(inner.progress.completed.contains_key("talk-wounded-man"), "its ticks apply as the backlog's do");
         assert_eq!(inner.progress.current_area.as_deref(), Some("G1_town"));
-        // A line written after its end is live: in a zone, held for the character named next,
-        // and a boss speaking starts a fight.
+        // A line written after its end is live: in a zone, and held for the character named next.
         append(&path, &[enter("G1_2")]);
         assert_eq!(follow_to_end(&mut tail, &mut inner), 0);
         assert!(inner.in_zone);
         assert_eq!(inner.characters.unbound.len(), 1);
         append(&path, &[npc("Beira of the Rotten Pack", "Sleep in ice, wake in snow.")]);
         follow_to_end(&mut tail, &mut inner);
-        assert_eq!(inner.fight.as_ref().map(|f| f.step.as_str()), Some("kill-beira"));
+        assert_eq!(inner.characters.unbound.len(), 2);
 
         // An empty file in its place: nothing to read as history, live from its first line.
         std::fs::remove_file(&path).unwrap();
         std::fs::write(&path, "").unwrap();
         assert_eq!(follow_to_end(&mut tail, &mut inner), 1);
-        assert!(tail.live && !inner.in_zone && inner.fight.is_none());
+        assert!(tail.live && !inner.in_zone);
         append(&path, &[login(), enter("G1_1")]);
         assert_eq!(follow_to_end(&mut tail, &mut inner), 0);
         assert!(inner.in_zone, "its first entry is where the player is");
         assert_eq!(inner.characters.unbound.len(), 1, "and is held for the character named next");
         append(&path, &[miller]);
         follow_to_end(&mut tail, &mut inner);
-        assert_eq!(inner.fight.as_ref().map(|f| f.step.as_str()), Some("kill-bloated-miller"));
+        assert_eq!(inner.characters.unbound.len(), 2, "a live line");
 
         // Cut short in place with lines already in it: history too.
         std::fs::write(&path, text(&[enter("G1_town")])).unwrap();
@@ -3999,7 +3504,6 @@ mod tests {
         /// `set_in_zone(app, false)`: at `Polled::Restarted`, and when an error ends the following.
         fn out_of_zone(inner: &mut Inner) {
             inner.in_zone = false;
-            inner.fight = None;
             let Inner { characters, progress, .. } = inner;
             characters.new_session(progress, None);
             characters.keep_chosen(progress);
@@ -4483,35 +3987,6 @@ mod tests {
     }
 
     #[test]
-    fn a_fight_ends_with_the_kill_or_a_quiet_boss() {
-        let mut inner = Inner {
-            routes: load_routes(),
-            progress: Progress::default(),
-            characters: Default::default(),
-            identity: Default::default(),
-            log: LogStatus { connected: false, path: None, message: String::new() },
-            save_path: None,
-            skip_optional: false, quest_reading: crate::quest_screen::READS,
-            fight: None,
-            in_zone: true,
-            saved_at: Default::default(), session: Default::default(), problems: Default::default(),
-        };
-        let fight = |ago: Duration| Some(Fight { step: "kill-bloated-miller".into(), last_line: std::time::Instant::now() - ago, earlier: Vec::new() });
-        assert!(!inner.settle_fight(), "no fight");
-        inner.fight = fight(Duration::from_secs(5));
-        assert!(!inner.settle_fight(), "the boss spoke five seconds ago");
-        assert!(inner.fight.is_some());
-        inner.fight = fight(FIGHT_QUIET + Duration::from_secs(1));
-        assert!(inner.settle_fight(), "quiet for too long");
-        assert!(inner.fight.is_none());
-        assert_eq!(inner.progress.completed["kill-bloated-miller"].source, LIKELY, "a quiet boss is probably killed");
-        inner.progress.completed.remove("kill-bloated-miller");
-        inner.fight = fight(Duration::from_secs(1));
-        done(&mut inner.progress, "kill-bloated-miller");
-        assert!(inner.settle_fight(), "the kill is ticked");
-    }
-
-    #[test]
     fn the_log_names_the_character_on_a_level_up_or_a_death() {
         let at = |message: &str| format!("2026/11/13 17:20:01 1 2 [INFO Client 308] {message}");
         assert_eq!(character_in_line(&at(": ajhbdfjkahuecibnauebfkl (Ranger) is now level 6")).as_deref(), Some("ajhbdfjkahuecibnauebfkl"));
@@ -4524,31 +3999,14 @@ mod tests {
     }
 
     #[test]
-    fn the_rust_kings_emerge_line_ticks_the_obelisks_and_starts_his_fight() {
-        let routes = load_routes();
+    fn the_rust_kings_emerge_line_ticks_the_obelisks() {
         let mut progress = Progress::default();
         feed(&mut progress, &[line("DEBUG", r#"Generating level 5 area "G1_5" with seed 2001406961"#)]);
         // As the owner's log has it (2026-11-13): spoken by "Ghostly Voice".
         let emerge = line("INFO", "Ghostly Voice: This is our land. We stand united!");
         feed(&mut progress, &[emerge]);
         assert!(progress.completed.contains_key("obelisks-of-rust"), "by its text, whoever the log names");
-        let kill = boss_after_line(&routes, &progress, "G1_5", "This is our land. We stand united!").map(|s| s.id.as_str());
-        assert_eq!(kill, Some("kill-rust-king"));
-        assert!(boss_after_line(&routes, &progress, "G1_5", "Something else").is_none());
-    }
-
-    #[test]
-    fn a_line_before_a_boss_starts_no_fight_unless_he_emerges_on_it() {
-        // Live v0.1.115: the Wounded Man's last line ticks his talk, the step before the
-        // Miller; taken as the Miller's emerge line it hid the overlay and, 30 s later,
-        // ticked the kill while the player stood by the Wounded Man.
-        let routes = load_routes();
-        let mut progress = Progress::default();
-        feed(&mut progress, &[line("DEBUG", r#"Generating level 1 area "G1_1" with seed 1"#)]);
-        feed(&mut progress, &[line("INFO", "Wounded Man: Reach... Clearfell... Find the Miller...")]);
-        assert!(progress.completed.contains_key("talk-wounded-man"));
-        assert!(boss_after_line(&routes, &progress, "G1_1", "Reach... Clearfell... Find the Miller...").is_none());
-        assert!(boss_step(&routes, &progress, "G1_1", "Wounded Man").is_none());
+        assert!(!progress.completed.contains_key("kill-rust-king"), "his kill is left to a click");
     }
 
     #[test]
@@ -4572,7 +4030,7 @@ mod tests {
             routes: load_routes(), progress: Progress::default(), characters: Default::default(),
             identity: Default::default(),
             log: LogStatus { connected: true, path: None, message: String::new() },
-            save_path: None, skip_optional: false, quest_reading: crate::quest_screen::READS, fight: None,
+            save_path: None, skip_optional: false, quest_reading: crate::quest_screen::READS,
             in_zone: false, saved_at: Default::default(), session: Default::default(), problems: Default::default(),
         };
         inner.progress.current_area = Some("G1_1".into());
@@ -4631,37 +4089,6 @@ mod tests {
         assert_eq!(came_from(&inner), None, "outside a zone");
     }
 
-    /// F9: with "Optional content" off an optional boss (Kedge Bay's Doran) starts no fight, so
-    /// it is not ticked "probably done"; on, it is as before. Its kill
-    /// line still ticks its row.
-    #[test]
-    fn an_optional_boss_starts_no_fight_while_optional_rows_are_off() {
-        for skip_optional in [true, false] {
-            let mut inner = playing();
-            play(&mut inner, &[enter("G4_2_1")]);
-            let Inner { routes, progress, fight, .. } = &mut inner;
-            hear_boss(routes, progress, fight, skip_optional, "Doran", "...");
-            let step = fight.as_ref().map(|f| f.step.clone());
-            if skip_optional {
-                assert_eq!(step, None, "no fight for a row that is not listed");
-                assert!(!inner.settle_fight());
-                assert!(!inner.progress.completed.contains_key("kill-doran"), "not probably done");
-            } else {
-                assert_eq!(step.as_deref(), Some("kill-doran"));
-            }
-        }
-        let routes = one_route(
-            r#"{"id":"kill","kind":"objective","optional":true,"parts":[{"text":"Kill "},{"text":"Boss","style":"boss"}],
-                "trigger":{"type":"npcLine","area":"A","speaker":"Boss","text":"I fall..."}}"#,
-        );
-        let (mut progress, mut fight) = (Progress::default(), None);
-        enter_zone(&routes, &mut progress, "A");
-        hear_boss(&routes, &mut progress, &mut fight, true, "Boss", "Die!");
-        assert!(fight.is_none());
-        say(&routes, &mut progress, "Boss", "I fall...");
-        assert_eq!(progress.completed["kill"].source, "log", "the kill line ticks it as before");
-    }
-
     #[test]
     fn startup_context_uses_only_the_latest_login() {
         let path = std::env::temp_dir().join(format!("batonga-session-test-{}-{}.txt", std::process::id(),
@@ -4696,7 +4123,7 @@ mod tests {
             routes: load_routes(), progress: Progress::default(), characters: Default::default(),
             identity: Default::default(),
             log: LogStatus { connected: true, path: None, message: String::new() },
-            save_path: None, skip_optional: false, quest_reading: crate::quest_screen::READS, fight: None,
+            save_path: None, skip_optional: false, quest_reading: crate::quest_screen::READS,
             in_zone: true, saved_at: Default::default(), session: Default::default(), problems: Default::default(),
         };
         inner.characters.select(&mut inner.progress, "Hero", false).unwrap();
@@ -5201,9 +4628,9 @@ mod tests {
         let view = inner.view();
         let tracked = |id: &str| view.steps.iter().find(|s| s.id == id).unwrap().tracked;
         assert!(tracked("enter-red-vale"), "a log trigger");
-        assert!(!tracked("kill-areagne"), "a boss that never speaks: no fight is seen");
+        assert!(!tracked("kill-areagne"), "a boss without a kill line or a tracker rule: a click ticks it");
         let clearfell = inner.routes.iter().find(|r| r.zone.id == "G1_2").unwrap();
-        assert!(super::tracked(clearfell.steps.iter().find(|s| s.id == "kill-beira").unwrap(), false), "a boss: her fight starts when she speaks");
+        assert!(!super::tracked(clearfell.steps.iter().find(|s| s.id == "kill-beira").unwrap(), false), "a boss that only speaks: a click ticks it");
         assert!(!tracked("grelwood-waypoint"), "a hand row");
         assert_eq!(tracked("grelwood-talk-una"), crate::quest_screen::READS, "a quest-tracker rule, where the tracker is read");
         play(&mut inner, &[enter("G1_6")]);
@@ -5233,12 +4660,12 @@ mod tests {
             assert_eq!(row(&inner, "grelwood-talk-una"), only_the_tracker, "a quest-tracker rule, reading {reading}");
             assert_eq!(row(&inner, "enter-red-vale"), (true, "open".to_string()), "a log trigger, reading {reading}");
             assert_eq!(row(&inner, "grelwood-waypoint"), (false, "manual".to_string()), "a hand row, reading {reading}");
-            assert!(!row(&inner, "kill-areagne").0, "a boss that never speaks, reading {reading}");
+            assert!(!row(&inner, "kill-areagne").0, "a boss without a kill line or a tracker rule, reading {reading}");
         }
         // Over every route: the rows only the quest tracker ticks, and the others.
         let mut only_tracker = 0;
         for step in inner.routes.iter().flat_map(|r| &r.steps).filter(|s| s.kind == "objective") {
-            let otherwise = step.trigger.is_some() || (is_boss(step) && !step.silent);
+            let otherwise = step.trigger.is_some();
             assert_eq!(tracked(step, false), otherwise, "{}: not read", step.id);
             assert_eq!(tracked(step, true), otherwise || !step.screen.is_empty(), "{}: read", step.id);
             only_tracker += usize::from(!otherwise && !step.screen.is_empty());
@@ -5397,74 +4824,6 @@ mod tests {
         let mut inner = playing();
         play(&mut inner, &[enter("G1_13_2"), enter("G1_town")]);
         assert_eq!(rows(&inner, false), ["deliver-unas-lute", "leitis-gem", "town-to-ogham-village"]);
-    }
-
-    /// The quest tracker keeps being read while a kill is only "likely": its proof
-    /// can still confirm it (council round 2).
-    #[test]
-    fn the_quest_tracker_is_still_read_for_a_likely_kill() {
-        let mut inner = playing();
-        play(&mut inner, &[enter("G1_5")]);
-        let with_screen: Vec<String> = inner.routes.iter().flat_map(|r| &r.steps).filter(|s| !s.screen.is_empty()).map(|s| s.id.clone()).collect();
-        assert!(with_screen.contains(&"kill-rust-king".to_string()));
-        for id in &with_screen {
-            let source = if id == "kill-rust-king" { LIKELY } else { "screen" };
-            inner.progress.completed.insert(id.clone(), Completion { at: "now".into(), source: source.into(), evidence: String::new(), quest_gone: None });
-        }
-        assert!(inner.screen_watch().is_some(), "a likely kill is still open to the tracker");
-        inner.progress.completed.get_mut("kill-rust-king").unwrap().source = "manual".into();
-        assert!(inner.screen_watch().is_none());
-    }
-
-    /// R5 (decision 4 of 2026-11-13): a boss quiet for 30 s is "likely" killed; it speaking
-    /// again reopens the row and the fight; a click confirms; a click on a confirmed row
-    /// reopens it.
-    #[test]
-    fn a_quiet_boss_is_probably_done() {
-        let mut inner = playing();
-        play(&mut inner, &[enter("G1_2")]);
-        let quiet = |inner: &mut Inner| {
-            inner.fight.as_mut().unwrap().last_line = std::time::Instant::now() - FIGHT_QUIET - Duration::from_secs(1);
-            assert!(inner.settle_fight());
-        };
-        let state = |inner: &Inner| {
-            let view = inner.view();
-            let row = view.steps.iter().find(|s| s.id == "kill-beira").unwrap().clone();
-            (row.state, row.source)
-        };
-        // 1. Quiet for 30 s: ticked, but only as likely.
-        let Inner { routes, progress, fight, .. } = &mut inner;
-        assert!(!hear_boss(routes, progress, fight, false, "Beira of the Rotten Pack", "Sleep in ice, wake in snow."));
-        assert_eq!(fight.as_ref().unwrap().step, "kill-beira");
-        quiet(&mut inner);
-        assert_eq!(state(&inner), ("done".into(), Some(LIKELY.into())));
-        assert!(inner.fight.is_none());
-        // 2. The same boss speaks again: the row opens, the fight resumes.
-        let Inner { routes, progress, fight, .. } = &mut inner;
-        assert!(hear_boss(routes, progress, fight, false, "Beira of the Rotten Pack", "Cold..."));
-        assert_eq!(fight.as_ref().unwrap().step, "kill-beira");
-        assert_eq!(state(&inner), ("manual".into(), None), "open (no kill line known for her)");
-        quiet(&mut inner);
-        // 3. A click confirms it: done, by hand.
-        toggle(&inner.routes.clone(), &mut inner.progress, "kill-beira").unwrap();
-        assert_eq!(state(&inner), ("done".into(), Some("manual".into())));
-        assert!(!inner.progress.dismissed.contains("kill-beira"));
-        let Inner { routes, progress, fight, .. } = &mut inner;
-        assert!(!hear_boss(routes, progress, fight, false, "Beira of the Rotten Pack", "Cold..."), "a confirmed kill stays");
-        assert!(fight.is_none());
-        // 4. A click on the confirmed row opens it again, as before.
-        toggle(&inner.routes.clone(), &mut inner.progress, "kill-beira").unwrap();
-        assert!(!inner.progress.completed.contains_key("kill-beira"));
-        assert!(inner.progress.dismissed.is_empty());
-        // A kill line that comes after the quiet tick makes it a logged kill.
-        let mut inner = playing();
-        play(&mut inner, &[enter("G1_7")]);
-        let Inner { routes, progress, fight, .. } = &mut inner;
-        hear_boss(routes, progress, fight, false, "Lachlann of Endless Lament", "You will not have her!");
-        quiet(&mut inner);
-        assert_eq!(inner.progress.completed["kill-lachlann"].source, LIKELY);
-        play(&mut inner, &[npc("Lachlann of Endless Lament", "Together... at last...")]);
-        assert_eq!(inner.progress.completed["kill-lachlann"].source, "log");
     }
 
     #[test]

@@ -63,8 +63,7 @@ into Z from X also takes Z's open row into X as done ("Came back from X", implie
 The exception to "the zone the player left": a row with `"alsoFrom": ["<zone>"]` also
 counts from those zones (the Red Vale's "Portal to town" from the Grelwood, for the player
 who walks back and takes its waypoint). "Came back from X" is not applied when Z or X is a
-town: a town is reached from anywhere. A boss marked `"silent": true` never speaks, so the
-app sees no fight: its row is not `tracked` (a hollow marker, it does not hold the arrow).
+town: a town is reached from anywhere.
 Nothing of earlier visits comes along on a list nothing was done in yet (a character first
 seen in the middle of an act).
 
@@ -105,17 +104,6 @@ Its states and their page checks: `scripts/panel-states.mjs`, run by `scripts/re
   the amber one and a grey mark on the way; its text, its reward in its kind's colour and its
   guide lines stay as on any open row, its lines count for the level target, and a click still
   ticks it. A wrong "passed" costs only the amber.
-- **Probably done** (source "likely": a boss quiet for 30 s, or a row whose quest left the
-  game's quest tracker, `docs/quest-tracker.md`, "Gone is probably done"; a talk reads "Talk to
-  Renly done?", the name in its colour): the row's text becomes the boss's
-  name and "done?" ("Areagne done?": the row's parts styled as a boss, in the boss colour, then
-  "done?" in the accent colour; a row without such a part keeps its text with " done?" after
-  it). The action after the kill stays: a clause after the name that starts with ", " follows,
-  capitalised, in the row's text colour ("Ignagduk done? Use Skull", "Lachlann done? Leave his
-  ring"); it earns the reward. A place ("at the hut", "(upstairs)") is dropped. The reward
-  stays as on an open row, its icon and name in its kind's colour, so the row still says what
-  it gives and keeps its lines. A tick in the accent colour, not struck out; a click confirms
-  it.
 - **The way through the zone** (`src/guide-way.ts`, `data/guides/act1-ways.json` to
   `act4-ways.json`,
   setting "Layout guide"). Under the rows, 292 px wide and always 143 px high: where you come
@@ -141,7 +129,7 @@ Its states and their page checks: `scripts/panel-states.mjs`, run by `scripts/re
   before that, at the door of an area without a
   waypoint the player came back from (the Mausoleum, the Tomb, the Mud Burrow), or at the
   entrance when `cameFrom` is the area the entrance comes from. Once a row of the zone changes by anything that does not
-  show where the player is (an untick, a "likely" kill, the map's grey icon, a catch-up reading
+  show where the player is (an untick, the map's grey icon, a catch-up reading
   of the quest tracker, implied ticks alone: `changedUnseen`), no triangle and no amber way
   until the next observation or tick by hand: the entrance or door counts only while nothing
   has changed since the entry. The triangle stands just short of the place; on the place itself
@@ -174,7 +162,7 @@ Its states and their page checks: `scripts/panel-states.mjs`, run by `scripts/re
   `scripts/guide-way.test.mjs` recomputes every one. `scripts/way-sheet.mjs` draws every way of
   an act on one page, to look at them.
 - **What takes a click** (`inputAreas`, sent as `set_input_rects`). Locked: the lock and the
-  first line (marker, text, reward) of each row that is open, "probably done", or ticked by hand
+  first line (marker, text, reward) of each row that is open or ticked by hand
   (`takesClickLocked`). Guide lines, rows the app ticked (a stray click would untick them for
   good: `dismissed`), disabled rows and the fold's summary lines pass clicks to the game.
   Unlocked: the top bar, the open Settings and the first line of every row and summary line.
@@ -333,7 +321,7 @@ look compares the open file with the one at the path:
 - `TrackerView.lastSeen`: the row the player was last seen at in this stay: the last one
   ticked, since the zone was entered, by an observation at that moment, a log line or a watched
   change on the quest tracker (`Inner::look`, after each log line and each reading), or by hand
-  (a click on an open row or one that confirms a "likely" kill; looked at when made,
+  (a click on an open row; looked at when made,
   `Inner::click`; `TrackerView.lastSeenByHand` is then true). A tick by hand says where the
   player stands only when the row, as it was listed when clicked, was not walked past and not
   carried from an earlier visit (`Inner::stands_at`; council finding F7 of 2026-12-05: the
@@ -348,13 +336,12 @@ look compares the open file with the one at the path:
   so the Sarcophagus ticked by hand there is still where the player stands. A change
   on the tracker is watched only when it was read without a break: the quest's earlier state
   confirmed on the turn of the reading loop just before the new state was first read, and the
-  new state read on each turn since (leaving the list: its last state confirmed just before the
-  three reads that show it gone). Anything else is a catch-up: the first confirmation since a
+  new state read on each turn since. Anything else is a catch-up: the first confirmation since a
   reset (an app start, a character switch), or a change across a turn without a read (the
   tracker covered, the game not in front, a read failing) or a read without the quest or with
   it misread. A catch-up ticks the rows, but is no observation (`quest_screen::Confirmed::watched`,
   `CONFIRM_READS`); a misread on the turn of a change costs only the triangle. Not an implied tick (a later row was seen),
-  a "likely" one (a boss quiet for 30 s), the map's grey icon, an untick, or a tick made by the
+  the map's grey icon, an untick, or a tick made by the
   entry itself. By time, not route order: ticks are
   applied as they happen, and the last one noted wins (one line ticking two rows: the later in
   the route). Null before the first such tick in the stay, after a login, a game start or a
@@ -362,11 +349,11 @@ look compares the open file with the one at the path:
   player there (`src/guide-way.ts`, `youAt`).
 - `TrackerView.changedUnseen`: a row of this zone changed in this stay since the player was
   last seen there (or since the entry) by anything but an observation or a tick by hand: an
-  untick, a "likely" kill, a map tick, a catch-up reading, implied ticks without an
+  untick, a map tick, a catch-up reading, implied ticks without an
   observation. True until the next observation or tick by hand; false again at the next entry.
   The way then shows no triangle and no amber way (`youAt`). The tracker notes it at each look
-  and compares the zone's rows with the ticks as they stood after the last look, so a "likely"
-  kill between log lines counts at once; the tick map is copied only when it changed.
+  and compares the zone's rows with the ticks as they stood after the last look, so a map
+  tick between log lines counts at once; the tick map is copied only when it changed.
 - `StepView.carried`: the row belongs to an earlier visit and is listed with the one on show
   because it is still to do ("Visits", rules 5 and 6: Areagne with the seals, Crowbell back
   in the Hunting Grounds). False for the visit's own rows, also when the player is back in a

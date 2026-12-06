@@ -105,8 +105,8 @@ function spread(ys: number[], bottom: number, gap = GAP): number[] {
 /** Where the player stands: the place of the row they were last seen at in this stay (a log
  *  line, a watched change on the quest tracker or a tick by hand, by time; the tracker's
  *  `lastSeen`), else the door they came back through, else the entrance when they came in by it.
- *  Null when unknown: a row of the zone changed since unseen (an untick, a "likely" kill, a map
- *  tick, a catch-up reading), a waypoint or portal in (also back from town into a zone entered
+ *  Null when unknown: a row of the zone changed since unseen (an untick, a map tick, a catch-up
+ *  reading), a waypoint or portal in (also back from town into a zone entered
  *  from town, once a row of it is done), or last seen at a row without a place. */
 export function youAt(way: Way, state: WayState): Stop | 'entrance' | null {
   if (state.unseen) return null;

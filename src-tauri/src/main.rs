@@ -871,8 +871,6 @@ fn toggle_step(app: AppHandle, id: String) -> Result<tracker::TrackerView, Strin
     inner.save();
     let view = inner.view();
     let _ = app.emit("tracker-state", view.clone());
-    // Ticking the boss's step by hand ends its fight.
-    inner.settle_fight();
     Ok(view)
 }
 
@@ -889,7 +887,6 @@ fn select_character(app: AppHandle, name: String, import_legacy: bool) -> Result
     inner.identity.invalidate();
     inner.identity.note = format!("Tracking: {}", inner.characters.active.as_deref().unwrap_or(&name));
     identity::set_context(inner.in_zone, true);
-    inner.fight = None;
     inner.sync_navigation(&app);
     inner.save();
     let view = inner.view();
@@ -905,9 +902,8 @@ fn set_compass_enabled(app: AppHandle, enabled: bool) {
     show_compass(&app, snapshot(&app).is_ok_and(|status| status.visible));
 }
 
-/// The page's "Optional content" (off by default). Off, the compass passes over optional steps
-/// and an optional boss starts no fight (`tracker::hear_boss`). The name is older than the
-/// second job; the page calls it by this name.
+/// The page's "Optional content" (off by default). Off, the compass passes over optional
+/// steps. The page calls it by this older name.
 #[tauri::command]
 fn set_compass_optional(app: AppHandle, follow: bool) -> Result<(), String> {
     let tracker = app.state::<tracker::Tracker>();

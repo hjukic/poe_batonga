@@ -134,7 +134,6 @@
     {
       "id": "kingsmarch-hooded-one-act-end",
       "kind": "objective",
-      "screen": [{ "quest": "FindTheSpearPieces", "past": "Speak to the Hooded One" }],
       "parts": [{ "text": "Talk to " }, { "text": "The Hooded One", "style": "npc" }]
     },
     {

@@ -43,9 +43,7 @@ interface StepView {
   /** The compass target this step stands for, if any. */
   target: string | null;
   state: 'done' | 'open' | 'manual' | 'note';
-  /** What ticked it: "log", "screen", "implied", "manual", or "likely" (a boss quiet for 30 s,
-   *  or the row's quest gone from the game's quest tracker: done but unconfirmed; a click
-   *  confirms it). */
+  /** What ticked it: "log", "screen", "implied", "map" or "manual". */
   source: string | null;
   /** false: the app cannot tick this row by itself here (a click or an implied tick only). */
   tracked?: boolean;
@@ -74,8 +72,8 @@ interface TrackerView {
   /** `lastSeen` is a row ticked by hand, not seen by the game: the way's triangle is hollow. */
   lastSeenByHand?: boolean;
   /** A row of this zone changed in this stay since the player was last seen (or since the
-   *  entry) by something that does not show where they are (an untick, a "likely" kill, a map
-   *  tick, a catch-up reading of the quest tracker): where they stand is not known. */
+   *  entry) by something that does not show where they are (an untick, a map tick, a catch-up
+   *  reading of the quest tracker): where they stand is not known. */
   changedUnseen?: boolean;
   /** The character's level, from its last level-up line; null until one was seen. */
   level?: number | null;
@@ -332,7 +330,7 @@ function toggleStep(id: string): Promise<TrackerView> {
   if (isTauri() || !lastTracker) return invoke<TrackerView>('toggle_step', { id });
   const view: TrackerView = structuredClone(lastTracker);
   const step = view.steps.find((entry) => entry.id === id);
-  if (step) Object.assign(step, step.state === 'done' && step.source !== 'likely' ? { state: 'open', source: null } : { state: 'done', source: 'manual' });
+  if (step) Object.assign(step, step.state === 'done' ? { state: 'open', source: null } : { state: 'done', source: 'manual' });
   const { delay = 0, fail = null } = previewToggleAnswer;
   return new Promise((resolve, reject) => setTimeout(() => (fail ? reject(fail) : resolve(view)), delay));
 }
@@ -343,11 +341,8 @@ function toggleStep(id: string): Promise<TrackerView> {
  */
 function stepRow(step: StepView) {
   const row = document.createElement('div');
-  // "Probably done" (a boss quiet for 30 s, or the row's quest gone from the quest tracker):
-  // ticked, not struck out, until a click confirms it.
-  const likely = step.state === 'done' && step.source === 'likely';
   const passed = passedIds.has(step.id);
-  row.className = `step ${step.kind} ${step.state}${likely ? ' likely' : ''}${step.optional ? ' optional' : ''}${passed ? ' passed' : ''}`;
+  row.className = `step ${step.kind} ${step.state}${step.optional ? ' optional' : ''}${passed ? ' passed' : ''}`;
   row.dataset.id = step.id;
   if (step.tracked === false) row.dataset.tracked = 'false';
   if (step.target) row.dataset.target = step.target;
@@ -356,7 +351,7 @@ function stepRow(step: StepView) {
   if (line instanceof HTMLButtonElement) {
     line.type = 'button';
     line.setAttribute('aria-pressed', String(step.state === 'done'));
-    // Locked, only a row a click may change takes the mouse: open, "probably done" or ticked by hand.
+    // Locked, only a row a click may change takes the mouse: open or ticked by hand.
     line.dataset.lockedClick = String(takesClickLocked(step));
     line.addEventListener('click', () => {
       if (!rowClick()) return;
@@ -389,27 +384,7 @@ function stepRow(step: StepView) {
     if (part.style) span.className = part.style;
     text.append(span);
   }
-  if (likely) {
-    // "Probably done": the boss's name and "done?" ("Areagne done?") in place of the row's text,
-    // then the action after the kill when the row has one (the clause after ", ": "Ignagduk
-    // done? Use Skull"); a place ("at the hut") goes. The reward as on an open row; shorter
-    // than the text, so the row keeps its lines. A row without a boss keeps its text, "done?"
-    // after it.
-    const boss = Array.from(text.querySelectorAll('.boss'));
-    if (boss.length) {
-      const after = Array.from(text.children).slice(Array.from(text.children).indexOf(boss[boss.length - 1]) + 1);
-      const action = document.createElement('span');
-      action.className = 'action';
-      if (after[0]?.textContent?.startsWith(', ')) {
-        const first = after[0].textContent.slice(2);
-        after[0].textContent = first.charAt(0).toUpperCase() + first.slice(1);
-        action.append(' ', ...after);
-      }
-      text.replaceChildren(...boss, ' ', tag('done?', 'unsure'), ...(action.textContent ? [action] : []));
-    } else {
-      text.append(' ', tag('done?', 'unsure'));
-    }
-  } else if (step.optional) {
+  if (step.optional) {
     // Optional rows say so, after their reward.
     if (side.childElementCount) side.append(' · ');
     side.append(tag('optional', 'opt'));
@@ -1070,8 +1045,8 @@ let lastSize = '';
 let lastRects = '';
 /**
  * The elements that take the mouse; the rest of the panel is click-through to the game.
- * Locked: the lock and the first line of each row a click may change (open, "probably done"
- * or ticked by hand); guide lines, rows the app ticked, disabled rows and the fold's summary
+ * Locked: the lock and the first line of each row a click may change (open or ticked
+ * by hand); guide lines, rows the app ticked, disabled rows and the fold's summary
  * lines pass clicks to the game. Unlocked: the top bar, the open menu, and the first line of
  * every row and summary line.
  */
@@ -1082,7 +1057,7 @@ const area = (box: DOMRect, shield = false): Area => ({ x: box.left, y: box.top,
  * Locked: the lock, the level while its note says something to act on (under, over, the
  * character's level unknown: `levelTakesHoverLocked`; for the hover, a click on it does nothing; "Right
  * level for this area" shows on an unlocked hover), and the first line of each row a click may change (`takesClickLocked`: open,
- * "probably done", ticked by hand); never a guide line or a row the app ticked. Unlocked:
+ * ticked by hand); never a guide line or a row the app ticked. Unlocked:
  * the top bar, the open Settings and every row's first line. A disabled line is none, but the
  * rectangle a row had when clicked stays an area that does nothing for the click guard's time
  * and until the app answers (`clickShields`).

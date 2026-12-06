@@ -7,7 +7,6 @@
     {
       "id": "chaos-trial-complete",
       "kind": "objective",
-      "screen": [{ "quest": "Ultimatum", "lines": ["Quest Complete"] }],
       "parts": [{ "text": "Complete the trial" }, { "text": "Ascendancy", "style": "reward" }],
       "trigger": null,
       "evidence": "No log line known. Tick by hand."

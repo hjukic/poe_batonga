@@ -33,7 +33,8 @@ found it not ready: [the review](docs/review-2026-11-13-levelling-council.md),
 1. Visits follow the player, whatever order they take.
 2. Act 1 follows the fast route: its pickups show by default, what it skips is gone.
 3. The character's level from the log, and level targets while under them.
-4. The bright arrow is always on what comes next; a quiet boss is "probably done".
+4. The bright arrow is always on what comes next. (A quiet boss was "probably done" until
+   2026-12-06; the owner removed every guessed tick: what the app cannot see is a click's.)
 5. Town errands, boss lines and place tricks for Act 1; the schematic follows the step.
 6. **Guide text for Acts 2–4 from Angormus's 0.5.5 run** (v0.1.125, owner 2026-12-04:
    "now do the same for acts 2-4 from his video"; `docs/act1-zone-tips.md`, "Acts 2–4 from

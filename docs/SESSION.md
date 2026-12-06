@@ -1,5 +1,16 @@
 # Where we stopped — 2026-11-13
 
+> **v0.1.149 (2026-12-06): no "done?" any more** (owner: "can we remove that done? thing that we
+> have, if we can not reliably check if soemthign is done, leave it to me to manualy tick it
+> from the list"). Nothing is ticked on a guess: a boss quiet for 30 s and a quest gone from the
+> tracker's list tick nothing. Boss fights are no longer followed (`Fight`, `hear_boss`,
+> `settle_fight`, `FIGHT_QUIET`, the routes' `silent` and `emerges` go); the tracker's "gone"
+> reading goes (`Confirmed::gone`, `GONE_READS`), and the 15 route rules only a quest's leaving
+> proved (Renly's, Una's, Finn's, Leitis's rewards, Krutog, the Prisoner…) are removed:
+> `Condition::resolve` refuses such a rule. Those rows and every boss without a kill line or a
+> tracker state are click rows (hollow ring). "done?" ticks saved before load open
+> (`characters::open_guesses`): Beira and the King in the Mists in the owner's progress.
+
 > **v0.1.148 (2026-12-06): "Undo", by key and controller** (owner: "also add option to assing
 > undo key"). Settings → Undo, set like Tick next: a key and controller buttons. It takes back
 > the row of the visit on show last ticked by hand (a click or Tick next), as a click on it

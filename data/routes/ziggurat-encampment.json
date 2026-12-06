@@ -66,9 +66,6 @@
     {
       "id": "hammer-to-oswald",
       "kind": "objective",
-      "screen": [
-        { "quest": "RaidTheTreasureVault", "past": "Bring The Hammer of Kamasa to Oswald in Ziggurat Encampment" }
-      ],
       "parts": [{ "text": "Hammer to " }, { "text": "Oswald", "style": "npc" }, { "text": "Reforging Bench", "style": "reward" }]
     },
     {

@@ -20,7 +20,6 @@
     {
       "id": "kill-silverfist",
       "kind": "objective",
-      "silent": true,
       "navigationTarget": { "area": "G3_3", "label": "Mighty Silverfist", "tag": "clearing_boss" },
       "parts": [{ "text": "Kill " }, { "text": "Mighty Silverfist", "style": "boss" }, { "text": "2 Weapon Set Points", "style": "reward" }],
       "trigger": null,

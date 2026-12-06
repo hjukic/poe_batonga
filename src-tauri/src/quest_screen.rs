@@ -11,14 +11,10 @@
 //! `Condition`). While the player is in a zone with such a step open, the right column
 //! under the minimap is captured about once a second and read by OCR (Windows.Media.Ocr on
 //! Windows, the character screens' models on Linux; no game memory, no input). A quest's
-//! state counts when two reads in a row agree.
-//! A quest that leaves the list after its last state (its reward was taken) counts as
-//! gone when three reads in a row show other quests but not it. That is absence, not a
-//! state read: loot labels or a tooltip over the column and a misread look the same. So its
-//! rows are only "probably done" (`Confirmed::gone`, `tracker::apply_screen`): the panel asks
-//! "done?", and the quest read in the list again takes the tick back. Not with a controller:
-//! there the tracker shows one quest at a time ("Cycle Quest 1/3"), so a quest not shown
-//! is not gone.
+//! state counts when two reads in a row agree. A quest that leaves the list ticks nothing:
+//! absence is no proof (loot labels or a tooltip over the column and a misread look the same),
+//! so a row only its leaving could prove is left to a click (`Condition::resolve` refuses such
+//! a rule; owner, 2026-12-06).
 //! See docs/quest-tracker.md.
 #![cfg_attr(not(any(target_os = "windows", target_os = "linux")), allow(dead_code))]
 use serde::Deserialize;
@@ -142,6 +138,10 @@ impl Condition {
         if self.proof.is_empty() {
             return Err(format!("screen ({}): no state proves it", self.quest));
         }
+        // A finished quest is not shown: only its leaving the list could prove it.
+        if !quest.states.iter().any(|s| !s.complete && self.proof.contains(&s.order)) {
+            return Err(format!("screen ({}): only a state the tracker never shows proves it", self.quest));
+        }
         Ok(())
     }
 
@@ -254,15 +254,10 @@ pub struct Reading {
     pub quests: BTreeMap<String, Seen>,
     /// Quest names recognized: a read with none shows no tracker (a panel covers it).
     pub headers: usize,
-    /// The quests read, top to bottom.
-    pub listed: Vec<String>,
-    /// "Cycle Quest 1/3" was read: the tracker shows one quest of several at a time (a
-    /// controller's view), not the list.
-    pub single: bool,
 }
 
 /// The prompt under the one quest a controller's tracker shows, as `normalize` gives it
-/// ("Cycle Quest 1/3", then the buttons' glyphs).
+/// ("Cycle Quest 1/3", then the buttons' glyphs): no quest's line.
 fn is_cycle_prompt(text: &str) -> bool {
     let mut words = text.split(' ');
     let (first, second) = (words.next().unwrap_or(""), words.next().unwrap_or(""));
@@ -296,7 +291,6 @@ pub fn read(ocr: &[String]) -> Reading {
             continue;
         }
         if is_cycle_prompt(text) {
-            reading.single = true;
             i += 1;
             continue;
         }
@@ -328,9 +322,6 @@ pub fn read(ocr: &[String]) -> Reading {
         }
         let orders: BTreeSet<u32> = pairs.iter().map(|(_, o)| *o).collect();
         let shown = ocr[i..i + used].join(" ");
-        if !reading.listed.contains(quest) {
-            reading.listed.push(quest.clone());
-        }
         let seen = reading.quests.entry(quest.clone()).or_insert_with(|| Seen { orders: orders.clone(), lines: vec![] });
         // A state with two lines: both read narrow it down.
         let both: BTreeSet<u32> = seen.orders.intersection(&orders).copied().collect();
@@ -354,48 +345,22 @@ pub struct Confirmed {
     /// it ticks the rows all the same, but says nothing about where the player is
     /// (`Inner::apply_screen`).
     pub watched: bool,
-    /// The state was not read: the quest was missing from the list after its last step
-    /// (`GONE_READS`), and `orders` are its completed states. Absence proves less than a state
-    /// read, so the rows it would prove are ticked "probably done" only, and taken back when the
-    /// quest is read in the list again (`tracker::apply_screen`).
-    pub gone: bool,
 }
 
 /// Reads that confirm a quest's new state: the same state twice in a row. Its change is watched
 /// (`Confirmed::watched`) only when it was read without a break: the earlier state confirmed on
 /// the turn of the reading loop just before the new state was first read, then the new state on
-/// each of these turns; a quest that left the list, its last state confirmed just before
-/// `GONE_READS` reads in a row that show it gone. A turn without a read (`Watcher::idle`), a read
+/// each of these turns. A turn without a read (`Watcher::idle`), a read
 /// without the quest or a misread in between makes it a catch-up. That is the safe side: a
 /// misread on the turn of a change costs only the triangle (the position stays unknown until the
 /// next observation), never the tick.
 const CONFIRM_READS: u64 = 2;
 
-/// Reads in a row that must show a quest gone before it counts as gone (`Confirmed::gone`).
-const GONE_READS: u32 = 3;
-/// A read with at most this many quests shows the whole list: the column has room for
-/// more, so a quest missing from it was not cut off at the bottom.
-const SHORT_LIST: usize = 3;
-
-/// Reads after the last "Cycle Quest" prompt before the tracker counts as a list again: the
-/// prompt can be missed or covered for a few reads while the one quest shown is read.
-const SINGLE_HOLD: u32 = 60;
-
-/// Turns reads into confirmed states: the same state twice in a row. A quest that leaves
-/// the list counts as gone (probably complete: `Confirmed::gone`) when it was at one of its
-/// last two states, `GONE_READS` reads in a row show other quests but not it, and the list
-/// cannot have cut it off: a quest that was below it still shows, or the list is short. With
-/// one quest shown at a time (`Reading::single`) no quest counts as gone: cycling to the next
-/// one would finish the one before.
+/// Turns reads into confirmed states: the same state twice in a row.
 #[derive(Debug, Default)]
 pub struct Watcher {
     last: BTreeMap<String, BTreeSet<u32>>,
     confirmed: BTreeMap<String, BTreeSet<u32>>,
-    missing: BTreeMap<String, u32>,
-    /// The quests listed below each quest when it was last read.
-    below: BTreeMap<String, Vec<String>>,
-    /// Reads of the tracker since the "Cycle Quest" prompt was last read; None: never.
-    since_single: Option<u32>,
     /// Turns of the reading loop since the reset (`frame`, `idle`), and the turn each quest was
     /// last confirmed at (`Watcher::unbroken`).
     turn: u64,
@@ -435,57 +400,9 @@ impl Watcher {
                     orders: seen.orders.clone(),
                     evidence: format!("Quest tracker: {name}: {}", seen.lines.join(" / ")),
                     watched: changed && self.unbroken(quest, CONFIRM_READS),
-                    gone: false,
                 });
                 self.confirmed.insert(quest.clone(), seen.orders.clone());
                 self.confirmed_at.insert(quest.clone(), self.turn);
-            }
-            self.missing.remove(quest);
-        }
-        for (at, quest) in reading.listed.iter().enumerate() {
-            self.below.insert(quest.clone(), reading.listed[at + 1..].to_vec());
-        }
-        if reading.single {
-            self.since_single = Some(0);
-        } else if reading.headers > 0 {
-            self.since_single = self.since_single.map(|reads| reads.saturating_add(1));
-        }
-        let single = self.since_single.is_some_and(|reads| reads <= SINGLE_HOLD);
-        if single {
-            self.missing.clear();
-        }
-        // Only a read that shows the tracker (a name, another quest) can show a quest gone,
-        // and only a read of the list.
-        if !single && reading.headers > 0 && !reading.quests.is_empty() {
-            let gone: Vec<String> = self.confirmed.keys().filter(|q| !reading.quests.contains_key(*q)).cloned().collect();
-            for quest in gone {
-                let Some(data) = quests.get(&quest) else { continue };
-                // Its last two states (a reward talk, the step before it): a quest further
-                // back that seems gone was misread, not finished.
-                let mut open: Vec<u32> = data.states.iter().filter(|s| !s.complete).map(|s| s.order).collect();
-                open.sort_unstable();
-                let near_end = open.get(1).or(open.first()).is_some_and(|&end| self.confirmed[&quest].iter().all(|&o| o <= end));
-                let below_shows = self.below.get(&quest).is_some_and(|b| b.iter().any(|q| reading.quests.contains_key(q)));
-                if !(near_end && (below_shows || reading.quests.len() <= SHORT_LIST)) {
-                    self.missing.remove(&quest);
-                    continue;
-                }
-                let count = self.missing.entry(quest.clone()).or_default();
-                *count += 1;
-                if *count >= GONE_READS {
-                    let orders: BTreeSet<u32> = data.states.iter().filter(|s| s.complete).map(|s| s.order).collect();
-                    out.push(Confirmed {
-                        quest: quest.clone(),
-                        orders,
-                        evidence: format!("Quest tracker: {} left the list after its last step", data.name),
-                        watched: self.unbroken(&quest, u64::from(GONE_READS)),
-                        gone: true,
-                    });
-                    self.confirmed.remove(&quest);
-                    self.confirmed_at.remove(&quest);
-                    self.missing.remove(&quest);
-                    self.below.remove(&quest);
-                }
             }
         }
         self.last = reading.quests.iter().map(|(q, s)| (q.clone(), s.orders.clone())).collect();
@@ -614,9 +531,9 @@ fn trace(lines: &[String], reading: &Reading, confirmed: &[Confirmed], last: &mu
         .iter()
         .map(|(q, s)| (q.clone(), serde_json::json!({ "orders": s.orders, "lines": s.lines })))
         .collect();
-    let confirmed: Vec<_> = confirmed.iter().map(|c| serde_json::json!({ "quest": c.quest, "orders": c.orders, "watched": c.watched, "gone": c.gone })).collect();
+    let confirmed: Vec<_> = confirmed.iter().map(|c| serde_json::json!({ "quest": c.quest, "orders": c.orders, "watched": c.watched })).collect();
     let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
-    let entry = serde_json::json!({ "at": secs, "ocr": lines, "headers": reading.headers, "single": reading.single, "quests": quests, "confirmed": confirmed });
+    let entry = serde_json::json!({ "at": secs, "ocr": lines, "headers": reading.headers, "quests": quests, "confirmed": confirmed });
     let _ = std::fs::OpenOptions::new().create(true).append(true).open(path).and_then(|mut file| {
         use std::io::Write;
         writeln!(file, "{entry}")
@@ -685,7 +602,7 @@ fn watch(app: tauri::AppHandle, mut column: impl Column) {
             }
             let mut changed = false;
             for c in &confirmed {
-                changed |= inner.apply_screen(&c.quest, &c.orders, &c.evidence, c.watched, c.gone);
+                changed |= inner.apply_screen(&c.quest, &c.orders, &c.evidence, c.watched);
             }
             if !changed {
                 return;
@@ -693,7 +610,6 @@ fn watch(app: tauri::AppHandle, mut column: impl Column) {
             inner.save();
             inner.sync_navigation(&app);
             let _ = app.emit("tracker-state", inner.view());
-            inner.settle_fight();
         });
     }
 }
@@ -749,8 +665,8 @@ mod tests {
         assert_eq!(reading.quests["TheMiller"].orders, BTreeSet::from([4]));
         let kill = condition("TheMiller", Some("Kill the Bloated Miller and end his rage"), &[]);
         assert!(kill.proves("TheMiller", &reading.quests["TheMiller"].orders));
-        let reward = condition("TheMiller", Some("Take Renly's reward"), &[]);
-        assert!(!reward.proves("TheMiller", &reading.quests["TheMiller"].orders));
+        let renly = condition("TheMiller", Some("Talk to the Blacksmith"), &[]);
+        assert!(!renly.proves("TheMiller", &reading.quests["TheMiller"].orders));
         // Before the kill the step stays open.
         let before = read(&lines(&["Reaching Clearfell", "Kill the Bloated Miller and end his rage"]));
         assert!(!kill.proves("TheMiller", &before.quests["TheMiller"].orders));
@@ -782,7 +698,7 @@ mod tests {
     /// it was read without a break: the earlier state confirmed on the turn just before the new
     /// one was first read. The first confirmation since a reset, the same state again, and a
     /// change across a turn without a read, a covered tracker, or a read without the quest are
-    /// catch-ups. Leaving the list follows the same rule.
+    /// catch-ups.
     #[test]
     fn a_change_is_watched_only_when_read_without_a_break() {
         let miller = |confirmed: &[Confirmed]| confirmed.iter().find(|c| c.quest == "TheMiller").map(|c| c.watched);
@@ -819,30 +735,6 @@ mod tests {
                 }
             }
             assert_eq!(last, Some(false), "{what}: a catch-up");
-        }
-        // Left the list: watched straight after its last state; a catch-up with one turn without
-        // a read before or among the gone reads, or one covered read among them.
-        let reward = read(&lines(&["Reaching Clearfell", "Take Renly's reward", "Treacherous Ground", "Kill the Devourer"]));
-        for (what, idle_at, covered_at, watched) in [
-            ("unbroken", None, None, true),
-            ("a turn without a read before", Some(0), None, false),
-            ("a turn without a read among", Some(1), None, false),
-            ("a covered read among", None, Some(1), false),
-        ] {
-            let mut watcher = Watcher::default();
-            watcher.frame(&reward);
-            watcher.frame(&reward);
-            let mut gone = Vec::new();
-            for at in 0..GONE_READS {
-                if idle_at == Some(at) {
-                    watcher.idle();
-                }
-                if covered_at == Some(at) {
-                    gone.extend(watcher.frame(&covered));
-                }
-                gone.extend(watcher.frame(&other));
-            }
-            assert_eq!(miller(&gone), Some(watched), "left the list, {what}");
         }
     }
 
@@ -951,90 +843,36 @@ mod tests {
         assert!(!health.waits(start + TRY_AGAIN) && health.problem().is_none());
     }
 
+    /// Owner, 2026-12-06: "if we can not reliably check if something is done, leave it to me to
+    /// manualy tick it". A quest that leaves the list is absence, not a state read: it ticks
+    /// nothing, and a rule only its leaving could prove is refused.
     #[test]
-    fn two_reads_confirm_and_a_finished_quest_leaves() {
+    fn two_reads_confirm_and_a_quest_that_leaves_the_list_ticks_nothing() {
         let mut watcher = Watcher::default();
         let reward = read(&lines(&["Reaching Clearfell", "Take Renly's reward", "Treacherous Ground", "Kill the Devourer"]));
         assert!(watcher.frame(&reward).is_empty());
-        let confirmed = watcher.frame(&reward);
-        assert_eq!(confirmed.len(), 2);
-        // Renly's talk: the Miller's quest is gone, the other one still shows.
+        assert_eq!(watcher.frame(&reward).len(), 2);
+        // Renly's talk: the Miller's quest leaves the list, the other one still shows.
         let after = read(&lines(&["Treacherous Ground", "Kill the Devourer"]));
-        assert!(watcher.frame(&after).iter().all(|c| c.quest != "TheMiller"));
-        assert!(watcher.frame(&after).iter().all(|c| c.quest != "TheMiller"));
-        let done = watcher.frame(&after);
-        let miller = done.iter().find(|c| c.quest == "TheMiller").expect("quest left the list");
-        let talk = condition("TheMiller", Some("Take Renly's reward"), &[]);
-        assert!(talk.proves("TheMiller", &miller.orders));
-        // Absence, not a state read (Q1): said so, and only for the quest that left.
-        assert!(miller.gone && done.iter().all(|c| c.gone == (c.quest == "TheMiller")), "{done:?}");
-        assert!(confirmed.iter().all(|c| !c.gone), "a state read is not absence");
-        // Read in the list again: confirmed as any state, so the tick can be taken back.
-        assert!(watcher.frame(&reward).iter().all(|c| c.quest != "TheMiller"));
-        let back = watcher.frame(&reward);
-        let miller = back.iter().find(|c| c.quest == "TheMiller").expect("read again");
-        assert!(!miller.gone && !miller.watched && !talk.proves("TheMiller", &miller.orders));
-        // A covered tracker (nothing read) shows nothing gone.
-        let mut watcher = Watcher::default();
-        watcher.frame(&reward);
-        watcher.frame(&reward);
         for _ in 0..5 {
-            assert!(watcher.frame(&Reading::default()).is_empty());
+            assert!(watcher.frame(&after).iter().all(|c| c.quest != "TheMiller"));
         }
+        let mut finished = Condition { quest: "TheMiller".into(), past: Some("Take Renly's reward".into()), from: None, lines: Vec::new(), proof: BTreeSet::new() };
+        let refused = finished.resolve(quests()).unwrap_err();
+        assert!(refused.contains("never shows"), "{refused}");
     }
 
     #[test]
-    fn a_controllers_tracker_shows_one_quest_and_none_is_gone() {
+    fn a_controllers_prompt_is_no_quest_line() {
         // The owner's tracker of 2026-12-04, played with a controller.
         let burrow = lines(&["Treacherous Ground", "Search Clearfell to find the Mud Burrow entrance", "Slay the Devourer in its lair", "Cycle Quest 1/3 L1 +"]);
         let reading = read(&burrow);
-        assert!(reading.single);
+        assert_eq!(reading.quests.len(), 1);
         assert_eq!(reading.quests["MudBurrower"].orders, BTreeSet::from([4]));
-        assert!(read(&lines(&["Treacherous Ground", "Kill the Devourer", "Cycle Ouest 2/3"])).single, "one letter misread");
-        assert!(read(&lines(&["Treacherous Ground", "Kill the Devourer", "CycleQuest 2/3"])).single, "read as one word");
-        assert!(!read(&lines(&["Treacherous Ground", "Kill the Devourer"])).single);
-        // The Miller's quest at its reward talk, then cycled to the next quest: not finished,
-        // also while the prompt is not read for some reads.
-        let mut watcher = Watcher::default();
-        let reward = read(&lines(&["Reaching Clearfell", "Take Renly's reward", "Cycle Quest 1/2"]));
-        watcher.frame(&reward);
-        assert_eq!(watcher.frame(&reward).len(), 1);
-        let cycled = read(&burrow);
-        let unprompted = read(&burrow[..3]);
-        for reading in [&cycled, &cycled, &cycled, &unprompted, &unprompted, &unprompted, &unprompted] {
-            assert!(watcher.frame(reading).iter().all(|c| c.quest != "TheMiller"));
+        for prompt in ["Cycle Ouest 2/3", "CycleQuest 2/3"] {
+            assert!(is_cycle_prompt(&normalize(prompt)), "{prompt}");
         }
-        // Its states still count: the next one shown ticks what it proves.
-        let confirmed = watcher.frame(&cycled);
-        assert!(confirmed.iter().any(|c| c.quest == "MudBurrower" && c.orders == BTreeSet::from([4])));
-    }
-
-    #[test]
-    fn a_quest_gone_before_its_last_state_is_not_complete() {
-        let mut watcher = Watcher::default();
-        let kill = read(&lines(&["Reaching Clearfell", "Kill the Bloated Miller and end his rage", "Treacherous Ground", "Kill the Devourer"]));
-        watcher.frame(&kill);
-        watcher.frame(&kill);
-        let other = read(&lines(&["Treacherous Ground", "Kill the Devourer"]));
-        for _ in 0..5 {
-            assert!(watcher.frame(&other).iter().all(|c| c.quest != "TheMiller"));
-        }
-    }
-
-    #[test]
-    fn a_reward_taken_at_once_still_finishes_the_quest() {
-        // "Take Renly's reward" may show for less than two reads: the Miller's quest is
-        // gone straight from "Talk to the Blacksmith", and Renly's next quest shows.
-        let mut watcher = Watcher::default();
-        let town = read(&lines(&["Reaching Clearfell", "Talk to the Blacksmith"]));
-        watcher.frame(&town);
-        watcher.frame(&town);
-        let after = read(&lines(&["Treacherous Ground", "Search Clearfell to find the Mud Burrow entrance", "Slay the Devourer in its lair"]));
-        let mut done = Vec::new();
-        for _ in 0..3 {
-            done.extend(watcher.frame(&after));
-        }
-        assert!(done.iter().any(|c| c.quest == "TheMiller" && c.orders == BTreeSet::from([0])));
+        assert!(!is_cycle_prompt(&normalize("Kill the Devourer")));
     }
 
     #[test]

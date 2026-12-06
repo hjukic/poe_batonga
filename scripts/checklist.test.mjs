@@ -91,9 +91,7 @@ test('the arrow goes to the first open required row the app ticks by itself', ()
   assert.equal(headingStep([{ kind: 'note', id: 'n', state: 'note', optional: false }, row('b')]), 'b', 'notes are not steps');
   assert.equal(headingStep([row('a', 'open', { tracked: undefined })]), 'a', 'a view without "tracked" counts as tracked');
 });
-test('a "probably done" boss is passed over; the arrow falls back when nothing tracked is open', () => {
-  const likely = [row('kill-areagne', 'done', { source: 'likely', tracked: true }), row('enter-red-vale', 'open', { tracked: true })];
-  assert.equal(headingStep(likely), 'enter-red-vale');
+test('the arrow falls back when nothing tracked is open', () => {
   assert.equal(headingStep([row('a', 'open', { tracked: false, optional: true }), row('b', 'open', { tracked: false })]), 'b', 'then the first open required row');
   assert.equal(headingStep([row('a', 'done'), row('b', 'open', { optional: true, tracked: false })]), 'b', 'then the first open row');
   assert.equal(headingStep([row('a', 'done')]), null);
@@ -123,7 +121,8 @@ const routeRows = async (file, visit = 0) => {
     .filter(({ own }) => own === visit)
     .map(({ s }) => ({
       id: s.id, kind: s.kind, optional: !!s.optional, state: s.kind === 'objective' ? 'open' : 'note', source: null,
-      tracked: s.kind === 'objective' && (!!s.trigger || (s.parts.some((p) => p.style === 'boss') && !s.silent)),
+      // As `tracker::tracked` with the quest tracker not read: a log trigger.
+      tracked: s.kind === 'objective' && !!s.trigger,
     }));
 };
 const tick = (rows, id, source) => rows.map((r) => (r.id === id ? { ...r, state: 'done', source } : r));
@@ -148,7 +147,7 @@ test('the Grelwood back from the Grim Tangle: its tick was made there, nothing i
 });
 test('a tick made here passes the click-only rows before it, whatever ticked it', async () => {
   const rows = listed(await routeRows('grelwood'));
-  for (const source of ['log', 'screen', 'implied', 'likely', 'map']) {
+  for (const source of ['log', 'screen', 'implied', 'map']) {
     const here = tick(rows, 'grelwood-grim-tangle-wp', source).map((r) => (r.id === 'grelwood-grim-tangle-wp' ? { ...r, tickedHere: true } : r));
     assert.deepEqual(passedSteps(here), ['grelwood-talk-una', 'grelwood-waypoint', 'kill-areagne'], source);
   }
@@ -203,7 +202,6 @@ test('with Optional content on, optional rows count for the arrow (Traitor\'s Pa
 test('locked, a row takes a click only where a click may change it', () => {
   assert.equal(takesClickLocked({ state: 'open', source: null }), true);
   assert.equal(takesClickLocked({ state: 'manual', source: null }), true, 'open, only a click ticks it');
-  assert.equal(takesClickLocked({ state: 'done', source: 'likely' }), true, '"probably done": a click confirms');
   assert.equal(takesClickLocked({ state: 'done', source: 'manual' }), true, 'ticked by hand: a click unticks');
   for (const source of ['log', 'screen', 'implied', 'map']) {
     assert.equal(takesClickLocked({ state: 'done', source }), false, `ticked by the app (${source}): clicks go to the game`);

@@ -57,7 +57,6 @@
       "id": "kill-lachlann",
       "kind": "objective",
       "screen": [
-        { "quest": "GraveyardFight", "past": "Put Lachlann to rest" },
         { "quest": "ReviveHoodedMentor", "past": "Search for the Count's grave past the Memorial Gate" }
       ],
       "navigationTarget": { "area": "G1_7", "label": "Lachlann", "tag": "arena" },

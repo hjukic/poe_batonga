@@ -237,12 +237,26 @@ pub fn match_key(name: &str) -> String {
 
 pub fn load(bytes: &[u8]) -> Result<SavedProgress, serde_json::Error> {
     let value: serde_json::Value = serde_json::from_slice(bytes)?;
-    if value.get("characters").is_some() {
-        serde_json::from_value(value)
+    let mut saved = if value.get("characters").is_some() {
+        serde_json::from_value(value)?
     } else {
         let legacy: Progress = serde_json::from_value(value)?;
         let progress = Progress { log_path: legacy.log_path.clone(), log_offset: legacy.log_offset, log_file: legacy.log_file, log_check: legacy.log_check, ..Default::default() };
-        Ok(SavedProgress { progress, characters: Characters { legacy: Some(legacy), ..Default::default() } })
+        SavedProgress { progress, characters: Characters { legacy: Some(legacy), ..Default::default() } }
+    };
+    open_guesses(&mut saved);
+    Ok(saved)
+}
+
+/// Ticks that versions before 0.1.149 made on a guess ("likely": a boss quiet for 30 s, a quest
+/// gone from the tracker's list; the panel's "done?") are open again: what the app cannot see
+/// is left to a click (owner, 2026-12-06: "if we can not reliably check if something is done,
+/// leave it to me to manualy tick it").
+fn open_guesses(saved: &mut SavedProgress) {
+    let all = std::iter::once(&mut saved.progress).chain(saved.characters.profiles.values_mut()).chain(saved.characters.legacy.as_mut());
+    for progress in all {
+        progress.completed.retain(|_, done| done.source != "likely");
+        progress.reopened.retain(|_, done| done.source != "likely");
     }
 }
 
@@ -251,8 +265,21 @@ mod tests {
     use super::*;
     use crate::tracker::Completion;
 
+    /// Owner, 2026-12-06: nothing is ticked on a guess. A file saved with "likely" ticks (the
+    /// panel's "done?") loads with those rows open; every other tick stays.
+    #[test]
+    fn ticks_saved_as_probably_done_load_open() {
+        let likely = r#"{"at":"unix:1","source":"likely","evidence":"The boss fell silent for 30 s: probably killed","questGone":"TheMiller"}"#;
+        let saved = format!(
+            r#"{{"completed":{{"kill-beira":{likely},"enter-grelwood":{{"at":"a","source":"log","evidence":"e"}}}},"characters":{{"profiles":{{"Hero":{{"completed":{{"kill-king-in-the-mists":{likely},"talk-renly":{{"at":"a","source":"manual","evidence":""}}}}}}}}}}}}"#
+        );
+        let loaded = load(saved.as_bytes()).unwrap();
+        assert_eq!(loaded.progress.completed.keys().collect::<Vec<_>>(), ["enter-grelwood"]);
+        assert_eq!(loaded.characters.profiles["Hero"].completed.keys().collect::<Vec<_>>(), ["talk-renly"]);
+    }
+
     fn tick(progress: &mut Progress, id: &str) {
-        progress.completed.insert(id.into(), Completion { at: "now".into(), source: "manual".into(), evidence: String::new(), quest_gone: None });
+        progress.completed.insert(id.into(), Completion { at: "now".into(), source: "manual".into(), evidence: String::new() });
     }
 
     #[test]

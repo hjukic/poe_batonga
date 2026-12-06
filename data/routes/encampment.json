@@ -7,7 +7,6 @@
     {
       "id": "talk-renly",
       "kind": "objective",
-      "screen": [{ "quest": "TheMiller", "past": "Take Renly's reward" }],
       "parts": [{ "text": "Talk to " }, { "text": "Renly", "style": "npc" }, { "text": "Skill Gem", "style": "reward" }]
     },
     {
@@ -21,7 +20,6 @@
     {
       "id": "renly-support-gem",
       "kind": "objective",
-      "screen": [{ "quest": "MudBurrower", "past": "Talk to Renly for your reward" }],
       "optional": true,
       "parts": [{ "text": "After The Devourer: " }, { "text": "Renly", "style": "npc" }, { "text": "Support Gem", "style": "reward" }]
     },
@@ -43,7 +41,6 @@
       "id": "town-una-roots",
       "kind": "objective",
       "screen": [
-        { "quest": "TreeOfSouls", "past": "Return to Clearfell Encampment and speak to Una" },
         { "quest": "ReviveHoodedMentor", "past": "The roots are impassable for now" }
       ],
       "parts": [{ "text": "Talk to " }, { "text": "Una", "style": "npc" }]
@@ -59,7 +56,6 @@
     {
       "id": "finn-charm",
       "kind": "objective",
-      "screen": [{ "quest": "TheOutcast", "past": "Talk to Finn for your reward" }],
       "parts": [{ "text": "Talk to " }, { "text": "Finn", "style": "npc" }, { "text": "Charm", "style": "reward" }],
       "evidence": "The reward of the Ominous Altars quest (TheOutcast: the ritual altars and the King in the Mists in Freythorn), claimed from Finn. A route row: the fast route goes to town after Freythorn for it (GTD-video). No log line known."
     },
@@ -80,7 +76,6 @@
     {
       "id": "leitis-gem",
       "kind": "objective",
-      "screen": [{ "quest": "TheExecutioner", "past": "Talk to Leitis in Clearfell" }],
       "parts": [{ "text": "Talk to " }, { "text": "Leitis", "style": "npc" }, { "text": "Skill Gem", "style": "reward" }],
       "evidence": "The Trail of Corruption ends with 'Talk to Leitis in Clearfell' (data/quests/states.json, TheExecutioner); GTD-build lists a gem from Leitis. That the reward is a skill gem, claimed in town, is not confirmed in the game data. No log line known."
     },
@@ -95,7 +90,6 @@
     {
       "id": "town-beasts-trail",
       "kind": "objective",
-      "screen": [{ "quest": "TheIronCount", "past": "Travel East" }],
       "parts": [{ "text": "Hooded One", "style": "npc" }, { "text": ": Beast's Trail" }]
     },
     {

@@ -10,8 +10,8 @@ over the game that says what to do in the zone you are in.
   app can see them happen: entering a zone or an NPC's line in the game's `Client.txt`
   (read-only), a boss's last line, and the game's own quest tracker read off the screen about
   once a second (Windows and Linux; `BATONGA_SCREEN_RECOGNITION=0` turns all screen reading off).
-  A row the app cannot see is ticked with **a click**; a click also unticks. A quest that leaves
-  the tracker without proof shows "done?" until a click confirms it. With "Optional content" off
+  A row the app cannot see is ticked with **a click**; a click also unticks. Nothing is ticked
+  on a guess (a boss gone quiet, a quest gone from the tracker). With "Optional content" off
   (the default) optional rows are not listed. A town shows one visit at a time.
 - **One guide line** under a row where it saves time ([data/guides/](data/guides/)), and **a
   drawing of the zone's way** under the list: from the entrance you came in by, each place at

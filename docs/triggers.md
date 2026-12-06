@@ -17,9 +17,9 @@ such as Mortimer's) and cutscene conversations.
 tracker that prove it done** (`docs/quest-tracker.md`). That ticks quest bosses and quest
 talks the moment the tracker changes: the Bloated Miller at the kill, not at Mortimer's line
 at the gate. A row that only the quest's completion proves (Renly's reward: his quest leaves
-the list) is "probably done" (`"source": "likely"`, council finding F1 of 2026-12-05): a quest missing from the list
-is not a state read, so the panel asks "done?", a click confirms, and the quest read in the
-list again opens the row. Bosses outside quests stay as below.
+the list) has no tracker rule: a quest missing from the list is not a state read, so such a row
+is left to a click (owner, 2026-12-06: "if we can not reliably check if something is done, leave
+it to me to manualy tick it"; `Condition::resolve` refuses a rule only a finished quest proves).
 
 ## Implied ticks
 
@@ -33,23 +33,13 @@ waypoint"), steps with a reward (Renly's gem, the campsite stash, the small ritu
 entries (the log would have shown them). Those stay open until logged or clicked; the panel
 keeps rows the app cannot tick (`tracked`) from holding the arrow.
 
-A boss fight starts when a boss of the zone speaks (a speaker carrying the row's boss name; where
-the kill row has a line trigger said by the boss, only those speakers: "Lachlann the Lost" at the
-gate starts no fight, "Lachlann of Endless Lament" does), or with the line the boss emerges on
-(the Rust King's). Two bosses of one zone heard in turn keep their own timers. A boss quiet for
-30 s is "probably done"
-(`"source": "likely"`, owner's decision of 2026-11-13): the row is ticked, a click confirms
-it ("manual"), the same boss speaking again opens it and the fight resumes, and its kill
-line, when it comes, makes it a logged kill. The same source marks a row whose quest left the
-game's quest tracker (above); such a tick starts no fight, and ends one only for the boss's
-own kill row. While "Optional content" is off, an optional boss
-(Kedge Bay's Doran, Traitor's Passage's Balbala) starts no fight: its row is not listed, so it
-does not become "probably done"; its kill line still ticks it. A fight no longer hides the
-overlay (owner, 2026-12-06: "the toggle hide during boss fight can be removed").
+A boss kill is ticked by its kill line, a quest-tracker state or a click. A boss that only
+speaks while it fights is not followed: until v0.1.148 one quiet for 30 s was ticked "probably
+done" (the panel's "done?"), a guess the owner removed on 2026-12-06. Such ticks saved before
+load open (`characters::open_guesses`).
 
 Each row the panel gets says whether the app can tick it by itself in this run
-(`tracked`): a log trigger, a boss kill (its fight starts when the boss speaks) and, while
-the quest tracker is read, a quest-tracker rule (Windows, Linux; not with
+(`tracked`): a log trigger and, while the quest tracker is read, a quest-tracker rule (Windows, Linux; not with
 `BATONGA_SCREEN_RECOGNITION=0`, `docs/quest-tracker.md`). Other rows tick by a click or by
 inference only.
 

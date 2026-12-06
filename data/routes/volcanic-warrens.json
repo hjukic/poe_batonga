@@ -7,7 +7,6 @@
     {
       "id": "kill-magma-twins",
       "kind": "objective",
-      "silent": true,
       "optional": true,
       "parts": [{ "text": "Kill " }, { "text": "Magma Twins", "style": "boss" }, { "text": "Ruby/Topaz Ring", "style": "reward" }],
       "trigger": null,
@@ -16,7 +15,6 @@
     {
       "id": "kill-krutog",
       "kind": "objective",
-      "screen": [{ "quest": "Act4KillGoblinGiant", "past": "Slay Krutog" }],
       "navigationTarget": { "area": "G4_1_2", "label": "Krutog", "tag": "boss" },
       "parts": [{ "text": "Kill " }, { "text": "Krutog", "style": "boss" }],
       "trigger": null,

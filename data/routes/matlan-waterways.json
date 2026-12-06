@@ -7,7 +7,6 @@
     {
       "id": "kill-narag",
       "kind": "objective",
-      "silent": true,
       "optional": true,
       "parts": [{ "text": "Kill " }, { "text": "Narag", "style": "boss" }, { "text": " (hut)" }, { "text": "Rare Weapon", "style": "reward" }],
       "trigger": null,

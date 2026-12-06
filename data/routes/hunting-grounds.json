@@ -31,7 +31,6 @@
     {
       "id": "kill-crowbell",
       "kind": "objective",
-      "silent": true,
       "parts": [{ "text": "Kill " }, { "text": "The Crowbell", "style": "boss" }, { "text": "2 Weapon Set Points", "style": "reward" }],
       "trigger": null,
       "evidence": "No kill line known. Tick by hand."

@@ -221,7 +221,7 @@ test('the player stands at the entrance, at the door they came back through, or 
   // after the Crowbell stands at the ritual, though the Crowbell comes later in the route.
   assert.equal(youAt(ways.G1_11, state('G1_11', { done: ['small-ritual', 'kill-crowbell'], seen: 'small-ritual' })).steps[0], 'small-ritual');
   assert.equal(youAt(ways.G1_11, state('G1_11')), 'entrance', 'nothing changed since the entry: at the entrance');
-  assert.equal(youAt(ways.G1_11, state('G1_11', { done: ['kill-crowbell'], unseen: true })), null, 'a row changed unseen (an untick, a likely kill, a catch-up): not at the entrance any more');
+  assert.equal(youAt(ways.G1_11, state('G1_11', { done: ['kill-crowbell'], unseen: true })), null, 'a row changed unseen (an untick, a map tick, a catch-up): not at the entrance any more');
   assert.equal(youAt(ways.G1_7, state('G1_7', { cameFrom: 'G1_8', unseen: true })), null, 'nor at the door');
   assert.equal(youAt(ways.G1_11, state('G1_11', { seen: 'kill-crowbell', unseen: true })), null, 'nor where last seen');
   assert.ok(!/data-you|<path[^>]*stroke="#ffd27a"/.test(waySvg(ways.G1_11, state('G1_11', { now: ['small-ritual'], done: ['kill-crowbell'], unseen: true }))), 'unknown: no triangle, no amber way');
