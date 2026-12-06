@@ -57,9 +57,9 @@ What to do with each kind (commit what you keep; `git checkout -- data/` throws 
 
 - **A zone renamed or re-levelled** (areas: `data/routes/<file>: zone <id>: …`): set `zone.name`
   or `zone.level` in that route file to what the game says.
-- **A graph changed** (`data/layouts/ggg/` in the list): keep it; if the node tests then name a
-  zone of `data/guides/act<N>-ways.json`, remeasure it (`node scripts/zone-layout-stats.mjs data/layouts/ggg <zone>`)
-  and update that zone's depths, or move it to `without` with the reason.
+- **A graph changed** (`data/layouts/ggg/` in the list): keep it; if `scripts/directions.test.mjs`
+  then names a zone, remeasure it (`node scripts/zone-layout-stats.mjs data/layouts/ggg <zone>`)
+  and change or drop its direction line.
 - **A quest state gone or reworded** (`data/quests/states.json` in the list; `cargo test` names
   the route file and step whose `screen` condition no longer exists): point the condition at
   the new line, or drop it (the row then ticks by its log line or by click).
@@ -100,11 +100,12 @@ is bound to `G1_1`); on Windows, `Client.txt` is found (else set `POE2_CLIENT_LO
 "general guides/speedrun tips how to traverse the zones best and fastest ... gather few
 campaign guides/speedrun guides and similar layout tips and maybe create our own layout
 setups ... check the possible layouts from datamined zones ... for start focus on act 1".
-Acts 1–4 done: a zone guide under the checklist (settings "Zone guide" for the lines, "Layout guide" for the drawing, apart since 2026-12-04): one short line under a row
-and a drawing of the zone's way from where you come in (design C, 2026-12-05). Act 1's lines are
-community patterns checked against the layout graphs (`data/guides/act1.json`, `act1-ways.json`,
-`docs/act1-zone-tips.md`); Acts 2–4's lines are from Angormus (item 6 above), their drawings in
-`act2-ways.json` to `act4-ways.json`. Acts 5–6: after 1.0.
+Acts 1–4 done: a zone guide under the checklist (setting "Zone guide"): one short line under a
+row, a direction where it holds in every layout of the zone, otherwise a visible clue (v0.1.152;
+the drawing of the zone's way, design C of 2026-12-05, went then). Act 1's lines are community
+patterns checked against the layout graphs (`data/guides/act1.json`, `act1-places.json`,
+`docs/act1-zone-tips.md`); Acts 2–4's lines are from Angormus and Celteron (item 6 above), their
+places in `act2-places.json` to `act4-places.json`. Acts 5–6: after 1.0.
 
 ## Removed: radar and layout recognition (owner, 2026-12-06)
 

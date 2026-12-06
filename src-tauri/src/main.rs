@@ -821,13 +821,6 @@ fn select_character(app: AppHandle, name: String, import_legacy: bool) -> Result
     Ok(view)
 }
 
-/// The page's "Optional content" (off by default). Off, optional rows are not listed, so a
-/// tick by hand is weighed against the rows the panel shows (`Inner::stands_at`).
-#[tauri::command]
-fn set_optional_content(tracker: State<'_, tracker::Tracker>, shown: bool) {
-    relock(&tracker.0).skip_optional = !shown;
-}
-
 /// Clears all ticks. Log reading continues from where it is; past lines are not replayed.
 #[tauri::command]
 fn reset_progress(app: AppHandle) -> Result<tracker::TrackerView, String> {
@@ -986,7 +979,6 @@ fn main() {
             identity::identity_observed,
             identity::identity_ready,
             reset_progress,
-            set_optional_content,
             set_auto_hide,
             restart::restart_latest,
             client_log,

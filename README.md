@@ -13,10 +13,9 @@ over the game that says what to do in the zone you are in.
   A row the app cannot see is ticked with **a click**; a click also unticks. Nothing is ticked
   on a guess (a boss gone quiet, a quest gone from the tracker). With "Optional content" off
   (the default) optional rows are not listed. A town shows one visit at a time.
-- **One guide line** under a row where it saves time ([data/guides/](data/guides/)), and **a
-  drawing of the zone's way** under the list: from the entrance you came in by, each place at
-  its depth measured on the game's own layout graphs, the places to do now in amber, a
-  triangle where the app knows you are.
+- **One guide line** under a row where it saves time ([data/guides/](data/guides/)): a
+  direction where it holds in every layout of the zone (measured on the game's own layout
+  graphs), otherwise a clue you can see (the river, the glowing roots).
 - **The level chip** beside the zone's name: the character's level, coloured by whether it
   suits the zone.
 - **Characters:** progress is kept per character. The app learns the name from the character

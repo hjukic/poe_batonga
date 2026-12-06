@@ -1,0 +1,285 @@
+{
+  "act": 2,
+  "about": "Where the places of each Act 2 zone lie on the game's layout graphs (data/layouts/ggg), for the direction lines of act2.json (scripts/zone-layout.mjs `heading`, checked by scripts/directions.test.mjs; method in docs/act1-zone-tips.md, \"Directions\"). Per zone with rows: from, the area the player comes in from (campaign order; null where the character starts); places, the rows' places on the graphs: node is exit:<area> (the exit to that area), farthest (the zone's farthest point) or node tags (a|b, whole); note, the proof that the node is the row's place (from the game's room files, read with poe_data_tools).",
+  "zones": {
+    "G2_1": {
+      "from": "G1_town",
+      "places": [
+        {
+          "steps": [
+            "vastiri-hooded-one",
+            "vastiri-back-to-start",
+            "vastiri-zarka",
+            "enter-ardura-caravan"
+          ],
+          "node": "entrance1",
+          "note": "tradingtown_01.arm, the room of the node the player arrives at (entrance1): the Hooded One, Zarka (MarakethMystic), waypoint, stash and the caravan's transition. Its keys entrance2 and entrance3 are the zone's two connections to the Ardura Caravan (its exit field names only the first, Clearfell Encampment)."
+        },
+        {
+          "steps": [
+            "kill-rathbreaker"
+          ],
+          "node": "boss",
+          "note": "arena_*.arm: the hyena boss fight's controller and spawner, icon Raider's Cliffs."
+        }
+      ]
+    },
+    "G2_3a": {
+      "from": "G2_town",
+      "places": []
+    },
+    "G2_10_1": {
+      "from": "G2_town",
+      "places": [
+        {
+          "steps": [
+            "faridun-war-cache"
+          ],
+          "node": "landmark",
+          "note": "landmark_01.arm: the chest and icon Faridun War Cache; one of up to three alternative nodes per layout (unique1)."
+        },
+        {
+          "steps": [
+            "enter-mawdun-mine"
+          ],
+          "node": "exit:G2_10_2"
+        }
+      ]
+    },
+    "G2_10_2": {
+      "from": "G2_10_1",
+      "places": []
+    },
+    "G2_2": {
+      "from": "G2_town",
+      "places": [
+        {
+          "steps": [
+            "kill-balbala"
+          ],
+          "node": "boss_entrance",
+          "note": "bossentrance_01.arm: Balbala's arena objects, icon Prison of the Disgraced."
+        },
+        {
+          "steps": [
+            "bell-chest"
+          ],
+          "node": "landmark",
+          "note": "landmark_01.arm: the Bell Chest (TraitorsPassageChestLandmark) and its ambush; a dead end (one edge) in all 8 layouts."
+        },
+        {
+          "steps": [
+            "enter-halani-gates"
+          ],
+          "node": "exit:G2_3"
+        }
+      ]
+    },
+    "G2_3": {
+      "from": "G2_2",
+      "places": [
+        {
+          "steps": [
+            "summon-asala-gates"
+          ],
+          "node": "bridge_1",
+          "note": "bridge_1.arm and bridge_1_reverse.arm: SummonAsala and the first gate (Gates_Gate1, Gate Mechanism). The straight run passes beside it in half the layouts, so it is drawn on a branch."
+        },
+        {
+          "steps": [
+            "kill-jamanra-halani",
+            "halani-stairs-down"
+          ],
+          "node": "boss",
+          "note": "boss_endcap.arm: the arena (ArenaMiddle, icon Infested Tower) and the transition down: the node's teleport1disabled leads to telepad1, the start room below (subcanyon start.arm) with the way to the caravan."
+        }
+      ]
+    },
+    "G2_13": {
+      "from": "G2_town",
+      "places": []
+    },
+    "G2_5_1": {
+      "from": "G2_town",
+      "places": [
+        {
+          "steps": [
+            "shrine-of-bones"
+          ],
+          "node": "landmark",
+          "note": "bonesouter_landmark.arm: an Effigy and the Effigy reward chest, icon Fossilised Memorial. The sculpture_glyph room holds only decoration."
+        },
+        {
+          "steps": [
+            "enter-bone-pits"
+          ],
+          "node": "exit:G2_5_2"
+        }
+      ]
+    },
+    "G2_5_2": {
+      "from": "G2_5_1",
+      "places": []
+    },
+    "G2_4_1": {
+      "from": "G2_town",
+      "places": [
+        {
+          "steps": [
+            "abandoned-prayer"
+          ],
+          "node": "landmark_01",
+          "note": "buriedketh_01.arm (landmark_01): the stairs (teleport3, telepad2) to the sub-area keyed telepad3 and teleport2, buriedketh_02.arm: icon Abandoned Prayer, title Shrine of Hotak, a chest. The sub-area lies beside the map; the stairs are its place."
+        },
+        {
+          "steps": [
+            "kill-kabala"
+          ],
+          "node": "miniboss",
+          "note": "miniboss.arm: icon The Venom Pit (the row's name), the Serpent clan's snake pots and rune; where the snake corridors (BuriedLevel1RoomsSnake) end in all 8 layouts. The exit's key teleport1disabled-Arena is an Arena_Blocker in exit_01.arm, not a boss."
+        },
+        {
+          "steps": [
+            "enter-lost-city"
+          ],
+          "node": "exit:G2_4_2"
+        }
+      ]
+    },
+    "G2_4_2": {
+      "from": "G2_4_1",
+      "places": [
+        {
+          "steps": [
+            "golden-tomb"
+          ],
+          "node": "landmark",
+          "note": "landmark.arm: icon Golden Tomb, a Tomb chest."
+        },
+        {
+          "steps": [
+            "enter-buried-shrines"
+          ],
+          "node": "exit:G2_4_3"
+        }
+      ]
+    },
+    "G2_4_3": {
+      "from": "G2_4_2",
+      "places": [
+        {
+          "steps": [
+            "guarded-sarcophagus"
+          ],
+          "node": "basement",
+          "note": "basement_ambush.arm: icon Suspicious Sarcophagus, a trap chest and Terracotta Soldiers."
+        },
+        {
+          "steps": [
+            "choose-offering"
+          ],
+          "node": "mini_boss",
+          "note": "mini_boss.arm: icon Elemental Offering."
+        },
+        {
+          "steps": [
+            "down-to-heart-of-keth",
+            "kill-azarian",
+            "ignite-water-goddess"
+          ],
+          "node": "bossentrance",
+          "note": "bossentrance_01/02.arm: the way down (BossTransition) and a Testament of Keth. Azarian and the Water Goddess are in boss_01.arm (icon The Vestibule, Azarian's arena, WaterGoddess_Late), set beside the map without edges: their place is the way down."
+        }
+      ]
+    },
+    "G2_6": {
+      "from": "G2_town",
+      "places": [
+        {
+          "steps": [
+            "enter-titan-grotto"
+          ],
+          "node": "centre",
+          "note": "centre_01.arm, the room of the node the player arrives at (centre): the Titan Grotto's transition (toggleable). Its key entrance3disabled is the zone's third connection, the Titan Grotto, shut until the seals are found (its exit field names only the first, the caravan). The three seals lie in three directions (shrine_1 to shrine_3, 0.53 to 1.00): no one place, no mark."
+        },
+        {
+          "steps": [
+            "relic-altar"
+          ],
+          "node": "waypoint",
+          "note": "landmark_waypoint_01.arm (waypoint): the waypoint and MedallionTitle, title card Offering to Amrit; the relics drop as SerpentMedallionDrop and HyenaMedallionDrop. The altar tag's room holds only pots and statues."
+        }
+      ]
+    },
+    "G2_7": {
+      "from": "G2_6",
+      "places": []
+    },
+    "G2_8": {
+      "from": "G2_town",
+      "places": [
+        {
+          "steps": [
+            "the-unremembered"
+          ],
+          "node": "landmark",
+          "note": "unique_01.arm (landmark): the chest The Unremembered, icon The Forgotten Hollow."
+        },
+        {
+          "steps": [
+            "kill-vultures"
+          ],
+          "node": "boss",
+          "note": "boss_01.arm: a duo-boss controller and title, two rare Grimdrop vultures, icon Forgotten Corpses; a dead-end room off the pillared hall in all 8 layouts."
+        },
+        {
+          "steps": [
+            "enter-path-of-mourning"
+          ],
+          "node": "exit:G2_9_1"
+        }
+      ]
+    },
+    "G2_9_1": {
+      "from": "G2_8",
+      "places": [
+        {
+          "steps": [
+            "hushed-urn"
+          ],
+          "node": "landmark",
+          "note": "landmark_01.arm: icon Hushed Urn, an Urnwalker, urn chests."
+        },
+        {
+          "steps": [
+            "enter-spires-of-deshar"
+          ],
+          "node": "exit:G2_9_2"
+        }
+      ]
+    },
+    "G2_9_2": {
+      "from": "G2_9_1",
+      "places": [
+        {
+          "steps": [
+            "sisters-of-garukhan"
+          ],
+          "node": "landmark",
+          "note": "landmark_02.arm: icon Sisters of Garukhan, a Vile Vulture."
+        },
+        {
+          "steps": [
+            "kill-tor-gul"
+          ],
+          "node": "boss",
+          "note": "boss_01.arm: icon The Defiled Spire, a boss force-field door."
+        }
+      ]
+    },
+    "G2_12": {
+      "from": "G2_town",
+      "places": []
+    }
+  }
+}

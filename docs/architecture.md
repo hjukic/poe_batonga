@@ -69,15 +69,14 @@ Tests: `tracker.rs`, the Act 1 replays (S1–S8) and `no_log_event_ticks_two_ste
 
 ## Pages (`src/`)
 
-- `main.ts`: the panel: the zone, the checklist, the zone guide and the way under it,
-  settings.
+- `main.ts`: the panel: the zone, the checklist, the zone guide, settings.
 
 ### The panel (`main.ts`, `checklist.ts`)
 
 Its states and their page checks: `scripts/panel-states.mjs`, run by `scripts/render-views.mjs`
 (`docs/overlay-test.md`, "The panel's states, without the game").
 
-- **Now.** One block, the same in the list and on the way (`nowSteps`): the open rows
+- **Now.** One block (`nowSteps`): the open rows
   not passed, from the first through the row with the bright arrow (`headingStep`: the first
   open row the app ticks by itself). Now rows have amber markers: an arrow where the app ticks
   the row or it has the arrow, a ring where only a click does. Later rows keep grey markers.
@@ -91,66 +90,19 @@ Its states and their page checks: `scripts/panel-states.mjs`, run by `scripts/re
   (`StepView.carried`, rules 5 and 6 above): it is listed first, but where it lies on this
   visit's way is not known, so a carried click-only row stays in the now block (an amber ring)
   until it is ticked. The look: a passed row only leaves the now block, a grey ring in place of
-  the amber one and a grey mark on the way; its text, its reward in its kind's colour and its
+  the amber one; its text, its reward in its kind's colour and its
   guide lines stay as on any open row, its lines count for the level target, and a click still
   ticks it. A wrong "passed" costs only the amber.
-- **The way through the zone** (`src/guide-way.ts`, `data/guides/act1-ways.json` to
-  `act4-ways.json`,
-  setting "Layout guide"). Under the rows, 292 px wide and always 143 px high: where you come
-  in at the bottom ("From Clearfell"), farther in higher up, the zone's farthest place at the
-  top (v0.1.136: a zone whose places end halfway into the map left the upper half empty; the
-  scale is the zone's, the same in every state). Each place is a checklist row's
-  (an exit a square, any other place round; where one place serves several rows, the mark,
-  name and colour are those of the row its label names: the Bloated Miller round and red, then
-  the Encampment's square). Its height is its depth: the median, over every layout of the zone
-  in `data/layouts/ggg`, of its distance from the entrance as a share of the farthest point's.
-  A place on the way to the zone's far place in at least 60% of the layouts sits on the line,
-  any other at the end of a short branch. No left or right: the game turns and mirrors zones.
-  The rows to do now are amber, filled marks, optional or not (a ring is never "optional": in
-  the list it is a row only a click ticks; council F6, v0.1.137) with an amber
-  way to them from where you stand; later rows grey rings; done rows a small dot without a name. Names of bosses and characters in the rows'
-  colours. No clue words (the lines under the rows carry them), no glow.
-  Where you stand, a white triangle, only where the app knows it: at the place of the row the
-  player was last seen at in this stay (`lastSeen`: a log line, a change on the quest tracker
-  read without a break, or a row ticked by hand, by time; ticked by hand, the triangle is
-  hollow: `lastSeenByHand`, v0.1.136, since the game sees 41 of the 103 placed rows inside
-  zones and none in 16 of the 43 drawn zones; not a row ticked by hand to clear it, one walked
-  past or carried from an earlier visit: the position stays as it was, "What the page gets");
-  before that, at the door of an area without a
-  waypoint the player came back from (the Mausoleum, the Tomb, the Mud Burrow), or at the
-  entrance when `cameFrom` is the area the entrance comes from. Once a row of the zone changes by anything that does not
-  show where the player is (an untick, the map's grey icon, a catch-up reading
-  of the quest tracker, implied ticks alone: `changedUnseen`), no triangle and no amber way
-  until the next observation or tick by hand: the entrance or door counts only while nothing
-  has changed since the entry. The triangle stands just short of the place; on the place itself
-  where another place's mark lies there (Kedge Bay's ship and Tombgrowl), so it covers none. Also none after a waypoint or portal in (back from town into a zone entered from town,
-  once a row of it is done: a portal or waypoint does not land at the entrance), back from an area with a waypoint, or last
-  seen at a row without a place.
-  When it shows: where at least two places have rows listed in this visit, done or not, so one
-  stay never shows it and then hides it (nothing jumps; `scripts/panel-states.mjs` checks every
-  stay of the replay). One place would only say "at the far end". 43 of the 71 zones of Acts 1
-  to 4 have a way (10 of 16, 12 of 18, 11 of 18, 10 of 17); each of the others has its reason
-  in its act's data file (`without`): one place, a row whose place is in no graph (three seals
-  in three directions), or a walk the straight-line depth would draw wrongly (Shrike Island's
-  spiral). None under a finished zone or in town.
-  Which graph node is a row's place: the route's `navigationTarget`, or what the game's own
-  room files show standing in the node's room (a boss's spawner, a named chest, a map icon
-  or title card of the place; read with `poe_data_tools`); each stop's `note` names its proof
-  (`docs/act1-zone-tips.md`, "The way in Acts 2 to 4"). Two marks on the line are never closer
-  than their size (`MARKS`): of two places at almost one depth, the nearer moves towards the
-  entrance.
-  Where a zone's places lie round its middle like a diamond's corners in most layouts (the
-  Grelwood, the data's `diamond`; owner, 2026-12-06: "arent the points of interest in kind of
-  diamond layout?"), they are drawn so: the Tree of Souls (Una, the waypoint) at the bottom
-  corner, nearest the entrance in 10 of the 12 layouts; Gerung at the top, across from it in 9;
-  Areagne's hut and the Grim Tangle at the sides, halfway up, the four edges between them, and
-  the way to a side corner along the nearer edge (from one side to the other, across the
-  middle). The corners stay where they are with optional rows hidden. The three runic seals lie
-  scattered round it: a branch as before.
-  The depths and "on the way" are measured by `scripts/zone-layout.mjs` against each zone's
-  entrance and far place (the data's `measure`), printed by `scripts/zone-layout-stats.mjs`;
-  `scripts/guide-way.test.mjs` recomputes every one. `scripts/way-sheet.mjs` draws every way of
-  an act on one page, to look at them.
+- **The zone guide** (`src/zone-guides.ts`, `data/guides/act1.json` to `act4.json`, setting
+  "Zone guide"): one short line under an open row and the zone's own lines under the list (in
+  town, the errands); kinds and conditions in `src/hints.ts`. Where a row's place lies the same
+  way from the entrance in every layout of the zone, its line says so ("Up-left, behind a long
+  hut with carts."; "Head up-right from the entrance." where all the zone's places lie that
+  way): on the map as drawn, over the places in `data/guides/act<N>-places.json`, by
+  `scripts/zone-layout.mjs` (`heading`), checked both ways by `scripts/directions.test.mjs`.
+  Elsewhere a clue the player can see, from the guides (the river upstream, the glowing roots,
+  the blood trails). The drawing of the way under the rows went in v0.1.152 (owner's choice,
+  `docs/decisions.md` D26).
 - **What takes a click** (`inputAreas`, sent as `set_input_rects`). Locked: the lock and the
   first line (marker, text, reward) of each row that is open or ticked by hand
   (`takesClickLocked`). Guide lines, rows the app ticked (a stray click would untick them for
@@ -176,7 +128,7 @@ Its states and their page checks: `scripts/panel-states.mjs`, run by `scripts/re
 - **No character, outside a zone.** In a zone before the character is known (on Windows after
   a login; elsewhere after a login that leads straight into the Riverbank, a new character's
   first minute, `docs/character-identity.md`): one muted line "Character not known yet", no rows, no zone
-  lines, no way. Outside a zone: the app's
+  lines. Outside a zone: the app's
   name and nothing else (a problem line when one is true; "Recognized: X (awaiting zone)" when
   the character screen was read). How the character is found stays in Settings.
 - **A visit the route does not plan** (`visit` one past the last): one muted line "Nothing to
@@ -184,7 +136,7 @@ Its states and their page checks: `scripts/panel-states.mjs`, run by `scripts/re
 - **A zone without a checklist** (`zone` null, Acts 5-6 on league day): the app's name with
   the log's area level ("lvl 52", `areaLevel`, coloured as in any zone), and "No checklist
   for this zone yet."
-- **Settings**, by use: Optional content, Zone guide, Layout guide; Opacity, Show / hide, Tick next, Undo (each a key and the controller's buttons; Delete clears either);
+- **Settings**, by use: Optional content, Zone guide; Opacity, Show / hide, Tick next, Undo (each a key and the controller's buttons; Delete clears either);
   Hide when game is off screen (only where `Status.watchesGame`); the
   character (the field, "Use character", the previous-progress option, "Always show character
   name"); Reset progress, Update and restart, Quit. No tooltip explains how the app works.
@@ -218,7 +170,7 @@ Its states and their page checks: `scripts/panel-states.mjs`, run by `scripts/re
 ## Data flow
 
 ```
-Client.txt ──────────────────────> tracker ──> checklist, zone guide, the way (page)
+Client.txt ──────────────────────> tracker ──> checklist, zone guide (page)
                                       ^
 screen ──> capture ──> quest tracker  │ ticks (screen)
                    └─> character screens: who is playing
@@ -302,45 +254,6 @@ look compares the open file with the one at the path:
 
 - `TrackerView.areaLevel`: the level of the area the player is in, from the log's zone-entry
   line, in every zone, one without a route too (`zone` is null there). Null outside a zone.
-- `TrackerView.cameFrom`: the area the player was in just before this one, from this
-  session's zone entries (`Session`); the way puts the player at that entrance or door. Null when unknown: the
-  first zone after the app starts or after a login. Kept with the session, not in
-  `progress.json`; a new instance of the same area keeps where it was entered from.
-- `TrackerView.lastSeen`: the row the player was last seen at in this stay: the last one
-  ticked, since the zone was entered, by an observation at that moment, a log line or a watched
-  change on the quest tracker (`Inner::look`, after each log line and each reading), or by hand
-  (a click on an open row; looked at when made,
-  `Inner::click`; `TrackerView.lastSeenByHand` is then true). A tick by hand says where the
-  player stands only when the row, as it was listed when clicked, was not walked past and not
-  carried from an earlier visit (`Inner::stands_at`; council finding F7 of 2026-12-05: the
-  Cemetery's "Sarcophagus by checkpoint" ticked after the gate moved the hollow triangle back
-  to the checkpoint, and the amber way started there). Such a row is ticked and noted, and
-  `lastSeen`, `lastSeenByHand` and `changedUnseen` stay as they were. "Walked past" is the
-  page's rule for the now block (`passedSteps`: an open row the app cannot tick, listed before
-  a row the app ticked in this stay), decided in the core too (`tracker::passed`) over the
-  rows the panel lists (the visit on show, "Optional content" as set); the file
-  `src-tauri/src/passed-cases.json` holds the two to the same answers, a test on each side.
-  Just back from a detour that returns (the Mausoleum, the Tomb) nothing is walked past yet,
-  so the Sarcophagus ticked by hand there is still where the player stands. A change
-  on the tracker is watched only when it was read without a break: the quest's earlier state
-  confirmed on the turn of the reading loop just before the new state was first read, and the
-  new state read on each turn since. Anything else is a catch-up: the first confirmation since a
-  reset (an app start, a character switch), or a change across a turn without a read (the
-  tracker covered, the game not in front, a read failing) or a read without the quest or with
-  it misread. A catch-up ticks the rows, but is no observation (`quest_screen::Confirmed::watched`,
-  `CONFIRM_READS`); a misread on the turn of a change costs only the triangle. Not an implied tick (a later row was seen),
-  an untick, or a tick made by the entry itself. By time, not route order: ticks are
-  applied as they happen, and the last one noted wins (one line ticking two rows: the later in
-  the route). Null before the first such tick in the stay, after a login, a game start or a
-  character switch in the zone, and when that row was unticked since. The way puts the
-  player there (`src/guide-way.ts`, `youAt`).
-- `TrackerView.changedUnseen`: a row of this zone changed in this stay since the player was
-  last seen there (or since the entry) by anything but an observation or a tick by hand: an
-  untick, a catch-up reading, implied ticks without an
-  observation. True until the next observation or tick by hand; false again at the next entry.
-  The way then shows no triangle and no amber way (`youAt`). The tracker notes it at each look
-  and compares the zone's rows with the ticks as they stood after the last look, so a
-  catch-up tick between log lines counts at once; the tick map is copied only when it changed.
 - `StepView.carried`: the row belongs to an earlier visit and is listed with the one on show
   because it is still to do ("Visits", rules 5 and 6: Areagne with the seals, Crowbell back
   in the Hunting Grounds). False for the visit's own rows, also when the player is back in a

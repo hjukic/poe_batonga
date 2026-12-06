@@ -338,33 +338,12 @@ pub struct Confirmed {
     pub quest: String,
     pub orders: BTreeSet<u32>,
     pub evidence: String,
-    /// The change was watched: read without a break (`CONFIRM_READS`), so the player did it just
-    /// now. False for a catch-up: the first confirmation since a reset (an app start, a character
-    /// switch), the same state again, or a change with a break in its reading (the tracker
-    /// covered, the game not in front, a read failing, the quest missing or misread in between);
-    /// it ticks the rows all the same, but says nothing about where the player is
-    /// (`Inner::apply_screen`).
-    pub watched: bool,
 }
-
-/// Reads that confirm a quest's new state: the same state twice in a row. Its change is watched
-/// (`Confirmed::watched`) only when it was read without a break: the earlier state confirmed on
-/// the turn of the reading loop just before the new state was first read, then the new state on
-/// each of these turns. A turn without a read (`Watcher::idle`), a read
-/// without the quest or a misread in between makes it a catch-up. That is the safe side: a
-/// misread on the turn of a change costs only the triangle (the position stays unknown until the
-/// next observation), never the tick.
-const CONFIRM_READS: u64 = 2;
 
 /// Turns reads into confirmed states: the same state twice in a row.
 #[derive(Debug, Default)]
 pub struct Watcher {
     last: BTreeMap<String, BTreeSet<u32>>,
-    confirmed: BTreeMap<String, BTreeSet<u32>>,
-    /// Turns of the reading loop since the reset (`frame`, `idle`), and the turn each quest was
-    /// last confirmed at (`Watcher::unbroken`).
-    turn: u64,
-    confirmed_at: BTreeMap<String, u64>,
 }
 
 impl Watcher {
@@ -372,37 +351,17 @@ impl Watcher {
         *self = Self::default();
     }
 
-    /// A turn of the reading loop without a read: the game not in front, a capture or read that
-    /// failed, nothing open to the tracker. A change read across one is a catch-up.
-    pub fn idle(&mut self) {
-        self.turn += 1;
-    }
-
-    /// Whether `quest` was last confirmed exactly `reads` turns ago: the change confirmed now was
-    /// read on every turn since, without a break (`CONFIRM_READS`). A turn without a read or a
-    /// read without the quest's new state puts the earlier confirmation further back.
-    fn unbroken(&self, quest: &str, reads: u64) -> bool {
-        self.turn.checked_sub(reads).is_some_and(|at| self.confirmed_at.get(quest) == Some(&at))
-    }
-
     pub fn frame(&mut self, reading: &Reading) -> Vec<Confirmed> {
-        self.turn += 1;
         let quests = quests();
         let mut out = Vec::new();
         for (quest, seen) in &reading.quests {
             if self.last.get(quest) == Some(&seen.orders) {
                 let name = quests.get(quest).map_or(quest.as_str(), |q| q.name.as_str());
-                // The same state again is no change; another one is watched if the last was
-                // confirmed just before.
-                let changed = self.confirmed.get(quest).is_some_and(|before| *before != seen.orders);
                 out.push(Confirmed {
                     quest: quest.clone(),
                     orders: seen.orders.clone(),
                     evidence: format!("Quest tracker: {name}: {}", seen.lines.join(" / ")),
-                    watched: changed && self.unbroken(quest, CONFIRM_READS),
                 });
-                self.confirmed.insert(quest.clone(), seen.orders.clone());
-                self.confirmed_at.insert(quest.clone(), self.turn);
             }
         }
         self.last = reading.quests.iter().map(|(q, s)| (q.clone(), s.orders.clone())).collect();
@@ -531,7 +490,7 @@ fn trace(lines: &[String], reading: &Reading, confirmed: &[Confirmed], last: &mu
         .iter()
         .map(|(q, s)| (q.clone(), serde_json::json!({ "orders": s.orders, "lines": s.lines })))
         .collect();
-    let confirmed: Vec<_> = confirmed.iter().map(|c| serde_json::json!({ "quest": c.quest, "orders": c.orders, "watched": c.watched })).collect();
+    let confirmed: Vec<_> = confirmed.iter().map(|c| serde_json::json!({ "quest": c.quest, "orders": c.orders })).collect();
     let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
     let entry = serde_json::json!({ "at": secs, "ocr": lines, "headers": reading.headers, "quests": quests, "confirmed": confirmed });
     let _ = std::fs::OpenOptions::new().create(true).append(true).open(path).and_then(|mut file| {
@@ -561,7 +520,6 @@ fn watch(app: tauri::AppHandle, mut column: impl Column) {
             }
             if watching.is_none() {
                 column.rest();
-                watcher.idle();
                 if health.rest() {
                     report(&app, health.problem());
                 }
@@ -569,7 +527,6 @@ fn watch(app: tauri::AppHandle, mut column: impl Column) {
             }
             // A reader that could not start: nothing is captured or read until the next try.
             if health.waits(std::time::Instant::now()) {
-                watcher.idle();
                 return;
             }
             let look = column.look(&app);
@@ -585,7 +542,6 @@ fn watch(app: tauri::AppHandle, mut column: impl Column) {
                 report(&app, health.problem());
             }
             let Look::Lines(lines) = look else {
-                watcher.idle();
                 return;
             };
             let reading = read(&lines);
@@ -602,7 +558,7 @@ fn watch(app: tauri::AppHandle, mut column: impl Column) {
             }
             let mut changed = false;
             for c in &confirmed {
-                changed |= inner.apply_screen(&c.quest, &c.orders, &c.evidence, c.watched);
+                changed |= inner.apply_screen(&c.quest, &c.orders, &c.evidence);
             }
             if !changed {
                 return;
@@ -691,50 +647,6 @@ mod tests {
         assert!(!shared.is_empty());
         let line = shared[0].clone();
         assert!(read(&[line.clone()]).quests.is_empty());
-    }
-
-    /// X5, X6 (the way, fix passes 3 and 4): a change is an observation of the player only when
-    /// it was read without a break: the earlier state confirmed on the turn just before the new
-    /// one was first read. The first confirmation since a reset, the same state again, and a
-    /// change across a turn without a read, a covered tracker, or a read without the quest are
-    /// catch-ups.
-    #[test]
-    fn a_change_is_watched_only_when_read_without_a_break() {
-        let miller = |confirmed: &[Confirmed]| confirmed.iter().find(|c| c.quest == "TheMiller").map(|c| c.watched);
-        let kill = read(&lines(&["Reaching Clearfell", "Kill the Bloated Miller and end his rage"]));
-        let after = read(&lines(&["Reaching Clearfell", "Enter the logging encampment"]));
-        let other = read(&lines(&["Treacherous Ground", "Kill the Devourer"]));
-        let covered = Reading::default();
-        let mut watcher = Watcher::default();
-        watcher.frame(&kill);
-        assert_eq!(miller(&watcher.frame(&kill)), Some(false), "the first confirmation since a reset");
-        assert_eq!(miller(&watcher.frame(&kill)), Some(false), "the same state again: no change");
-        watcher.frame(&after);
-        assert_eq!(miller(&watcher.frame(&after)), Some(true), "read without a break");
-        // A break before the new state, or between its two reads: a catch-up.
-        enum Turn<'a> { Read(&'a Reading), Idle }
-        let breaks: [(&str, Vec<Turn>); 6] = [
-            ("one turn without a read before the change", vec![Turn::Idle, Turn::Read(&after), Turn::Read(&after)]),
-            ("two turns without a read", vec![Turn::Idle, Turn::Idle, Turn::Read(&after), Turn::Read(&after)]),
-            ("a turn without a read between the new state's reads", vec![Turn::Read(&after), Turn::Idle, Turn::Read(&after)]),
-            ("two covered reads (the reviewer's turns 2, 5, 6)", vec![Turn::Read(&covered), Turn::Read(&covered), Turn::Read(&after), Turn::Read(&after)]),
-            ("the quest missing from one readable read", vec![Turn::Read(&other), Turn::Read(&after), Turn::Read(&after)]),
-            ("the quest misread once", vec![Turn::Read(&kill), Turn::Read(&after), Turn::Read(&kill), Turn::Read(&after), Turn::Read(&after)]),
-        ];
-        for (what, turns) in breaks {
-            let mut watcher = Watcher::default();
-            watcher.frame(&kill);
-            watcher.frame(&kill);
-            // Each ends with the new state's second read: what it confirms.
-            let mut last = None;
-            for turn in turns {
-                match turn {
-                    Turn::Read(reading) => last = miller(&watcher.frame(reading)),
-                    Turn::Idle => watcher.idle(),
-                }
-            }
-            assert_eq!(last, Some(false), "{what}: a catch-up");
-        }
     }
 
     /// Q2 (council F4): the reader failing is a state the panel shows: it cannot start, or its

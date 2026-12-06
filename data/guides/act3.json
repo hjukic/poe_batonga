@@ -1,7 +1,8 @@
 {
  "act": 3,
- "about": "How to cross each Act 3 zone: a short line under each checklist row (by step id) and a line or two for the whole zone, as in act1.json. From Angormus's campaign guide (0.5.5); to be checked against 1.0. Evidence in docs/act1-zone-tips.md, \"Acts 2-4 from Angormus\".",
+ "about": "How to cross each Act 3 zone: a short line under each checklist row (by step id) and a line or two for the whole zone, as in act1.json. From Angormus's campaign guide (0.5.5) and Celteron's route; directions only where they hold in every layout (data). to be checked against 1.0. Evidence in docs/act1-zone-tips.md, \"Acts 2-4 from Angormus\".",
  "sources": {
+  "data": "The game's layout graphs: every possible layout of the zone, counted (scripts/zone-layout-stats.mjs).",
   "angormus": "Angormus (speedrunner), \"A TOP SPEEDRUNNER Explains Path of Exile 2 | Complete Campaign Guide\", YouTube tm2qTidRc2E, 2026-12-01 (0.5.5, Acts 1-4): zone by zone, read from its auto-captions.",
   "celteron": "Celteron, \"PoE2 Campaign Route\" (celteron.github.io/poe2-campaign-route, github.com/Celteron/poe2-campaign-route; route 0.1.0, Acts 1-4, read 2026-12-04): a zone-by-zone route with each step's reward and short hints, written for 0.5 ahead of 1.0."
  },
@@ -69,9 +70,9 @@
      ]
     },
     "troubled-camp-gwendolyn": {
-     "text": "Save the camp: they point the way.",
-     "kind": "tip",
+     "text": "Up-left. Save the camp: they point the way.",
      "src": [
+      "data",
       "angormus"
      ]
     },
@@ -173,14 +174,22 @@
       "celteron"
      ]
     }
-   }
+   },
+   "general": [
+    {
+     "text": "Head down-left from the entrance.",
+     "src": [
+      "data"
+     ]
+    }
+   ]
   },
   "G3_6_2": {
    "hints": {
     "medium-soul-cores": {
-     "text": "No core? Respawn at checkpoint: they move.",
-     "kind": "tip",
+     "text": "Up-left. No core? Respawn: they move.",
      "src": [
+      "data",
       "angormus",
       "celteron"
      ]
@@ -188,7 +197,15 @@
    }
   },
   "G3_8": {
-   "hints": {}
+   "hints": {
+    "molten-vault-wp": {
+     "text": "Bottom path, straight out; up when forced.",
+     "src": [
+      "angormus",
+      "celteron"
+     ]
+    }
+   }
   },
   "G3_9": {
    "hints": {
@@ -275,7 +292,16 @@
       "angormus"
      ]
     }
-   }
+   },
+   "general": [
+    {
+     "text": "Follow the red canal to the Black Chambers.",
+     "src": [
+      "celteron"
+     ],
+     "until": "enter-black-chambers"
+    }
+   ]
   },
   "G3_17": {
    "hints": {

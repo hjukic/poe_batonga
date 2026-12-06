@@ -1,6 +1,6 @@
 {
  "act": 1,
- "about": "How to cross each Act 1 zone: a short hint under each checklist row (by step id) and a line or two for the whole zone. Community patterns, checked against the game's layout graphs; evidence in docs/act1-zone-tips.md. The way through each zone is in act1-ways.json.",
+ "about": "How to cross each Act 1 zone: a short hint under each checklist row (by step id) and a line or two for the whole zone. Community patterns, checked against the game's layout graphs; evidence in docs/act1-zone-tips.md. Directions only where they hold in every layout (act1-places.json, scripts/directions.test.mjs).",
  "sources": {
   "data": "The game's layout graphs: every possible layout of the zone, counted (scripts/zone-layout-stats.mjs).",
   "codex": "Mobalytics, Campaign Layout Guide: Act 1 (Lolcohol, Campaign Codex), updated 2026-05-23.",
@@ -270,6 +270,16 @@
       "codex",
       "angormus"
      ]
+    },
+    {
+     "text": "Follow the blood trails to the Crowbell.",
+     "src": [
+      "codex",
+      "poe2way",
+      "angormus",
+      "celteron"
+     ],
+     "until": "kill-crowbell"
     }
    ]
   },
@@ -296,7 +306,7 @@
   "G1_13_1": {
    "hints": {
     "unas-lute": {
-     "text": "Close, behind a long hut with carts.",
+     "text": "Up-left, behind a long hut with carts.",
      "src": [
       "codex",
       "data",

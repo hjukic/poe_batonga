@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { areaTable, checkRepo, checkRoutes, checkWays } from './check-areas.mjs';
+import { areaTable, checkPlaces, checkRepo, checkRoutes } from './check-areas.mjs';
 
 const repo = fileURLToPath(new URL('..', import.meta.url));
 
@@ -35,41 +35,38 @@ test('a wrong level, name or id is reported with its file', () => {
   ]);
 });
 
-test("a way's from and door must be areas of the table and connections of the zone's graph", () => {
+test("a places file's zones need a graph, and their from an area of the table connected to them", () => {
   const graphs = (id) => ({ G1_2: { connections: ['G1_town', 'G1_3'] } })[id] ?? null;
-  const ok = { zones: { G1_2: { from: 'G1_town', stops: [{ door: 'G1_3' }, {}] } }, measure: { G1_2: { from: 'G1_town' } } };
-  assert.deepEqual(checkWays(table, [{ file: 'data/guides/act1-ways.json', data: ok }], graphs), []);
+  const ok = { zones: { G1_2: { from: 'G1_town', places: [] } } };
+  assert.deepEqual(checkPlaces(table, [{ file: 'data/guides/act1-places.json', data: ok }], graphs), []);
 
   const bad = {
-    zones: { G1_2: { from: 'G1_1', stops: [{ door: 'G1_77' }] }, G1_3: { from: 'G1_2', stops: [] } },
-    measure: {},
-    without: { G1_88: 'gone' },
+    zones: { G1_2: { from: 'G1_1', places: [] }, G1_3: { from: 'G1_2', places: [] }, G1_88: { from: null, places: [] } },
   };
-  const problems = checkWays(table, [{ file: 'data/guides/act1-ways.json', data: bad }], graphs);
+  const problems = checkPlaces(table, [{ file: 'data/guides/act1-places.json', data: bad }], graphs);
   assert.deepEqual(
     problems.map((p) => `${p.file}: ${p.row}: ${p.message}`),
     [
-      'data/guides/act1-ways.json: zones.G1_2: from G1_1 is not a connection of G1_2 (G1_town, G1_3)',
-      'data/guides/act1-ways.json: zones.G1_2.stops[0]: door G1_77 is not in WorldAreas',
-      'data/guides/act1-ways.json: zones.G1_3: G1_3 has no graph in data/layouts/ggg',
-      'data/guides/act1-ways.json: without.G1_88: G1_88 is not in WorldAreas',
+      'data/guides/act1-places.json: zones.G1_2: from G1_1 is not a connection of G1_2 (G1_town, G1_3)',
+      'data/guides/act1-places.json: zones.G1_3: G1_3 has no graph in data/layouts/ggg',
+      'data/guides/act1-places.json: zones.G1_88: G1_88 is not in WorldAreas',
     ],
   );
 });
 
 // Without the game: the committed graphs' index holds each campaign area's id, name and level
-// from the same table, so the routes and ways must agree with it (hideouts and sub-areas the
+// from the same table, so the routes and places files must agree with it (hideouts and sub-areas the
 // index does not hold are left to the release check).
 function indexTable() {
   const index = JSON.parse(readFileSync(join(repo, 'data/layouts/ggg/index.json'), 'utf8'));
   return index.areas.map((a) => ({ Id: a.id, Name: a.name, AreaLevel: a.level }));
 }
 
-test("the committed routes and ways agree with the committed graphs' index", () => {
+test("the committed routes and places files agree with the committed graphs' index", () => {
   const rows = indexTable();
   const ids = new Set(rows.map((r) => r.Id));
-  const { routes, ways, problems } = checkRepo(repo, rows);
-  assert.ok(routes > 70 && ways >= 4, `${routes} routes, ${ways} way files read`);
+  const { routes, places, problems } = checkRepo(repo, rows);
+  assert.ok(routes > 70 && places >= 4, `${routes} routes, ${places} places files read`);
   const real = problems.filter((p) => !(p.file.startsWith('data/routes/') && / is not in WorldAreas$/.test(p.message) && !ids.has(p.row.slice(5))));
   assert.deepEqual(real, []);
 });

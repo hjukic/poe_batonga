@@ -1,5 +1,4 @@
 import { guideFor, setPreviewGuide, type ZoneGuide } from './zone-guides';
-import { wayDrawable, waySvg, type Way } from './guide-way';
 import { kindOf, levelTargets, shownHints, type Hint, type HintContext } from './hints';
 import { clickGuard, confirmedClick, twoStep } from './two-step';
 import { rewardNodes } from './rewards';
@@ -60,19 +59,6 @@ interface TrackerView {
   /** The level of the area the player is in, from the log's zone-entry line, route or not.
    *  Missing (an older app): unknown. */
   areaLevel?: number | null;
-  /** The area entered from (`G1_2`); null or missing when unknown (the first zone after a start
-   *  or a login). */
-  cameFrom?: string | null;
-  /** The row the player was last seen at in this stay (a log line, a watched change on the quest
-   *  tracker or a tick by hand, by time); null or missing when none since the zone was entered.
-   *  The way puts the player there. */
-  lastSeen?: string | null;
-  /** `lastSeen` is a row ticked by hand, not seen by the game: the way's triangle is hollow. */
-  lastSeenByHand?: boolean;
-  /** A row of this zone changed in this stay since the player was last seen (or since the
-   *  entry) by something that does not show where they are (an untick, a catch-up reading of
-   *  the quest tracker, implied ticks alone): where they stand is not known. */
-  changedUnseen?: boolean;
   /** The character's level, from its last level-up line; null until one was seen. */
   level?: number | null;
   currentArea: string | null;
@@ -135,7 +121,6 @@ document.querySelector<HTMLElement>('#app')!.innerHTML = `
     <div class="route" id="route"></div>
     <div class="zone-guide" id="zone-guide" hidden>
       <ul class="guide-general" id="guide-general"></ul>
-      <div class="guide-drawing" id="guide-drawing"></div>
     </div>
     <!-- A failed action (a row click, Reset): below the list, so the row just clicked stays put. -->
     <p class="problem action-error" id="action-error" role="alert" hidden></p>
@@ -146,7 +131,6 @@ document.querySelector<HTMLElement>('#app')!.innerHTML = `
   <div id="settings" class="dropdown" aria-label="Settings" hidden>
     <label class="row"><span>Optional content</span><input id="optional-content" type="checkbox" /></label>
     <label class="row"><span>Zone guide</span><input id="zone-guide-enabled" type="checkbox" /></label>
-    <label class="row"><span>Layout guide</span><input id="layout-guide-enabled" type="checkbox" /></label>
     <hr />
     <label class="row"><span>Opacity</span><input id="opacity" type="range" min="10" max="90" value="25" /><output id="opacity-value" for="opacity">25%</output></label>
     <div class="row"><span>Show / hide</span><button id="shortcut" class="keycap" type="button" title="Click, then press a new shortcut"></button></div>
@@ -382,58 +366,18 @@ let guide: ZoneGuide | null = null;
 /** The same guide whether or not its lines are shown: the level's state reads its level targets
  *  (`renderHeader`), so the "Zone guide" switch does not change it. */
 let guideData: ZoneGuide | null = null;
-/** The zone's way (guide-way.ts). Null when "Layout guide" is off: the two are switched apart. */
-let way: Way | null = null;
 /** What the guide's conditions are evaluated against (hints.ts). */
 let hintContext: HintContext | null = null;
 function renderGuide(view: TrackerView) {
   const found = view.inZone ? guideFor(view.zone?.id) : null;
   guideData = found;
   guide = zoneGuide.checked ? found : null;
-  way = layoutGuide.checked ? found?.way ?? null : null;
   hintContext = { level: view.level ?? null, steps: view.steps };
-  $('#zone-guide').hidden = !guide && !way;
-  // The zone's lines (in town: the errands) follow the level and the steps on every update.
-  $('#guide-general').replaceChildren(...(guide ? shownHints(guide.general, hintContext) : []).map((hint) => hintLine(hint, 'li')));
-}
-
-/** The markup the way was last drawn with: an unchanged drawing is not drawn again. */
-let drawnGuide = '';
-/**
- * The way follows the rows: the places of the rows to do now (`nowSteps`) amber with the way to
- * them from where the player stands, later rows grey, done rows a dot, places of rows not listed
- * in this visit (optional content off) left out. Shown for the whole stay where at least two
- * places have rows listed (`wayDrawable`); none under a finished zone.
- */
-function renderDrawing(now: Set<string>) {
-  const view = lastTracker;
-  const box = $('#guide-drawing');
-  // No zone line on show and no way: no empty block under the rows.
-  const hideEmpty = () => { if (box.hidden && !$('#guide-general').childElementCount) $('#zone-guide').hidden = true; };
-  if (view && way && panelMode(view, optionalContent.checked) !== 'completed') {
-    const listedNow = new Set(listedSteps.filter((step) => optionalContent.checked || !step.optional).map((step) => step.id));
-    const byId = new Map(view.steps.map((step) => [step.id, step]));
-    const wayState = {
-      current: (id: string) => listedNow.has(id), lit: (id: string) => now.has(id),
-      done: (id: string) => byId.get(id)?.state === 'done',
-      style: (id: string) => {
-        const styles = byId.get(id)?.parts.map((part) => part.style) ?? [];
-        return styles.includes('boss') ? 'boss' as const : styles.includes('npc') ? 'npc' as const : null;
-      },
-      seen: view.lastSeen ?? null, byHand: view.lastSeenByHand === true, unseen: view.changedUnseen === true, cameFrom: view.cameFrom ?? null,
-    };
-    box.hidden = !wayDrawable(way, wayState);
-    hideEmpty();
-    // Our own data (data/guides): no outside text reaches this markup.
-    const markup = box.hidden ? '' : waySvg(way, wayState);
-    if (markup !== drawnGuide) {
-      drawnGuide = markup;
-      box.innerHTML = markup;
-    }
-    return;
-  }
-  box.hidden = true;
-  hideEmpty();
+  // The zone's lines (in town: the errands) follow the level and the steps on every update;
+  // none on show, no empty block under the rows.
+  const general = guide ? shownHints(guide.general, hintContext) : [];
+  $('#guide-general').replaceChildren(...general.map((hint) => hintLine(hint, 'li')));
+  $('#zone-guide').hidden = !general.length;
 }
 
 function renderTracker(view: TrackerView) {
@@ -467,7 +411,7 @@ function renderTracker(view: TrackerView) {
     ? levelTargets(steps.filter((step) => step.state !== 'done').map((step) => guideData?.hints[step.id]), guideData.general, hintContext)
     : [];
   renderHeader(view, targets);
-  // The zone's lines and way go with the rows: none for a finished zone (its rows fold
+  // The zone's lines go with the rows: none for a finished zone (its rows fold
   // into one line), outside a zone, or before the character is known (the character line
   // says so; rows without a character's ticks would mislead).
   if (mode !== 'checklist') $('#zone-guide').hidden = true;
@@ -571,7 +515,7 @@ function measureName() {
 }
 
 /**
- * "Now" is one block, the same in the list and on the way (`nowSteps`): the open rows not
+ * "Now" is one block (`nowSteps`): the open rows not
  * passed, from the first through the row with the bright arrow (`headingStep`: the first open
  * row the app ticks by itself, so a row only a click can tick does not hold it). Now rows are
  * amber: an arrow where the app ticks the row (or it has the arrow), a ring where only a click
@@ -589,7 +533,6 @@ function markHeading() {
     const arrow = !row.classList.contains('passed') && (isHeading || row.dataset.tracked !== 'false');
     row.querySelector('.mark')!.innerHTML = arrow ? STEP_ARROW : STEP_HOLLOW;
   }
-  renderDrawing(now);
 }
 /** A click on a step marks it done or not done (locked: see `inputAreas`); the arrow then
  *  heads for the first step that is still open. */
@@ -655,11 +598,8 @@ showCharacterName.addEventListener('change', () => {
   keep('show-character-name', showCharacterName.checked);
   if (lastTracker) renderCharacter(lastTracker);
 });
-const sendOptionalContent = () =>
-  isTauri() && void invoke('set_optional_content', { shown: optionalContent.checked }).catch(console.error);
 optionalContent.addEventListener('change', () => {
   keep('optional-content', optionalContent.checked);
-  sendOptionalContent();
   if (lastTracker) renderTracker(lastTracker);
 });
 const autoHide = $<HTMLInputElement>('#auto-hide');
@@ -670,13 +610,6 @@ const zoneGuide = $<HTMLInputElement>('#zone-guide-enabled');
 zoneGuide.checked = stored('zone-guide', true);
 zoneGuide.addEventListener('change', () => {
   keep('zone-guide', zoneGuide.checked);
-  if (lastTracker) renderTracker(lastTracker);
-});
-// Split from "Zone guide" (owner, 2026-12-04): starts as that setting was, so nothing changes.
-const layoutGuide = $<HTMLInputElement>('#layout-guide-enabled');
-layoutGuide.checked = stored('layout-guide', zoneGuide.checked);
-layoutGuide.addEventListener('change', () => {
-  keep('layout-guide', layoutGuide.checked);
   if (lastTracker) renderTracker(lastTracker);
 });
 // ---- Shortcuts: Show / hide, Tick next, Undo ----
@@ -1085,7 +1018,6 @@ async function start() {
     await step('identity-ready', () => invoke('identity_ready'));
     await step('overlay_status', async () => render(await invoke<Status>('overlay_status')));
     await step('tracker_state', async () => renderTracker(await invoke<TrackerView>('tracker_state')));
-    sendOptionalContent();
     sendAutoHide();
     fitWindow();
   } catch (error) {

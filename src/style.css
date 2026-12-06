@@ -99,7 +99,7 @@ body:not([data-interactive="true"]) #settings-toggle { display: none; }
 .step.note .mark { height: 16px; }
 .step.note .text { grid-column: 2 / -1; }
 .direction { color: #8edce8; font-style: italic; }
-/* One colour for bosses, in the rows and the way (guide-way.ts BOSS_COLOR, NPC_COLOR). */
+/* One colour for bosses and one for people, in the rows. */
 .boss { color: #f2777e; }
 .npc { color: #c9a7ff; }
 .reward { color: #8bd17c; }
@@ -163,18 +163,12 @@ button.line:enabled:hover { background: rgb(239 235 255 / .06); }
 
 /* Version, bottom right of the panel: shows that an update has been applied. */
 .version { padding: 0 12px 6px; text-align: right; font-size: 10.5px; line-height: 1; color: var(--muted); opacity: .7; }
-/* How to cross the zone (zone-guides.ts): the way through it and short steps. */
+/* How to cross the zone (zone-guides.ts): the zone's own lines under the rows. */
 .zone-guide { padding: 0 14px 8px; }
-.zone-guide[hidden], .guide-drawing[hidden] { display: none; }
+.zone-guide[hidden] { display: none; }
 body[data-in-zone="false"] .zone-guide { display: none; }
-.guide-drawing svg { display: block; width: 292px; height: auto; }
-/* Labels at least 11 px on screen: 3.8 of the drawing's 100 units across 292 px. In the panel's
-   own font (inherited): system-ui is another, wider font in the app's webview on Linux. */
-.guide-way .g-label { font-family: inherit; font-size: 3.8px; font-weight: 500; letter-spacing: 0.02px; paint-order: stroke; stroke: rgb(13 12 18 / .9); stroke-width: 1.1px; stroke-linejoin: round; }
-/* The way (guide-way.ts): the place to go now a little heavier than the others. */
-.guide-way .g-now { font-weight: 600; }
-/* The zone's own lines (in town: the errands), above the way. */
-.guide-general { margin: 0 0 6px; padding-left: 16px; }
+/* The zone's own lines (in town: the errands). */
+.guide-general { margin: 0; padding-left: 16px; }
 .guide-general:empty { display: none; }
 .guide-general li + li { margin-top: 2px; }
 /* The guide's lines, under a checklist row or for the zone: one quiet look per kind (hints.ts).

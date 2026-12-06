@@ -184,8 +184,8 @@ on layouts with sub-graphs `expanded: true`, `parts`, `guessedTurns`, maybe `alt
   expedition areas, Mastodon Badlands to `Abyss_Intro`); one `entranceN` points past the
   connection list (`G3_15` `entrance1`) and stays `null`.
 
-The graphs feed the way drawn under the checklist (`data/guides/act<N>-ways.json`,
-`scripts/zone-layout.mjs`) and the release-day checks (`scripts/check-areas.mjs`). The radar
+The graphs feed the guide lines' directions (`data/guides/act<N>-places.json`,
+`scripts/zone-layout.mjs`, `scripts/directions.test.mjs`) and the release-day checks (`scripts/check-areas.mjs`). The radar
 that matched recorded visits against them was removed in v0.1.151 (decision D25).
 
 ## Game font

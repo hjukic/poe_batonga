@@ -1,7 +1,8 @@
 {
  "act": 4,
- "about": "How to cross each Act 4 zone: a short line under each checklist row (by step id) and a line or two for the whole zone, as in act1.json. From Angormus's campaign guide (0.5.5); he expects 1.0 to move Act 4's rewards between islands, so check every line against 1.0. Evidence in docs/act1-zone-tips.md, \"Acts 2-4 from Angormus\".",
+ "about": "How to cross each Act 4 zone: a short line under each checklist row (by step id) and a line or two for the whole zone, as in act1.json. From Angormus's campaign guide (0.5.5) and Celteron's route; directions only where they hold in every layout (data). he expects 1.0 to move Act 4's rewards between islands, so check every line against 1.0. Evidence in docs/act1-zone-tips.md, \"Acts 2-4 from Angormus\".",
  "sources": {
+  "data": "The game's layout graphs: every possible layout of the zone, counted (scripts/zone-layout-stats.mjs).",
   "angormus": "Angormus (speedrunner), \"A TOP SPEEDRUNNER Explains Path of Exile 2 | Complete Campaign Guide\", YouTube tm2qTidRc2E, 2026-12-01 (0.5.5, Acts 1-4): zone by zone, read from its auto-captions.",
   "celteron": "Celteron, \"PoE2 Campaign Route\" (celteron.github.io/poe2-campaign-route, github.com/Celteron/poe2-campaign-route; route 0.1.0, Acts 1-4, read 2026-12-04): a zone-by-zone route with each step's reward and short hints, written for 0.5 ahead of 1.0."
  },
@@ -83,7 +84,15 @@
       "celteron"
      ]
     }
-   }
+   },
+   "general": [
+    {
+     "text": "Head up-right from the entrance.",
+     "src": [
+      "data"
+     ]
+    }
+   ]
   },
   "G4_5_2": {
    "hints": {
@@ -130,6 +139,12 @@
      "text": "Small cages: boss side; big cage: exit.",
      "src": [
       "celteron"
+     ]
+    },
+    "flayed-sailor": {
+     "text": "Up from the entrance.",
+     "src": [
+      "data"
      ]
     }
    },
@@ -287,7 +302,15 @@
    ]
   },
   "G4_11_1b": {
-   "hints": {}
+   "hints": {},
+   "general": [
+    {
+     "text": "Head up-right from the entrance.",
+     "src": [
+      "data"
+     ]
+    }
+   ]
   },
   "G4_11_2": {
    "hints": {

@@ -1,0 +1,289 @@
+{
+  "act": 4,
+  "about": "Where the places of each Act 4 zone lie on the game's layout graphs (data/layouts/ggg), for the direction lines of act4.json (scripts/zone-layout.mjs `heading`, checked by scripts/directions.test.mjs; method in docs/act1-zone-tips.md, \"Directions\"). Per zone with rows: from, the area the player comes in from (campaign order; null where the character starts); places, the rows' places on the graphs: node is exit:<area> (the exit to that area), farthest (the zone's farthest point) or node tags (a|b, whole); note, the proof that the node is the row's place (from the game's room files, read with poe_data_tools).",
+  "zones": {
+    "G4_3_1": {
+      "from": "G4_town",
+      "places": [
+        {
+          "steps": [
+            "kill-clawcrunch"
+          ],
+          "node": "CrabCave",
+          "note": "crabcave_01.arm holds GiantCrabSpawner and the Crabshell Cavern icon."
+        },
+        {
+          "steps": [
+            "kill-great-white-one"
+          ],
+          "node": "boss",
+          "note": "boss_02.arm holds the Shark Pit icon and shark boss arena."
+        },
+        {
+          "steps": [
+            "enter-singing-caverns"
+          ],
+          "node": "exit:G4_3_2",
+          "note": "exit_01/02.arm hold the transition to the Singing Caverns."
+        }
+      ]
+    },
+    "G4_3_2": {
+      "from": "G4_3_1",
+      "places": [
+        {
+          "steps": [
+            "kill-diamora"
+          ],
+          "node": "bossman_new",
+          "note": "The bossman_new arena holds Diamora."
+        },
+        {
+          "steps": [
+            "beckoning-clam"
+          ],
+          "node": "treasure",
+          "note": "landmark_01.arm holds SirenCaveShellChest and the Beckoning Clam minimap icon."
+        }
+      ]
+    },
+    "G4_7": {
+      "from": "G4_town",
+      "places": []
+    },
+    "G4_5_1": {
+      "from": "G4_town",
+      "places": [
+        {
+          "steps": [
+            "kill-forael"
+          ],
+          "node": "prison_chapel",
+          "note": "chapel_01.arm holds ChapelKeyDrop and GoddessOfJusticeUI; the route names Forael at the Chapel."
+        },
+        {
+          "steps": [
+            "forgotten-cells"
+          ],
+          "node": "boss",
+          "note": "boss_01/02.arm hold the Forgotten Cells icon, the lever and the torture encounter."
+        },
+        {
+          "steps": [
+            "kill-fallen-quartermaster"
+          ],
+          "node": "armoury",
+          "note": "armoury_01.arm holds the Armoury icon, the weapon racks and the rare that guards them (ArmoryLandmarkGuardPack: Fallen Quartermaster)."
+        },
+        {
+          "steps": [
+            "enter-solitary-confinement"
+          ],
+          "node": "exit:G4_5_2",
+          "note": "exit_01/02.arm hold the transition to Solitary Confinement."
+        }
+      ]
+    },
+    "G4_5_2": {
+      "from": "G4_5_1",
+      "places": []
+    },
+    "G4_1_1": {
+      "from": "G4_town",
+      "places": [
+        {
+          "steps": [
+            "flayed-sailor"
+          ],
+          "node": "map_piece",
+          "note": "map_piece_01.arm holds IslandMapFragment01 at the wrecked boat."
+        },
+        {
+          "steps": [
+            "doomed-mine"
+          ],
+          "node": "delve",
+          "note": "delve_01.arm has the Abandoned Delving Site minimap icon."
+        },
+        {
+          "steps": [
+            "beast-pen",
+            "kill-mimok"
+          ],
+          "node": "rhoacamp_small_st",
+          "note": "rhoacamp_2_01.arm holds the Beast Pen icon and BeastEncounterSpawner; large rhoacamp rooms do not."
+        },
+        {
+          "steps": [
+            "kill-blind-beast"
+          ],
+          "node": "arena",
+          "note": "arena_01–04.arm hold the boss arena controller."
+        },
+        {
+          "steps": [
+            "enter-volcanic-warrens"
+          ],
+          "node": "exit:G4_1_2",
+          "note": "exit_01/02.arm hold the area transition to the Warrens."
+        }
+      ]
+    },
+    "G4_1_2": {
+      "from": "G4_1_1",
+      "places": [
+        {
+          "steps": [
+            "kill-magma-twins"
+          ],
+          "node": "miniboss",
+          "note": "miniboss_01.arm spawns both Salt Golem twins and holds their encounter controller."
+        },
+        {
+          "steps": [
+            "kill-krutog"
+          ],
+          "node": "boss",
+          "note": "boss.arm holds Krutog’s boss room."
+        }
+      ]
+    },
+    "G4_4_1": {
+      "from": "G4_town",
+      "places": [
+        {
+          "steps": [
+            "enter-halls-of-the-dead"
+          ],
+          "node": "sinkhole",
+          "note": "sinkhole_01.arm holds the entrance2 area transition; the Halls arrival is also tagged sinkhole."
+        },
+        {
+          "steps": [
+            "matiki-well"
+          ],
+          "node": "sinkhole_entrance",
+          "note": "sinkhole_entrance_01.arm is the only Eye room with KaruiSpiritWell01 and KaruiElder (Matiki)."
+        },
+        {
+          "steps": [
+            "silent-hall"
+          ],
+          "node": "boss",
+          "note": "boss_01.arm holds Navali and the minimap icon named The Silent Hall."
+        }
+      ]
+    },
+    "G4_4_2": {
+      "from": "G4_4_1",
+      "places": []
+    },
+    "G4_4_3": {
+      "from": "G4_4_2",
+      "places": []
+    },
+    "G4_2_1": {
+      "from": "G4_town",
+      "places": [
+        {
+          "steps": [
+            "kill-tombgrowl"
+          ],
+          "node": "boss",
+          "note": "boss_02.arm holds TidalArenaBossSpawner and the Tidal Cay minimap icon."
+        },
+        {
+          "steps": [
+            "abandoned-ship"
+          ],
+          "node": "shipwreck_feature",
+          "note": "shipwreck_feature.arm holds the Abandoned Ship minimap icon and chest."
+        },
+        {
+          "steps": [
+            "dead-mans-chest"
+          ],
+          "node": "map_piece",
+          "note": "map_piece_01.arm holds IslandMapFragment02, named Dead Man’s Chest in the Chests table."
+        },
+        {
+          "steps": [
+            "enter-journeys-end"
+          ],
+          "node": "exit:G4_2_2",
+          "note": "exit_01/02.arm hold the transition to Journey’s End."
+        }
+      ]
+    },
+    "G4_2_2": {
+      "from": "G4_2_1",
+      "places": []
+    },
+    "G4_13": {
+      "from": "G4_town",
+      "places": []
+    },
+    "G4_8b": {
+      "from": "G4_town",
+      "places": []
+    },
+    "G4_10": {
+      "from": "G4_8b",
+      "places": [
+        {
+          "steps": [
+            "excavated-cache"
+          ],
+          "node": "dig",
+          "note": "dig_1_01/02.arm hold PrecursorLandmarkChest, named Excavated Cache in the Chests table."
+        },
+        {
+          "steps": [
+            "kill-benedictus",
+            "excavation-hooded-one"
+          ],
+          "node": "boss",
+          "note": "exit_01/02.arm hold Benedictus’s arena (TwilightOrderExcavationOverlord); the Hooded One, the Countess and Tavakai stand there."
+        }
+      ]
+    },
+    "G4_11_1b": {
+      "from": "G4_town",
+      "places": [
+        {
+          "steps": [
+            "kill-mad-butcher"
+          ],
+          "node": "boss",
+          "note": "tohunga.arm holds ButcherEncounterSpawner in the boss room."
+        },
+        {
+          "steps": [
+            "enter-heart-of-the-tribe"
+          ],
+          "node": "exit:G4_11_2",
+          "note": "exit_01.arm holds the transition to Heart of the Tribe."
+        }
+      ]
+    },
+    "G4_11_2": {
+      "from": "G4_11_1b",
+      "places": [
+        {
+          "steps": [
+            "meeting-house-chests"
+          ],
+          "node": "PaHoldout",
+          "note": "paholdout_01.arm holds two chests and the Meeting House minimap icon."
+        },
+        {
+          "steps": [
+            "kill-tavakai"
+          ],
+          "node": "boss",
+          "note": "boss_01/02.arm hold the Sacred Interior icon and Tavakai boss fight controller."
+        }
+      ]
+    }
+  }
+}

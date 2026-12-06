@@ -1,0 +1,321 @@
+{
+  "act": 3,
+  "about": "Where the places of each Act 3 zone lie on the game's layout graphs (data/layouts/ggg), for the direction lines of act3.json (scripts/zone-layout.mjs `heading`, checked by scripts/directions.test.mjs; method in docs/act1-zone-tips.md, \"Directions\"). Per zone with rows: from, the area the player comes in from (campaign order; null where the character starts); places, the rows' places on the graphs: node is exit:<area> (the exit to that area), farthest (the zone's farthest point) or node tags (a|b, whole); note, the proof that the node is the row's place (from the game's room files, read with poe_data_tools).",
+  "zones": {
+    "G3_1": {
+      "from": "G2_town",
+      "places": [
+        {
+          "steps": [
+            "marsh-hooded-one"
+          ],
+          "node": "entrance",
+          "note": "The Hooded One stands in the entrance room (sand/entrance_01: HoodedMentorSandsweptMarsh, beside the caravan's stash and waypoint)."
+        },
+        {
+          "steps": [
+            "hanging-tree-corpse"
+          ],
+          "node": "landmark",
+          "note": "sand/landmark_01: the Hanging Tree minimap icon (SandsweptMarshCorpseSecret), hanging bodies."
+        },
+        {
+          "steps": [
+            "kill-rootdredge"
+          ],
+          "node": "boss",
+          "note": "sand/boss_01: the boss room (BossRoomMinimapIcon), the zone's only."
+        },
+        {
+          "steps": [
+            "enter-ziggurat-encampment"
+          ],
+          "node": "exit:G3_town"
+        },
+        {
+          "steps": [
+            "orok-campsite-basket"
+          ],
+          "node": "carver",
+          "note": "landmark_01: the Basket chest and two named rares (Ranbu the Pale Shaman, Garkam), the zone's only; the game's icon calls it the Azak Campfire."
+        }
+      ]
+    },
+    "G3_3": {
+      "from": "G3_town",
+      "places": [
+        {
+          "steps": [
+            "jungle-ruins-waypoint",
+            "large-soul-core-altar",
+            "enter-matlan-waterways"
+          ],
+          "node": "entrance",
+          "note": "The room the player comes in by from town (entrance_01, entrance_02) holds the waypoint, the Stone Altar (WaterwaysUnlockControl) and the door to the Matlan Waterways (WaterwaysTransition) side by side, about 33 tiles straight out from the town's door. The graphs name no exit to the Waterways; the route's \"Waypoint by Venom Crypts\" does not hold."
+        },
+        {
+          "steps": [
+            "enter-venom-crypts"
+          ],
+          "node": "to_snek",
+          "note": "to_snek is the crypts' door (exit_snakepit_01). The other exit to the crypts, snake_exit (0.86), is the one-way way out of them, next to the exit to the Infested Barrens."
+        },
+        {
+          "steps": [
+            "kill-silverfist"
+          ],
+          "node": "clearing_boss",
+          "note": "clearingfeatures/bossclearing_01: the boss room (BossRoomMinimapIcon)."
+        },
+        {
+          "steps": [
+            "troubled-camp-gwendolyn"
+          ],
+          "node": "landmark",
+          "note": "The landmark room is the troubled camp (landmark_01: Gwendolyn Albright, TroubledCampLandmarkTitle)."
+        },
+        {
+          "steps": [
+            "enter-infested-barrens"
+          ],
+          "node": "to_outskirts",
+          "note": "The exit to the Infested Barrens (exit_jungleanterior); two layouts name no area on it."
+        }
+      ]
+    },
+    "G3_4": {
+      "from": "G3_3",
+      "places": [
+        {
+          "steps": [
+            "crypts-sarcophagus"
+          ],
+          "node": "story_glyph",
+          "note": "story_room: the Priesthood Crypt icon and the landmark sarcophagi (magic, rare); the Combo room has only plain ones."
+        },
+        {
+          "steps": [
+            "orok-poison"
+          ],
+          "node": "boss",
+          "note": "unique/boss_01, boss_02: the Den of the Serpent Priestess with the Corpse chest (SnakeLadyPotionChest) and the one-way exit back; one of the two rooms per layout."
+        }
+      ]
+    },
+    "G3_2_1": {
+      "from": "G3_3",
+      "places": [
+        {
+          "steps": [
+            "barrens-waypoint"
+          ],
+          "node": "entrance",
+          "note": "The waypoint is in the room the player comes in by (entrance_jungledepths_01). No room holds Alva: no mark."
+        },
+        {
+          "steps": [
+            "troubled-camp-sebastian"
+          ],
+          "node": "landmark",
+          "note": "The landmark room is the troubled camp (landmark_01, landmark_01_v2: Sebastian Carroway, TroubledCampLandmarkTitle)."
+        },
+        {
+          "steps": [
+            "enter-chimeral-wetlands"
+          ],
+          "node": "exit:G3_5"
+        }
+      ]
+    },
+    "G3_5": {
+      "from": "G3_2_1",
+      "places": [
+        {
+          "steps": [
+            "ravaged-camp-logbook"
+          ],
+          "node": "encampment",
+          "note": "The encampment room is the ravaged camp (landmark_01: RavagedCampGlyph, RavagedCampLandmarkTitle). The landmark room is the Noxious Behemoth's."
+        },
+        {
+          "steps": [
+            "kill-noxious-behemoth"
+          ],
+          "node": "landmark",
+          "note": "unique/landmark_02, landmark_02_v2: the Toxic Bloom icon and The Noxious Behemoth (MushroomFungusPurple), the zone's only."
+        },
+        {
+          "steps": [
+            "temple-of-chaos-wp"
+          ],
+          "node": "exit:G3_10_Airlock"
+        },
+        {
+          "steps": [
+            "kill-xyclucian",
+            "enter-machinarium"
+          ],
+          "node": "exit:G3_6_1",
+          "note": "Xyclucian's arena holds the door to the Machinarium (exit_01: the boss's pillars, its force-field doors and Machinarium_AreaTransition; key teleport1disabled-Arena)."
+        }
+      ]
+    },
+    "G3_10_Airlock": {
+      "from": "G3_5",
+      "places": []
+    },
+    "G3_10": {
+      "from": "G3_10_Airlock",
+      "places": []
+    },
+    "G3_6_1": {
+      "from": "G3_5",
+      "places": [
+        {
+          "steps": [
+            "machinarium-alva",
+            "small-soul-core-altar"
+          ],
+          "node": "Entrance",
+          "note": "Alva is summoned and the first core placed in the room the player comes in by (entrance_2: SummonAlly, KeyPedestal_Entrance)."
+        },
+        {
+          "steps": [
+            "kill-blackjaw"
+          ],
+          "node": "bossoffice"
+        },
+        {
+          "steps": [
+            "enter-jiquanis-sanctum"
+          ],
+          "node": "exit:G3_6_2"
+        }
+      ]
+    },
+    "G3_6_2": {
+      "from": "G3_6_1",
+      "places": [
+        {
+          "steps": [
+            "sanctum-alva",
+            "kill-zicoatl",
+            "sanctum-to-jungle-ruins"
+          ],
+          "node": "entrance",
+          "note": "The room the player comes in by is Zicoatl's arena and holds Alva and the waypoint (entrance_01: ZicoatlaBossArenaTitle, BossPowerGem, SummonAlly, the waypoint; keys teleport1disabled-Arena)."
+        },
+        {
+          "steps": [
+            "medium-soul-cores"
+          ],
+          "node": "generator",
+          "note": "Two generator rooms per layout (workshop_generator_01), both at about the same depth: one mark for both."
+        }
+      ]
+    },
+    "G3_2_2": {
+      "from": "G3_3",
+      "places": [
+        {
+          "steps": [
+            "kill-narag"
+          ],
+          "node": "waterways_lake",
+          "note": "waterways_lake_01 to 04: the Shaman's Hut icon and Narag of the Vile Word, the zone's only."
+        },
+        {
+          "steps": [
+            "pressure-pads"
+          ],
+          "node": "boss",
+          "note": "boss_01: the final lever (WaterLevelLever_FinalLever, the zone's only WaterwaysLever icon) ends the row. The pressure pads before it (WaterLevelLever objects) are in three rooms on the way here: waterways_lake 0.15 (three), waterways_abyss 0.31 (three), waterways_final 0.56 (one)."
+        },
+        {
+          "steps": [
+            "bog-corpse-servi",
+            "enter-azak-bog"
+          ],
+          "node": "exit:G3_7",
+          "note": "exit_carverbog_01, 02: the door to the Azak Bog with Servi's son's grave (the Jungle Grave icon, ServiSonGraveTitle) and the waypoint; off the way to the lever (0%)."
+        }
+      ]
+    },
+    "G3_7": {
+      "from": "G3_2_2",
+      "places": [
+        {
+          "steps": [
+            "flameskin-rituals"
+          ],
+          "node": "burningman",
+          "note": "The burningman room is the effigy landmark whose burning gives the zone's landmark buff (burningman_01: BurningManEffigyCentral, EffigyRoomTitle, CarverBogLandmarkBuffReceived)."
+        },
+        {
+          "steps": [
+            "kill-ignagduk"
+          ],
+          "node": "boss"
+        }
+      ]
+    },
+    "G3_8": {
+      "from": "G3_town",
+      "places": []
+    },
+    "G3_9": {
+      "from": "G3_8",
+      "places": []
+    },
+    "G3_11": {
+      "from": "G3_8",
+      "places": [
+        {
+          "steps": [
+            "apex-cauldron"
+          ],
+          "node": "boss",
+          "note": "The node tagged boss is the cauldron keeper's room (boss_01: LandmarkCauldron, CauldronKeeperTitle), not the Queen's."
+        },
+        {
+          "steps": [
+            "kill-queen-of-filth"
+          ],
+          "node": "filth_pools|filth_pools_fake",
+          "note": "unique/filth_pools_01 is the Queen's arena (QueenOfFilthArenaEntranceTitle, the boss's wave spawners and loot); filth_pools_fake_01 holds no object. Both nodes carry the key shuffle1: read from the key's name (and from where else it stands: the Molten Vault's landmark1/landmark2, the Ruins' clearings) as two spots the game swaps the rooms between, so the mark is measured over both (0.55 either way). The route's tag boss is the cauldron."
+        }
+      ]
+    },
+    "G3_12": {
+      "from": "G3_town",
+      "places": []
+    },
+    "G3_14": {
+      "from": "G3_town",
+      "places": []
+    },
+    "G3_16": {
+      "from": "G3_14",
+      "places": [
+        {
+          "steps": [
+            "sacrificial-altar",
+            "place-the-heart"
+          ],
+          "node": "boss",
+          "note": "The node tagged boss is the sacrifice table (boss_01: SacrificialHeartPlace, SacrificeTableTitle)."
+        },
+        {
+          "steps": [
+            "enter-black-chambers"
+          ],
+          "node": "exit:G3_17"
+        }
+      ]
+    },
+    "G3_17": {
+      "from": "G3_16",
+      "places": []
+    }
+  }
+}

@@ -7,7 +7,6 @@
 // 'dark' | 'bright', after, check }. `after` is page code run before the screenshot (it sets the
 // state up), `check` page code run after it; both may return a promise, and a throw fails the run.
 import { readFileSync, readdirSync } from 'node:fs';
-import { readWays } from './zone-layout.mjs';
 
 const routesDir = new URL('../data/routes/', import.meta.url);
 const routeFiles = readdirSync(routesDir).filter((file) => file.endsWith('.json'));
@@ -16,7 +15,7 @@ const route = (file) => JSON.parse(readFileSync(new URL(file, routesDir), 'utf8'
 const zoneNames = [...new Map(routeFiles.map((file) => route(file).zone).map((zone) => [zone.name, zone.id])).entries()]
   .map(([name, id]) => ({ id, name }));
 
-const defaults = { 'zone-guide': true, 'layout-guide': true, 'optional-content': false, 'panel-opacity': 25 };
+const defaults = { 'zone-guide': true, 'optional-content': false, 'panel-opacity': 25 };
 const status = (interactive, extra = {}) => ({
   visible: true, interactive, toggleShortcut: 'Ctrl+Space', shortcutError: null, lastError: null, layerShell: false, ...extra,
 });
@@ -91,9 +90,8 @@ export function panelStates(views) {
   const allDone = (v) => { v.steps.forEach((s) => Object.assign(s, { state: 'done', source: s.source ?? 'log' })); return v; };
   const open = (v, id) => { Object.assign(step(v, id), { state: step(v, id).tracked === false ? 'manual' : 'open', source: null }); return v; };
   const here = (v, id) => { step(v, id).tickedHere = true; return v; };
-  /** The view as before any tick made in this stay (a replay's view may carry `tickedHere`,
-   *  `lastSeen`, `lastSeenByHand` and `changedUnseen`). */
-  const notHere = (v) => { for (const row of v.steps) row.tickedHere = false; v.lastSeen = null; v.lastSeenByHand = false; v.changedUnseen = false; return v; };
+  /** The view as before any tick made in this stay (a replay's view may carry `tickedHere`). */
+  const notHere = (v) => { for (const row of v.steps) row.tickedHere = false; return v; };
   /** The rows' guide line counts in a view, read on the page before the state's own view is shown again. */
   const linesAt = (name, ids, change) => `linesIn(${js(view(name, change))}, ${js(ids)})`;
 
@@ -183,9 +181,9 @@ export function panelStates(views) {
         ${menuChecks}
         document.querySelector('#restart').click();
         if (shown('#settings')) fail('"Update and restart" leaves the menu open over its progress line');` },
-    { name: '16-guides-off', note: '"Zone guide" and "Layout guide" off: the rows alone',
-      view: view('04-G1_4'), status: 'locked', settings: { ...defaults, 'zone-guide': false, 'layout-guide': false }, backdrop: 'dark' },
-    { name: '17-act2', note: 'Act 2, Halani Gates (from its route file): guide lines, no way drawn (Act 1 only)',
+    { name: '16-guides-off', note: '"Zone guide" off: the rows alone',
+      view: view('04-G1_4'), status: 'locked', settings: { ...defaults, 'zone-guide': false }, backdrop: 'dark' },
+    { name: '17-act2', note: 'Act 2, Halani Gates (from its route file): guide lines',
       view: fromRoute('halani-gates', 19), status: 'locked', settings: defaults, backdrop: 'bright' },
     { name: '18-act2-optional', note: 'Act 2, Traitor\'s Passage with "Optional content" on (from its route file). Check: the arrow on Balbala',
       view: fromRoute('traitors-passage', 18), status: 'locked', settings: { ...defaults, 'optional-content': true }, backdrop: 'bright',
@@ -289,10 +287,9 @@ export function panelStates(views) {
       check: `${fail}
         const summaries = [...document.querySelectorAll('#route .summary')].map((s) => s.textContent);
         if (summaries[0] !== '3 done' || !/^\\+\\d+ more$/.test(summaries[1] ?? '')) fail('fold lines: ' + summaries.join(' | '));` },
-    { name: 'n08-grelwood-back', note: 'The Grelwood back from the Grim Tangle, found first (the replay\'s view after "Grim Tangle WP" was logged; by hand: Areagne still open). Its tick was made in the Grim Tangle: nothing passed. Check: the waypoint and Areagne amber with the lines they have at entry; no way drawn: back by the waypoint or on foot, where the player stands is not known',
+    { name: 'n08-grelwood-back', note: 'The Grelwood back from the Grim Tangle, found first (the replay\'s view after "Grim Tangle WP" was logged; by hand: Areagne still open). Its tick was made in the Grim Tangle: nothing passed. Check: the waypoint and Areagne amber with the lines they have at entry',
       view: view('06-G1_4', (v) => open(v, 'kill-areagne')), status: 'locked', settings: defaults, backdrop: 'dark',
       check: `${fail}
-        if (document.querySelector('#guide-drawing svg')?.dataset.you) fail('a way drawn from a place the player may not be at');
         const expected = ${linesAt('04-G1_4', ['grelwood-waypoint', 'kill-areagne'])};
         previewTracker(${js(view('06-G1_4', (v) => open(v, 'kill-areagne')))});
         nowWithLines(['grelwood-waypoint', 'kill-areagne'], expected);` },
@@ -442,31 +439,7 @@ export function panelStates(views) {
   ];
 }
 
-/** The zones with a way (data/guides/act<N>-ways.json). */
-const ways = readWays().zones;
-
-/**
- * One state per view of the replay, locked, as the player would see it (`--every-view`). The
- * first view of each stay in a zone (the views of one zone entry: `07-G1_5`, `07-G1_5-said1`)
- * checks the whole stay: nothing jumps, so the way has one height in every view of it, and a zone
- * entered with a talk first (the Riverbank, the Cemetery) shows its way at once, not from the
- * first row with a place on.
- */
+/** One state per view of the replay, locked, as the player would see it (`--every-view`). */
 export function everyView(views) {
-  const names = Object.keys(views);
-  const stay = (name) => name.replace(/-(said|killed)\d*$/, '');
-  return names.map((name) => {
-    const state = { name, note: 'a view of the replay', view: views[name], status: 'locked', settings: defaults, backdrop: 'dark' };
-    const same = names.filter((other) => stay(other) === stay(name));
-    if (same[0] !== name) return state;
-    const first = views[name].steps.find((step) => step.kind === 'objective' && step.state !== 'done');
-    const talkFirst = Boolean(ways[views[name].zone?.id] && first?.id.startsWith('talk-'));
-    state.check = `${fail}
-      const height = () => { const box = document.querySelector('#guide-drawing'); return box.hidden ? 0 : Math.round(box.getBoundingClientRect().height); };
-      const heights = [];
-      for (const v of ${js(same.map((other) => views[other]))}) { previewTracker(v); heights.push(height()); }
-      if (new Set(heights).size > 1) fail('the way changes height within the stay: ' + heights.join(', ') + ' px');
-      if (${talkFirst} && !heights[0]) fail('entered with a talk first: no way at once');`;
-    return state;
-  });
+  return Object.keys(views).map((name) => ({ name, note: 'a view of the replay', view: views[name], status: 'locked', settings: defaults, backdrop: 'dark' }));
 }

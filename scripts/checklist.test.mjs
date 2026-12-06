@@ -209,10 +209,8 @@ test('the log not connected is one short line: not found, or unreadable', () => 
   assert.equal(logProblem({ connected: false, path: null, message: 'Looking for Client.txt' }), null, 'the app still starting: no problem yet');
 });
 
-test('the rows walked past are the core\'s: both give the answers of passed-cases.json', async () => {
-  // `tracker::passed` decides where a tick by hand counts as where the player stands; its test
-  // (`the_rows_walked_past_are_the_pages`) reads the same file.
-  const cases = JSON.parse(await readFile(new URL('../src-tauri/src/passed-cases.json', import.meta.url), 'utf8'));
+test('the rows walked past give the answers of passed-cases.json', async () => {
+  const cases = JSON.parse(await readFile(new URL('./passed-cases.json', import.meta.url), 'utf8'));
   assert.ok(cases.length >= 8);
   for (const { name, rows, passed } of cases) assert.deepEqual(passedSteps(rows), passed, name);
 });

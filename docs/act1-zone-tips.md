@@ -1,17 +1,16 @@
 # Act 1 zone guides: sources and evidence
 
 The panel shows how to cross the zone you are in: under each open checklist row a short line
-on how to get there (in the direction colour), a line or two for the whole zone
-(`data/guides/act1.json`: `hints` by step id and `general`), and under the list the way through
-the zone: how far in each row's place lies from where you come in and whether it is on the way
-or off it, measured over every layout of the zone (`data/guides/act1-ways.json`, drawn by
-`src/guide-way.ts`; "The way through a zone" below). Shown by `src/zone-guides.ts`; settings
-"Zone guide" for the lines and "Layout guide" for the way, switched apart since 2026-12-04.
-Each line's sources stay in the file (`src`), not in the panel. The Act 1 routes' own direction notes were folded into the hints
+on how to get there (in the direction colour), and a line or two for the whole zone
+(`data/guides/act1.json`: `hints` by step id and `general`). A line says where to go in words
+that hold in every layout of the zone: a direction on the map where all of them agree
+("Directions" below), otherwise a clue the player can see, from the guides (the river upstream,
+the glowing roots). Shown by `src/zone-guides.ts`, setting "Zone guide". The way drawn under the
+rows went in v0.1.152 ("Tried and dropped: the way" below). Each line's sources stay in the file (`src`), not in the panel. The Act 1 routes' own direction notes were folded into the hints
 (owner, 2026-11-13: "if i have those 1.2.3 comments why do i need the blue ones under kill
 beira"). This file keeps what it all rests on. Started 2026-11-13, after the radar and
-layout recognition were parked; Act 1 first. Acts 2–4 have lines but no way drawn
-(`data/guides/act2.json` to `act4.json`, from Angormus only: "Acts 2–4 from Angormus" below).
+layout recognition were parked; Act 1 first. Acts 2–4 have lines too
+(`data/guides/act2.json` to `act4.json`: "Acts 2–4 from Angormus" and "From Celteron" below).
 
 ## How hints are written (owner, 2026-11-13)
 
@@ -20,13 +19,15 @@ read in a second, mid-run: a few words, the one thing that matters.
 
 - One short line under the row it is about: under "Enter The Grelwood" "Past the bridge."
   At most 46 characters: what fits on one line of the panel.
-- No word for how far in a place lies where the way draws it (v0.1.136, owner: "do it" on the
-  review of the drawings): "Far side, past the bridge." is "Past the bridge."; a line that
-  said nothing else is gone ("Away from town, far side." under Kill Beira, "Straight on, far
-  wall." under Enter Ogham Village, "Often near the end, by the exit." under Kill Blackjaw).
-  Kept where the row can be on show without the drawing: the Lost City's "Second half: hug
-  the far wall to the exit." (one place with optional content off), and every zone without a
-  way.
+- No word for how far in a place lies on its own (v0.1.136, owner: "do it" on the review of
+  the drawings): "Far side, past the bridge." is "Past the bridge."; a line that said nothing
+  else is gone ("Away from town, far side." under Kill Beira, "Straight on, far wall." under
+  Enter Ogham Village, "Often near the end, by the exit." under Kill Blackjaw). With a rule to
+  act on it stays: the Lost City's "Second half: hug the far wall to the exit."
+- A direction only where it holds in every layout of the zone (v0.1.152, the owner's choice
+  "Directions + clues"): "Up-left, behind a long hut with carts.", "Head up-right from the
+  entrance." ("Directions" below). A line that starts with a direction is checked against the
+  graphs (`scripts/directions.test.mjs`).
 - No percentages and no "N of M" counts (owner, 2026-11-13: "we do not need % on the
   text ... its a noise"): how often a pattern holds is kept in the table below, not in
   the hint. Digits only on level lines ("Level 7 first.") and town errands.
@@ -107,17 +108,52 @@ installed. Where they disagree, the tips follow the data.
 For every layout of a zone: the node of the exit the player comes in by (campaign order),
 the distance from it to every other exit and tagged place, as a share of the farthest
 node's distance. "Far side" is beyond 0.6 of it. Distances are on the map as drawn (the
-45° turn, up-down at 0.54), so they come out about the same however the zone is turned. Absolute
-directions (north, east) are not used for dungeon zones: their layouts may lie turned round
-(Ogham Farmlands, 2026-11-13).
+45° turn, up-down at 0.54), so they come out about the same however the zone is turned. A
+direction is said only where every layout agrees ("Directions"): most zones' layouts lie
+turned round or mirrored (Ogham Farmlands, 2026-11-13).
 
 `node scripts/zone-layout-stats.mjs data/layouts/ggg` prints it for every exit and tagged place
-of each Act 1 zone (`scripts/zone-layout.mjs` is the one home of the geometry; the way's test
-uses the same code).
+of each zone of Acts 1 to 4 with the heading that holds, if any (`scripts/zone-layout.mjs` is
+the one home of the geometry; the directions' test uses the same code).
 
-## The way through a zone
+## Directions
 
-What `data/guides/act1-ways.json` holds and how each number was found:
+v0.1.152 (owner, 2026-12-06: "since currently it is not really helpfull i would like of you to
+improve on it"; asked, the owner chose "Directions + clues"). A place gets a direction when,
+seen from the entrance the player comes in by (campaign order), every node that stands for it
+in every layout of the zone (at least two) lies within 45° of one of eight headings on the map
+as drawn: up, up-right, right, down-right, down, down-left, left, up-left (`heading` in
+`scripts/zone-layout.mjs`, over the places in `data/guides/act<N>-places.json`). 11 of the 118
+places hold one:
+
+| Zone | Place (rows) | Heading | Widest from the mean | Layouts | Line |
+|---|---|---|---|---|---|
+| Ogham Farmlands | Una's lute | up-left | 13° | 32 | "Up-left, behind a long hut with carts." |
+| Jungle Ruins | Gwendolyn's camp | up-left | 52° | 16 | "Up-left. Save the camp: they point the way." |
+| Jiquani's Machinarium | Blackjaw; the Sanctum | down-left | 20°, 20° | 12 | zone: "Head down-left from the entrance." |
+| Jiquani's Sanctum | Medium soul cores | up-left | 33° | 4 | "Up-left. No core? Respawn: they move." |
+| Abandoned Prison | Forael; Forgotten Cells; Armoury | up-right | 47°, 45°, 10° | 4 | zone: "Head up-right from the entrance." |
+| Isle of Kin | Flayed sailor | up | 39° | 8 | "Up from the entrance." |
+| Ngakanu | Mad Butcher; Heart of the Tribe | up-right | 7°, 27° | 4 | zone: "Head up-right from the entrance." |
+
+A zone line where all the zone's places with rows lie the same way; a row's line otherwise,
+merged with the line it had (one line under a row). The other 107 places lie in different
+directions in different layouts: a direction there would be wrong in some runs, so their rows
+keep a clue the player can see where a source gives one. `scripts/directions.test.mjs` fails
+when a place that holds a heading has no line with it, and when a line starts with a direction
+that does not hold. A waypoint or portal into the zone lands elsewhere: the lines say "from the
+entrance".
+
+Clues brought back with the directions, now that nothing else shows where these places are
+(B1 had taken them out as vague, "Removed during polish (B1)"): the Hunting Grounds' blood
+trails to the Crowbell (a zone line until he is dead; codex, poe2way, Angormus, Celteron), the
+Drowned City's bottom path to the Molten Vault (Angormus, Celteron) and Aggorat's red canal to
+the Black Chambers (a zone line until the row is ticked; Celteron).
+
+## Where a row's place is
+
+What `data/guides/act1-places.json` holds, and the numbers measured for the way drawn under the
+rows (v0.1.133 to v0.1.151), kept as evidence:
 
 - **A place is a row's.** The graph tag or exit a row goes to is the route file's
   `navigationTarget` where it has one (Draven `boss`, Una's lute `quest`, the smithy
@@ -134,7 +170,7 @@ What `data/guides/act1-ways.json` holds and how each number was found:
   with a source in `src`, and then not a measurement: one of the two rough positions the
   sources give, 0 at the entrance and 0.9 on the far side. The Wounded Man at the start
   (`game`), the Sarcophagus at the far wall (codex, maxroll, maxroll-secrets).
-- **On the way** (`way`): going to the place first makes the straight run from the entrance to
+- **On the way** (the drawing's `way`): going to the place first makes the straight run from the entrance to
   the zone's far place at most 15% longer, in at least 60% of its nodes. The far place
   (`measure` in the data file, per zone): the far exit, or the boss of a dead end. The Cemetery
   has none (its way leads to the two doors and back to the gate at the entrance): only the gate
@@ -147,10 +183,7 @@ What `data/guides/act1-ways.json` holds and how each number was found:
   the gate's place, at depth 0. The graphs do not model the locked gate: the arena's edges lead
   into a chain of thick-wall rooms that also reaches the rest of the zone, so whether it can be
   entered another way is not known ("Not confirmed" below). Lachlann at the entrance: Angormus,
-  the codex. `scripts/guide-way.test.mjs` pins the geometry.
-- **Two places or none**: a zone, or a visit, with fewer than two places on show has no
-  drawing; one dot on a line only says "at the far end", which the owner took out of the lines
-  on 2026-12-04.
+  the codex.
 
 | Zone | Place (rows) | Depth | Middle half | On the way | Tag or source |
 |---|---|---|---|---|---|
@@ -185,7 +218,7 @@ What `data/guides/act1-ways.json` holds and how each number was found:
 | The Manor Ramparts | Gallows | 0.55 | 0.52–0.70 | 0%: off | `gallows` |
 | | Ogham Manor | 0.85 | 0.49–0.96 | 100%: on | `exit:G1_15`, four or five candidates |
 
-Zones without a drawing:
+Zones the drawing left out (no one place for a row: no direction either):
 
 | Zone | Why |
 |---|---|
@@ -196,17 +229,11 @@ Zones without a drawing:
 | Freythorn | The three ritual altars lie in every direction (`ritual_1–3`, 0.27 to 0.68), so no one place stands for the row; the King's arena alone (0.57) would be one place. |
 | Ogham Manor | One place: Count Geonor at the far end (1.00, `boss`). Candlemass's room has no tag; the sources say only "first floor, far wall". |
 
-The way is also left out for a visit with fewer than two places listed: the Grim Tangle's
-first visit (the waypoint grab), the Grelwood from town (the seals), the Hunting Grounds and
-Ogham Village from town (one exit each), the Mausoleum with optional content off.
+## Places in Acts 2 to 4
 
-## The way in Acts 2 to 4
-
-`data/guides/act2-ways.json`, `act3-ways.json`, `act4-ways.json` (2026-12-05, v0.1.134): 12 of
-18, 11 of 18 and 10 of 17 zones have a way. Every number is measured as in Act 1 and recomputed
-by the test; the tables are the files themselves (each stop: rows, node, depth, on the way, and
-a `note` with its proof; each zone without a way: its reason in `without`; each zone's entrance
-and far place in `measure`). `node scripts/way-sheet.mjs <act> <out.html>` draws an act.
+`data/guides/act2-places.json` to `act4-places.json` (2026-12-05, v0.1.134; until v0.1.151 the
+drawing's `act<N>-ways.json`, with depths, "on the way" and each drawing-less zone's reason): per
+zone the area it is entered from, and per place its rows, its node and a `note` with its proof.
 
 How a node was matched to a row, beyond Act 1's rules:
 
@@ -239,7 +266,7 @@ How a node was matched to a row, beyond Act 1's rules:
 - **Two spots, one room** (`a|b`): the Apex of Filth's two pool nodes both carry the key
   `shuffle1`, one room is the Queen's arena and the other empty; read from the key's name, the
   game puts the arena at either spot, so the measure is over both (0.55 either way).
-- **No drawing where the straight-line depth would lie**: Shrike Island is a spiral to the
+- **No drawing where the straight-line depth would lie** (v0.1.151): Shrike Island is a spiral to the
   centre, and its Scourge (0.25) would be drawn before the Corpse Nest (0.43) that the walk
   reaches first. The same lesson as Lachlann's gate.
 - **No `door` in Acts 2 to 4**: every area the player comes back from has a waypoint
@@ -298,6 +325,19 @@ longer says "near the end of the zone" (it is 0.42 in; the far end is the lever)
   Draven's arena too (`boss`, the node with the way back to the Cemetery): 0.66, beyond 0.6 in
   two of three layouts, on the far side but not the farthest corner. The way draws him there.
 
+## Tried and dropped: the way (v0.1.133 to v0.1.151)
+
+Under the rows, a zone's places by depth: the entrance at the bottom, the far place at the top,
+each place a checklist row's, on the line when on the way to the far place, a branch when off
+it, and a triangle where the app last saw the player. The owner, 2026-12-06: "currently it is not
+really helpfull". Depth alone says how far, not which side: left and right differ from layout to
+layout, and which layout is in play the app cannot tell without reading the map (removed for good
+in v0.1.151, `docs/decisions.md` D25). Removed in v0.1.152 (D26) with what only it used:
+`src/guide-way.ts`, the setting "Layout guide", where the player was last seen (the view's
+`lastSeen`, `lastSeenByHand`, `changedUnseen` and `cameFrom`, the core's rows walked past), the
+quest reader's difference between a watched change and a catch-up, `scripts/way-sheet.mjs`. Kept:
+each row's place (`act<N>-places.json`) and the directions measured from it.
+
 ## Tried and dropped: the schematics (v0.1.107 to v0.1.132)
 
 One drawn pattern per zone, after the Mobalytics layout guide: the zone's usual shape from the
@@ -309,7 +349,7 @@ Mud Burrow drawn near the entrance, at 0.77 in the graphs; the Grelwood's waypoi
 Tangle on opposite sides in 8% of layouts; the Mausoleum's Draven in the far corner); and that
 they showed where, not what next (F2), appeared only once the first row had a place and moved
 the panel by about 190 px (F3), and repeated the lines under the rows (F8). Replaced by the way
-through the zone (above). What they held that the graphs or a source back went into it: the
+through the zone ("Tried and dropped: the way"). What they held that the graphs or a source back went into it: the
 Cemetery's opposite walls, the Ramparts' far exit, Una's lute near the Farmlands entrance;
 Freythorn's hub and the Manor's floors are not rows' places and are not drawn.
 
@@ -598,7 +638,7 @@ Three rows keep two lines: `G1_6/enter-cemetery` (level target and Una skip), `G
 - Left without a way line: the Grim Tangle waypoint grab (no source says where it is).
 - Whether Lachlann's arena can be entered from its far side before the Memorial Gate opens
   (the graphs join it to the edge rooms, but do not model the gate): one Cemetery run settles
-  it. The way draws the arena at the gate ("The way through a zone").
+  it. The places file puts the arena at the gate ("Where a row's place is").
 - Acts 2–4: every line has one source, one 0.5.5 run. Act 4's rewards move between islands
   from patch to patch (he expects it again in 1.0): the map-piece and reward lines first.
 

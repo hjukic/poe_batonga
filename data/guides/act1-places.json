@@ -1,0 +1,259 @@
+{
+  "act": 1,
+  "about": "Where the places of each Act 1 zone lie on the game's layout graphs (data/layouts/ggg), for the direction lines of act1.json (scripts/zone-layout.mjs `heading`, checked by scripts/directions.test.mjs; method in docs/act1-zone-tips.md, \"Directions\"). Per zone with rows: from, the area the player comes in from (campaign order; null where the character starts); places, the rows' places on the graphs: node is exit:<area> (the exit to that area), farthest (the zone's farthest point) or node tags (a|b, whole); note, the proof that the node is the row's place (from the game's room files, read with poe_data_tools).",
+  "zones": {
+    "G1_1": {
+      "from": null,
+      "places": [
+        {
+          "steps": [
+            "kill-bloated-miller",
+            "enter-clearfell-encampment"
+          ],
+          "node": "exit:G1_town"
+        }
+      ]
+    },
+    "G1_2": {
+      "from": "G1_town",
+      "places": [
+        {
+          "steps": [
+            "abandoned-stash"
+          ],
+          "node": "campsite"
+        },
+        {
+          "steps": [
+            "kill-beira"
+          ],
+          "node": "boss"
+        },
+        {
+          "steps": [
+            "enter-mud-burrow"
+          ],
+          "node": "exit:G1_3"
+        },
+        {
+          "steps": [
+            "enter-grelwood"
+          ],
+          "node": "exit:G1_4"
+        }
+      ]
+    },
+    "G1_3": {
+      "from": "G1_2",
+      "places": []
+    },
+    "G1_4": {
+      "from": "G1_2",
+      "places": [
+        {
+          "steps": [
+            "grelwood-talk-una",
+            "grelwood-waypoint"
+          ],
+          "node": "soultree",
+          "note": "Una stands at the Tree of Souls: tree_of_souls.arm, the room of the node tagged soultree, holds UnaTreeSummon and UnaTreeSummonKneeling with the waypoint (WetForest_Waypoint_01) and the Hooded One; no other room of the Grelwood (metadata/terrain/gallows/act1/1_4/rooms) names her."
+        },
+        {
+          "steps": [
+            "kill-areagne"
+          ],
+          "node": "witch_hut"
+        },
+        {
+          "steps": [
+            "grelwood-grim-tangle-wp"
+          ],
+          "node": "exit:G1_6"
+        },
+        {
+          "steps": [
+            "runic-seals"
+          ],
+          "node": "tree_root_1|tree_root_2|tree_root_3"
+        },
+        {
+          "steps": [
+            "kill-gerung"
+          ],
+          "node": "bossman"
+        },
+        {
+          "steps": [
+            "enter-red-vale"
+          ],
+          "node": "exit:G1_5"
+        }
+      ]
+    },
+    "G1_5": {
+      "from": "G1_4",
+      "places": []
+    },
+    "G1_6": {
+      "from": "G1_4",
+      "places": [
+        {
+          "steps": [
+            "kill-ervig"
+          ],
+          "node": "boss"
+        },
+        {
+          "steps": [
+            "enter-cemetery"
+          ],
+          "node": "exit:G1_7"
+        }
+      ]
+    },
+    "G1_7": {
+      "from": "G1_6",
+      "places": [
+        {
+          "steps": [
+            "talk-lachlann",
+            "memorial-gate",
+            "kill-lachlann",
+            "enter-hunting-grounds"
+          ],
+          "node": "arena_gate",
+          "note": "Talk to Lachlann and Open the Memorial Gate are at the node the player comes in by, tagged arena_gate. In all 12 layouts the node tagged arena lies straight behind it (same row or column), on the outward side, at the map's edge: behind the player as they come in, not 0.38 of the way in. The graphs do not model the locked gate; whether the arena can be reached another way is not known (its edges lead into a chain of thick-wall rooms). Lachlann at the entrance: Angormus, the codex."
+        },
+        {
+          "steps": [
+            "enter-tomb"
+          ],
+          "node": "exit:G1_9"
+        },
+        {
+          "steps": [
+            "enter-mausoleum"
+          ],
+          "node": "exit:G1_8"
+        }
+      ]
+    },
+    "G1_8": {
+      "from": "G1_7",
+      "places": [
+        {
+          "steps": [
+            "forgotten-riches"
+          ],
+          "node": "secret_chamber"
+        },
+        {
+          "steps": [
+            "kill-draven",
+            "mausoleum-back"
+          ],
+          "node": "boss"
+        }
+      ]
+    },
+    "G1_9": {
+      "from": "G1_7",
+      "places": []
+    },
+    "G1_10": {
+      "from": "G1_4",
+      "places": []
+    },
+    "G1_11": {
+      "from": "G1_7",
+      "places": [
+        {
+          "steps": [
+            "small-ritual"
+          ],
+          "node": "ritual|ritual_ledge_cc|ritual_ledge_cv|ritual_ledge_st|ritual_wall_cc"
+        },
+        {
+          "steps": [
+            "kill-crowbell"
+          ],
+          "node": "crowbell_v1|crowbell_v3"
+        },
+        {
+          "steps": [
+            "hunting-grounds-to-freythorn"
+          ],
+          "node": "exit:G1_12"
+        },
+        {
+          "steps": [
+            "enter-ogham-farmlands"
+          ],
+          "node": "exit:G1_13_1"
+        }
+      ]
+    },
+    "G1_12": {
+      "from": "G1_11",
+      "places": []
+    },
+    "G1_13_1": {
+      "from": "G1_11",
+      "places": [
+        {
+          "steps": [
+            "unas-lute"
+          ],
+          "node": "quest"
+        },
+        {
+          "steps": [
+            "enter-ogham-village"
+          ],
+          "node": "exit:G1_13_2"
+        }
+      ]
+    },
+    "G1_13_2": {
+      "from": "G1_13_1",
+      "places": [
+        {
+          "steps": [
+            "smithing-tools",
+            "blacksmiths-chest"
+          ],
+          "node": "blacksmith"
+        },
+        {
+          "steps": [
+            "kill-executioner",
+            "lever-leitis",
+            "enter-manor-ramparts"
+          ],
+          "node": "exit:G1_14"
+        }
+      ]
+    },
+    "G1_14": {
+      "from": "G1_13_2",
+      "places": [
+        {
+          "steps": [
+            "gallows-secret"
+          ],
+          "node": "gallows"
+        },
+        {
+          "steps": [
+            "enter-ogham-manor"
+          ],
+          "node": "exit:G1_15"
+        }
+      ]
+    },
+    "G1_15": {
+      "from": "G1_14",
+      "places": []
+    }
+  }
+}

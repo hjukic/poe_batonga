@@ -1,5 +1,17 @@
 # Where we stopped — 2026-11-13
 
+> **v0.1.152 (2026-12-06): directions and clues instead of the drawing** (owner, on the layout
+> guide: "currently it is not really helpfull i would like of you to improve on it"; asked, the
+> owner chose "Directions + clues"; decision D26). The way drawn under the rows and its setting
+> "Layout guide" are gone, with what only fed it (where the player was last seen, the quest
+> reader's watched/catch-up difference). A line says where to go: a direction where it holds in
+> every layout of the zone (11 of 118 places, e.g. Una's lute "Up-left, behind a long hut with
+> carts.", the Abandoned Prison and Ngakanu "Head up-right from the entrance."; checked by
+> `scripts/directions.test.mjs`), otherwise a clue you can see; three clues back (the Crowbell's
+> blood trails, the Molten Vault's bottom path, Aggorat's red canal). To test: Settings has no
+> "Layout guide"; no drawing under the rows; in Ogham Farmlands, Jiquani's Machinarium and the
+> Abandoned Prison, does the direction match the big map.
+
 > **v0.1.151 (2026-12-06): the radar is removed** (owner: "pls completely remove that compass
 > feature"; asked, the owner chose the whole radar). Gone: minimap and big-map reading, layout
 > recognition and its drawing, boss kills from the map, the map preview, the compass window,

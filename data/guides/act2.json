@@ -1,6 +1,6 @@
 {
  "act": 2,
- "about": "How to cross each Act 2 zone: a short line under each checklist row (by step id) and a line or two for the whole zone, as in act1.json. From Angormus's campaign guide (0.5.5); to be checked against 1.0. Evidence in docs/act1-zone-tips.md, \"Acts 2-4 from Angormus\".",
+ "about": "How to cross each Act 2 zone: a short line under each checklist row (by step id) and a line or two for the whole zone, as in act1.json. From Angormus's campaign guide (0.5.5) and Celteron's route; directions only where they hold in every layout (data). to be checked against 1.0. Evidence in docs/act1-zone-tips.md, \"Acts 2-4 from Angormus\".",
  "sources": {
   "data": "The game's layout graphs and room files: what stands in which room of the zone, over every layout (scripts/zone-layout-stats.mjs; docs/act1-zone-tips.md, \"The way in Acts 2 to 4\").",
   "angormus": "Angormus (speedrunner), \"A TOP SPEEDRUNNER Explains Path of Exile 2 | Complete Campaign Guide\", YouTube tm2qTidRc2E, 2026-12-01 (0.5.5, Acts 1-4): zone by zone, read from its auto-captions.",

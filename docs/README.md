@@ -6,7 +6,7 @@ For the latest checkpoint and the next live test, read [session handoff](SESSION
 
 - [Triggers](triggers.md): which checklist steps tick themselves from the log, and how.
 - [Log findings](log-findings.md): what the game's `Client.txt` records, and what not.
-- [Act 1 zone guides](act1-zone-tips.md): how to cross each zone (the way through it and the lines under the rows); sources and the layout counts behind them.
+- [Act 1 zone guides](act1-zone-tips.md): how to cross each zone (the lines under the rows, their directions and clues); sources and the layout counts behind them.
 - [Levelling benchmark](levelling-benchmark.md): what the fastest players' guides give a player, by kind of advice.
 - [Council review, 2026-11-13](review-2026-11-13-levelling-council.md): the overlay against that benchmark; findings and the owner's decisions.
 - [Council review, 2026-12-04](review-2026-12-04-panel-design-council.md): the panel's design and usability; findings, what was declined, what is unknown until played.
