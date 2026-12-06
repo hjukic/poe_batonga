@@ -102,11 +102,11 @@ is bound to `G1_1`); on Windows, `Client.txt` is found (else set `POE2_CLIENT_LO
 "general guides/speedrun tips how to traverse the zones best and fastest ... gather few
 campaign guides/speedrun guides and similar layout tips and maybe create our own layout
 setups ... check the possible layouts from datamined zones ... for start focus on act 1".
-Act 1 done: a zone guide under the checklist (settings "Zone guide" for the lines, "Layout guide" for the schematic, apart since 2026-12-04): a Mobalytics-like
-schematic of the zone's usual shape from where you come in, the route, and short steps;
-community patterns checked against the layout graphs (`data/guides/act1.json`, `act1-drawings.json`,
-`docs/act1-zone-tips.md`). Acts 2–4: lines from Angormus, no schematics (item 6 above);
-Acts 5–6: after 1.0.
+Acts 1–4 done: a zone guide under the checklist (settings "Zone guide" for the lines, "Layout guide" for the drawing, apart since 2026-12-04): one short line under a row
+and a drawing of the zone's way from where you come in (design C, 2026-12-05). Act 1's lines are
+community patterns checked against the layout graphs (`data/guides/act1.json`, `act1-ways.json`,
+`docs/act1-zone-tips.md`); Acts 2–4's lines are from Angormus (item 6 above), their drawings in
+`act2-ways.json` to `act4-ways.json`. Acts 5–6: after 1.0.
 
 ## Parked: radar and layout recognition (owner, 2026-11-13)
 

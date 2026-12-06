@@ -1,5 +1,10 @@
 # Where we stopped — 2026-11-13
 
+> **v0.1.139 (2026-12-06): housekeeping** (owner: "pls cleanup", "do hauskeeping"). Nothing
+> changes for the player. A boss test no longer leaves a folder in `/tmp` each run; the Windows
+> type check has no warning left (`last_monitor` is Linux-only); PLAN.md's zone-guide paragraph
+> describes the drawings of Acts 1–4 instead of the removed schematic.
+
 > **v0.1.138 (2026-12-06): polish** (owner: "lets polish", after the screenshots of v0.1.137;
 > the list: `docs/review-2026-12-05-app-council.md`, "Follow-ups, not built"). The panel: the
 > open Settings menu is opaque and opens under the problem lines, "Update and restart" closes

@@ -2320,6 +2320,7 @@ mod tests {
         let visits = obs::replay::replay(&text, &graph::Graphs::default());
         assert!(visits[0].agree == visits[0].logged, "{:?}", visits[0].differ);
         assert!(Boss { name: "Zed".into(), exit: None, tag: None }.speaks_as("Zeda") == false, "short names never match");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     fn boss(name: &str, exit: Option<&str>, tag: Option<&str>) -> Boss {

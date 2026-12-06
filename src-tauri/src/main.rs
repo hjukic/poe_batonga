@@ -561,6 +561,7 @@ fn watch_game(app: AppHandle) {
     use std::sync::atomic::Ordering;
     std::thread::spawn(move || {
         let mut last: Option<bool> = None;
+        #[cfg(target_os = "linux")]
         let mut last_monitor: Option<i64> = None;
         loop {
             std::thread::sleep(std::time::Duration::from_secs(2));
