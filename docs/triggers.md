@@ -4,7 +4,8 @@ A step in `data/routes/<zone>.json` may carry a `trigger`: a line of the game's 
 (`Client.txt`) that ticks it. Steps without one are ticked by a click on their row (at any
 time, also while the panel is locked); a hand tick also stores the last 30 dialogue lines in
 `step-observations.jsonl` beside `progress.json`, so play shows which lines really come before
-each step.
+each step. Past 1 MB (some two thousand hand ticks) it keeps only its newest lines, half of that.
+Nothing in the app reads it: it is read by hand when a trigger is looked for (below).
 
 **Measured on 2026-11-12 (the owner playing a new character): text of a dialogue panel is not
 logged.** Talks with Renly and Una in the Clearfell Encampment wrote no line; from entering the

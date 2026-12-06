@@ -158,12 +158,32 @@ fn overlay(app: &AppHandle) -> Result<WebviewWindow, String> {
     app.get_webview_window("overlay").ok_or_else(|| "Overlay window missing".into())
 }
 
+/// The compass window, made at start only while the radar runs (`make_compass`): parked,
+/// there is none (C1 of 2026-12-06: it kept a second, hidden WebView alive), and nothing
+/// asks for it.
+fn compass(app: &AppHandle) -> Option<WebviewWindow> {
+    if !RADAR {
+        return None;
+    }
+    app.get_webview_window("compass")
+}
+
+/// Makes the compass window from its entry in `tauri.conf.json`, which Tauri does not make
+/// at start (`"create": false`). Only while the radar runs.
+fn make_compass(app: &AppHandle) -> Result<(), String> {
+    if !RADAR {
+        return Ok(());
+    }
+    let config = app.config().app.windows.iter().find(|w| w.label == "compass").ok_or("No compass window in tauri.conf.json")?;
+    tauri::WebviewWindowBuilder::from_config(app, config).and_then(|builder| builder.build()).map(|_| ()).map_err(|e| e.to_string())
+}
+
 /// The compass around the player: shown and hidden with the overlay while the page's
 /// "Compass (parked)" setting is on (`set_compass_enabled`), never takes input. Hidden, its
 /// page draws nothing.
 fn show_compass(app: &AppHandle, visible: bool) {
     use std::sync::atomic::{AtomicBool, Ordering};
-    let Some(window) = app.get_webview_window("compass") else { return };
+    let Some(window) = compass(app) else { return };
     if !visible || !minimap::compass_on() {
         let _ = window.hide();
         return;
@@ -178,7 +198,7 @@ fn show_compass(app: &AppHandle, visible: bool) {
         std::thread::spawn(move || {
             let pause = std::time::Duration::from_millis(250);
             std::thread::sleep(pause);
-            if let Some(window) = handle.get_webview_window("compass") {
+            if let Some(window) = compass(&handle) {
                 let _ = window.hide();
             }
             std::thread::sleep(pause);
@@ -1026,9 +1046,12 @@ fn main() {
                     .and_then(|window| window.gtk_window().map_err(|e| e.to_string()))
                     .map(|gtk_window| layer_shell::init(&gtk_window, settings.overlay_x, settings.overlay_y))
                     .is_ok();
+            if let Err(error) = make_compass(app.handle()) {
+                eprintln!("Overlay: compass window not made: {error}");
+            }
             #[cfg(target_os = "linux")]
             if layer_shell {
-                if let Some(Ok(gtk_window)) = app.get_webview_window("compass").map(|w| w.gtk_window()) {
+                if let Some(Ok(gtk_window)) = compass(app.handle()).map(|w| w.gtk_window()) {
                     layer_shell::init_compass(&gtk_window);
                 }
             }
@@ -1110,6 +1133,20 @@ mod tests {
         assert_eq!(serde_json::to_value(status).unwrap()["watchesGame"], serde_json::json!(true));
         #[cfg(not(target_os = "linux"))]
         assert!(game_on_screen().is_none(), "nothing watches the game here: watchesGame is false");
+    }
+
+    /// C1 (2026-12-06): Tauri makes the overlay at start and not the compass, which
+    /// `make_compass` makes from the same entry only while the radar runs; parked, `compass`
+    /// gives none to anything that asks (showing and hiding the overlay, the layer surface).
+    #[test]
+    fn the_compass_window_is_made_only_while_the_radar_runs() {
+        let config: serde_json::Value = serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+        let windows = config["app"]["windows"].as_array().unwrap();
+        let entry = |label: &str| windows.iter().find(|w| w["label"] == label).unwrap();
+        assert_eq!(entry("compass")["create"], false, "made by make_compass, not at start");
+        assert_eq!(entry("compass")["url"], "compass.html");
+        assert!(entry("overlay").get("create").is_none_or(|create| create == true));
+        assert_eq!(windows.len(), 2);
     }
 
     #[test]

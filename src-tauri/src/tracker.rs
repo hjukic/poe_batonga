@@ -327,6 +327,17 @@ pub struct Progress {
     pub log_path: Option<String>,
     #[serde(default)]
     pub log_offset: Option<u64>,
+    /// Which file `log_offset` was read to in (C5 of 2026-12-06), its number (`FileId`: Unix
+    /// inode, Windows creation time): another file at `log_path` at the next start is read as a
+    /// first run reads the log (`Tail::start`). Absent from files saved before: the offset is
+    /// used as it was.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub log_file: Option<u64>,
+    /// `fnv1a` of the bytes just before `log_offset` (C4b of 2026-12-06): at the next start the
+    /// file at `log_path` must have them there too. Absent from files saved before: `log_file`
+    /// alone decides.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub log_check: Option<u64>,
 }
 
 /// Applies one event to progress. Returns true if anything visible changed.
@@ -1499,7 +1510,12 @@ impl Inner {
         changed
     }
 
+    /// Gives the layout recorder the checklist's targets, bosses and ticks, for the radar's
+    /// drawing and the compass. Parked (`RADAR` off), nothing is worked out (C1 of 2026-12-06).
     pub fn sync_navigation(&self, app: &AppHandle) {
+        if !crate::RADAR {
+            return;
+        }
         let completed = self.routes.iter().flat_map(|r| &r.steps)
             .filter(|s| self.progress.completed.contains_key(&s.id))
             .filter_map(|s| s.navigation_target.as_ref())
@@ -1538,9 +1554,6 @@ impl Inner {
                 }))
             })
             .collect();
-        if !crate::RADAR {
-            return;
-        }
         let recorder = app.state::<crate::layout::Recorder>();
         recorder.set_bosses(bosses);
         recorder.set_targets(targets);
@@ -1616,11 +1629,7 @@ impl Inner {
             .collect();
         let at = self.progress.completed.get(id).map(|c| c.at.clone()).unwrap_or_default();
         let entry = serde_json::json!({ "step": id, "area": self.progress.current_area, "at": at, "lines": lines });
-        let result = std::fs::OpenOptions::new().create(true).append(true).open(&path).and_then(|mut file| {
-            use std::io::Write;
-            writeln!(file, "{entry}")
-        });
-        if let Err(error) = result {
+        if let Err(error) = append_bounded(&path, &entry.to_string(), OBSERVATIONS_MAX) {
             eprintln!("Tracker: could not note the tick: {error}");
         }
     }
@@ -1648,6 +1657,29 @@ impl Inner {
         }
         was != self.problems.not_saved.get()
     }
+}
+
+/// How large `step-observations.jsonl` may grow (C2 of 2026-12-06: it only grew). An entry is
+/// about half a kilobyte, so this holds some two thousand hand ticks.
+const OBSERVATIONS_MAX: u64 = 1024 * 1024;
+
+/// Appends `line` to the file at `path`. Once the file is over `max` bytes it keeps only its
+/// newest whole lines, up to half of `max` (so it is not rewritten at every append after),
+/// written through a temporary file (`write_through_temp`). The line just added is always kept.
+fn append_bounded(path: &Path, line: &str, max: u64) -> std::io::Result<()> {
+    use std::io::Write;
+    let mut file = std::fs::OpenOptions::new().create(true).append(true).open(path)?;
+    writeln!(file, "{line}")?;
+    if file.metadata()?.len() <= max {
+        return Ok(());
+    }
+    drop(file);
+    let bytes = std::fs::read(path)?;
+    let from = bytes.len().saturating_sub((max / 2) as usize).max(1);
+    // The first line that starts at or after `from`; at the latest, the one just added.
+    let newest = bytes[..bytes.len() - 1].iter().rposition(|&b| b == b'\n').map_or(0, |n| n + 1);
+    let start = bytes[from - 1..].iter().position(|&b| b == b'\n').map_or(newest, |n| (from + n).min(newest));
+    crate::write_through_temp(path, &bytes[start..])
 }
 
 pub struct Tracker(pub Mutex<Inner>);
@@ -1691,19 +1723,126 @@ pub fn init(app: &AppHandle) -> Tracker {
 
 // ---------- Log tailing ----------
 
+/// Where the game's log may be: `POE2_CLIENT_LOG` alone, when it is set. Else the log in each
+/// Steam folder the system may have, in every other Steam library those list (C3 of 2026-12-06:
+/// a game in another library was not found), and the standalone client's.
 fn candidate_logs() -> Vec<PathBuf> {
     if let Some(path) = std::env::var_os("POE2_CLIENT_LOG") {
         return vec![PathBuf::from(path)];
     }
-    let mut paths = Vec::new();
+    let mut steam = Vec::new();
     if let Some(home) = std::env::var_os("HOME") {
         let home = PathBuf::from(home);
-        for steam in [".local/share/Steam", ".steam/steam", ".var/app/com.valvesoftware.Steam/data/Steam"] {
-            paths.push(home.join(steam).join("steamapps/common/Path of Exile 2/logs/Client.txt"));
+        for root in [".local/share/Steam", ".steam/steam", ".var/app/com.valvesoftware.Steam/data/Steam"] {
+            steam.push(home.join(root));
         }
     }
-    paths.push(PathBuf::from(r"C:\Program Files (x86)\Steam\steamapps\common\Path of Exile 2\logs\Client.txt"));
+    steam.push(PathBuf::from(r"C:\Program Files (x86)\Steam"));
+    add_steam_folder(&mut steam, registered_steam());
+    let mut paths = steam_logs(&steam);
     paths.push(PathBuf::from(r"C:\Program Files (x86)\Grinding Gear Games\Path of Exile 2\logs\Client.txt"));
+    paths
+}
+
+/// Whether `a` and `b` are the same file or folder, also by two names (a link, letter case on
+/// Windows).
+fn same_file(a: &Path, b: &Path) -> bool {
+    a == b || matches!((std::fs::canonicalize(a), std::fs::canonicalize(b)), (Ok(a), Ok(b)) if a == b)
+}
+
+/// Adds `folder` to the Steam folders unless it is one of them already, by any name (Steam
+/// registers `c:/program files (x86)/steam`), so the name `find_log` takes for a file stays.
+fn add_steam_folder(steam: &mut Vec<PathBuf>, folder: Option<PathBuf>) {
+    if let Some(folder) = folder.filter(|folder| !steam.iter().any(|known| same_file(known, folder))) {
+        steam.push(folder);
+    }
+}
+
+/// Windows: the folder Steam is installed in, as it registered it (`HKCU\Software\Valve\Steam`,
+/// `SteamPath`; C3b of 2026-12-06): a Steam installed elsewhere than `C:\Program Files
+/// (x86)\Steam` has its `libraryfolders.vdf` there. None when the key or value is missing.
+/// Type-checked from Linux, not yet run.
+#[cfg(windows)]
+fn registered_steam() -> Option<PathBuf> {
+    use windows_sys::Win32::System::Registry::{RegGetValueW, HKEY_CURRENT_USER, RRF_RT_REG_SZ};
+    let wide = |text: &str| text.encode_utf16().chain(Some(0)).collect::<Vec<u16>>();
+    let (key, value) = (wide(r"Software\Valve\Steam"), wide("SteamPath"));
+    let read = |data: *mut core::ffi::c_void, size: &mut u32| unsafe {
+        RegGetValueW(HKEY_CURRENT_USER, key.as_ptr(), value.as_ptr(), RRF_RT_REG_SZ, std::ptr::null_mut(), data, size)
+    };
+    // Its size in bytes first (the ending zero included), then the text.
+    let mut size = 0u32;
+    if read(std::ptr::null_mut(), &mut size) != 0 || size < 4 {
+        return None;
+    }
+    let mut text = vec![0u16; size as usize / 2];
+    if read(text.as_mut_ptr().cast(), &mut size) != 0 {
+        return None;
+    }
+    text.truncate(size as usize / 2);
+    let text = String::from_utf16_lossy(&text).trim_end_matches('\0').replace('/', "\\");
+    (!text.is_empty()).then(|| PathBuf::from(text))
+}
+
+#[cfg(not(windows))]
+fn registered_steam() -> Option<PathBuf> {
+    None
+}
+
+/// The game's log in each Steam folder of `steam`, then in each library their
+/// `steamapps/libraryfolders.vdf` lists. A library's log that is one of those already (the same
+/// file by another name: the vdf lists the Steam folder itself) is not listed again, so which
+/// name `find_log` takes for a file stays as it was.
+fn steam_logs(steam: &[PathBuf]) -> Vec<PathBuf> {
+    let log = |library: &Path| library.join("steamapps").join("common").join("Path of Exile 2").join("logs").join("Client.txt");
+    let mut paths: Vec<PathBuf> = steam.iter().map(|root| log(root)).collect();
+    for root in steam {
+        let Ok(vdf) = std::fs::read_to_string(root.join("steamapps").join("libraryfolders.vdf")) else { continue };
+        for library in library_paths(&vdf) {
+            let path = log(Path::new(&library));
+            if !paths.iter().any(|known| same_file(known, &path)) {
+                paths.push(path);
+            }
+        }
+    }
+    paths
+}
+
+/// The folders a Steam `libraryfolders.vdf` lists: the value of each `"path"` key, Valve's
+/// escapes undone (a Windows path is written with `\\`). Keys and values are quoted strings,
+/// a block in braces is a value too, `//` starts a comment.
+fn library_paths(vdf: &str) -> Vec<String> {
+    let mut paths = Vec::new();
+    // The key read whose value comes next; None where a key comes next.
+    let mut key: Option<String> = None;
+    let mut chars = vdf.chars().peekable();
+    while let Some(c) = chars.next() {
+        match c {
+            '{' | '}' => key = None,
+            '"' => {
+                let mut text = String::new();
+                while let Some(c) = chars.next() {
+                    match c {
+                        '"' => break,
+                        '\\' => match chars.next() {
+                            Some('n') => text.push('\n'),
+                            Some('t') => text.push('\t'),
+                            Some(escaped) => text.push(escaped),
+                            None => {}
+                        },
+                        _ => text.push(c),
+                    }
+                }
+                match key.take() {
+                    None => key = Some(text),
+                    Some(name) if name.eq_ignore_ascii_case("path") => paths.push(text),
+                    Some(_) => {}
+                }
+            }
+            '/' if chars.peek() == Some(&'/') => while chars.next().is_some_and(|c| c != '\n') {},
+            _ => {}
+        }
+    }
     paths
 }
 
@@ -1768,7 +1907,8 @@ fn set_log_status(app: &AppHandle, connected: bool, path: Option<&Path>, message
 
 pub fn spawn(app: AppHandle) {
     std::thread::spawn(move || {
-        // The log as it was followed before an error: the next try goes on from it (`Tail::again`).
+        // The log as it was followed before an error, its file closed: the next try goes on
+        // from it (`Kept::again`).
         let mut tail = None;
         loop {
             let Some(path) = find_log() else {
@@ -1793,8 +1933,13 @@ pub fn spawn(app: AppHandle) {
 struct Tail {
     path: PathBuf,
     file: File,
+    /// Which file `file` is.
+    id: Option<FileId>,
     pos: u64,
     pending: Vec<u8>,
+    /// The bytes just before the end of the last complete line (`bytes_before`): what is
+    /// compared when this file is taken up again (`Kept::again`, `Tail::start`).
+    before: Vec<u8>,
     /// Since when the path has been missing.
     gone: Option<std::time::Instant>,
     /// Whether the end of this file was reached since it was opened. What it holds before that
@@ -1829,43 +1974,157 @@ enum Polled {
     Idle,
 }
 
-/// Whether the open file is not the one at the path any more. `open` is read after `at_path`.
-/// Unix: the device and the inode. Windows: the creation time is what stable Rust gives (the
-/// file index is not); a file made within seconds under a name just freed can inherit the old
-/// one's, so the length is looked at too. On every system: a file only grows while it is
-/// followed, so the path's file being longer than the open one, read after it, is another file.
-fn replaced(open: &std::fs::Metadata, at_path: &std::fs::Metadata) -> bool {
-    #[cfg(unix)]
-    let same = {
-        use std::os::unix::fs::MetadataExt;
-        open.dev() == at_path.dev() && open.ino() == at_path.ino()
-    };
-    #[cfg(windows)]
-    let same = {
-        use std::os::windows::fs::MetadataExt;
-        open.creation_time() == at_path.creation_time()
-    };
-    #[cfg(not(any(unix, windows)))]
-    let same = true;
-    !same || open.len() < at_path.len()
+/// Which file a path holds, within one run of the app, from the file's metadata: on Unix its
+/// device and inode; on Windows its creation time, which is what stable Rust gives (the file
+/// index is not). None elsewhere. Across a restart only `number` is kept (`Progress::log_file`):
+/// btrfs numbers a subvolume's device when it is mounted, so the same file can have another
+/// device number after the machine restarts. Neither tells every two files apart (an inode
+/// freed and given again, a creation time a new file inherits on Windows), so where a file is
+/// taken up again after a while the bytes before the place read to are compared too
+/// (`CHECKED`, `Kept::again`, `Tail::start`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct FileId {
+    device: u64,
+    number: u64,
 }
 
-impl Tail {
-    fn open(path: &Path) -> std::io::Result<Self> {
-        Ok(Self { path: path.to_path_buf(), file: File::open(path)?, pos: 0, pending: Vec::new(), gone: None, live: false, own: true })
+impl FileId {
+    fn of(metadata: &std::fs::Metadata) -> Option<FileId> {
+        #[cfg(unix)]
+        return {
+            use std::os::unix::fs::MetadataExt;
+            Some(FileId { device: metadata.dev(), number: metadata.ino() })
+        };
+        #[cfg(windows)]
+        return Some(FileId { device: 0, number: std::os::windows::fs::MetadataExt::creation_time(metadata) });
+        #[cfg(not(any(unix, windows)))]
+        return {
+            let _ = metadata;
+            None
+        };
     }
+}
 
+/// Whether the open file is not the one at the path any more (`FileId`). `open` is read after
+/// `at_path`. On Windows a file made within seconds under a name just freed can inherit the old
+/// one's creation time, so the length is looked at too. On every system: a file only grows while
+/// it is followed, so the path's file being longer than the open one, read after it, is another
+/// file. (The open file holds its inode: no other file at the path can have it meanwhile.)
+fn replaced(open: &std::fs::Metadata, at_path: &std::fs::Metadata) -> bool {
+    FileId::of(open) != FileId::of(at_path) || open.len() < at_path.len()
+}
+
+/// How many bytes before the place read to are compared when a file is taken up again (C4b of
+/// 2026-12-06): fewer only at the file's start. A log line starts with its time and a number
+/// that counts up, so another file with these bytes at this place is not to be expected.
+const CHECKED: u64 = 64;
+
+/// The bytes of `file` just before `at`: `CHECKED` of them, fewer at the file's start.
+fn bytes_before(file: &mut File, at: u64) -> std::io::Result<Vec<u8>> {
+    let from = at.saturating_sub(CHECKED);
+    file.seek(SeekFrom::Start(from))?;
+    let mut bytes = vec![0; (at - from) as usize];
+    file.read_exact(&mut bytes)?;
+    Ok(bytes)
+}
+
+/// FNV-1a (64 bits): what `progress.json` keeps of the bytes before its offset (`logCheck`).
+/// Written out, so it is the same with every build and Rust version.
+fn fnv1a(bytes: &[u8]) -> u64 {
+    bytes.iter().fold(0xcbf2_9ce4_8422_2325, |hash, &byte| (hash ^ byte as u64).wrapping_mul(0x0100_0000_01b3))
+}
+
+/// A tail an error ended, its file closed (C4 of 2026-12-06): nothing of the log stays open until
+/// the next try. On Windows a file deleted while a handle to it is open can stay "delete
+/// pending", and the game may then be unable to make a new log at its path. What `again` needs:
+/// which file it was, how far it was read and the bytes before that, and whether it was the
+/// game's own log.
+struct Kept {
+    path: PathBuf,
+    id: Option<FileId>,
+    pos: u64,
+    pending: Vec<u8>,
+    /// The bytes before `pos - pending`, the end of the last complete line (`Tail::before`).
+    before: Vec<u8>,
+    own: bool,
+}
+
+impl Kept {
     /// After an error ended the following (a read that failed, the path gone for longer than
     /// `LOG_GONE`): the path opened again. The same file is read on from where it was read to;
     /// what was written meanwhile is history, and its end restores where the player is, as
     /// before the error. Another file at the path, or the same one cut short, is read from 0
-    /// like one `poll` finds there: history, and its end restores nothing (`own`).
-    fn again(&self) -> std::io::Result<Self> {
-        let file = File::open(&self.path)?;
+    /// like one `poll` finds there: history, and its end restores nothing (`own`). The same file
+    /// is the same `FileId`, not shorter than the place read to, and with the same bytes before
+    /// the end of its last complete line (C4b: closed, the old file's number can go to another
+    /// file, and a new file on Windows can inherit its creation time).
+    fn again(&self) -> std::io::Result<Tail> {
+        let mut file = File::open(&self.path)?;
         let at_path = file.metadata()?;
-        let same = at_path.len() >= self.pos && self.file.metadata().is_ok_and(|open| !replaced(&open, &at_path));
-        let (pos, pending, own) = if same { (self.pos, self.pending.clone(), self.own) } else { (0, Vec::new(), false) };
-        Ok(Self { path: self.path.clone(), file, pos, pending, gone: None, live: false, own })
+        let id = FileId::of(&at_path);
+        let read_through = self.pos - self.pending.len() as u64;
+        let same = at_path.len() >= self.pos && self.id == id && bytes_before(&mut file, read_through)? == self.before;
+        let (pos, pending, before, own) =
+            if same { (self.pos, self.pending.clone(), self.before.clone(), self.own) } else { (0, Vec::new(), Vec::new(), false) };
+        Ok(Tail { path: self.path.clone(), file, id, pos, pending, before, gone: None, live: false, own })
+    }
+}
+
+/// Where the log was read to when the progress was saved (`saved_log`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct SavedLog {
+    offset: u64,
+    /// `Progress::log_file`, when it was saved.
+    file: Option<u64>,
+    /// `Progress::log_check`, when it was saved.
+    check: Option<u64>,
+}
+
+/// Where the log at `path` was read to when the progress was saved. None for another path, or
+/// none saved.
+fn saved_log(progress: &Progress, path: &str) -> Option<SavedLog> {
+    let offset = progress.log_offset.filter(|_| progress.log_path.as_deref() == Some(path))?;
+    Some(SavedLog { offset, file: progress.log_file, check: progress.log_check })
+}
+
+impl Tail {
+    fn open(path: &Path) -> std::io::Result<Self> {
+        let file = File::open(path)?;
+        let id = FileId::of(&file.metadata()?);
+        Ok(Self { path: path.to_path_buf(), file, id, pos: 0, pending: Vec::new(), before: Vec::new(), gone: None, live: false, own: true })
+    }
+
+    /// The log at the app's start: read on from the saved offset (`saved_log`) when it is in the
+    /// file at the path now: not past its end, the same file number when one was saved (C5), and
+    /// the same bytes before the offset when they were saved (C4b). Else, another file at the
+    /// path (replaced while the app was off; before C5 one grown past the offset was read from
+    /// it) or no offset: from its latest game start, as a first run (`first_run_offset`). Either
+    /// way, what it holds is history (`live`).
+    fn start(path: &Path, saved: Option<SavedLog>) -> std::io::Result<Self> {
+        let mut tail = Tail::open(path)?;
+        let len = tail.file.metadata()?.len();
+        let number = tail.id.map(|id| id.number);
+        let saved = saved.filter(|saved| saved.offset <= len && saved.file.is_none_or(|file| Some(file) == number));
+        let resumed = match saved {
+            Some(saved) => {
+                let before = bytes_before(&mut tail.file, saved.offset)?;
+                saved.check.is_none_or(|check| check == fnv1a(&before)).then_some((saved.offset, before))
+            }
+            None => None,
+        };
+        (tail.pos, tail.before) = match resumed {
+            Some(resumed) => resumed,
+            None => {
+                let at = first_run_offset(&mut tail.file, len)?;
+                (at, bytes_before(&mut tail.file, at)?)
+            }
+        };
+        Ok(tail)
+    }
+
+    /// Closes the file and keeps what the next try needs (`Kept::again`).
+    fn close(self) -> Kept {
+        Kept { path: self.path, id: self.id, pos: self.pos, pending: self.pending, before: self.before, own: self.own }
     }
 
     /// The offset just after the last complete line read.
@@ -1891,8 +2150,10 @@ impl Tail {
                 Err(error) if error.kind() == std::io::ErrorKind::NotFound => return self.missing(error),
                 Err(error) => return Err(error),
             };
+            self.id = FileId::of(&self.file.metadata()?);
             self.pos = 0;
             self.pending.clear();
+            self.before.clear();
             self.live = false;
             self.own = false;
             return Ok(Polled::Restarted);
@@ -1911,6 +2172,8 @@ impl Tail {
         self.pending.extend_from_slice(&chunk);
         let Some(last_newline) = self.pending.iter().rposition(|&b| b == b'\n') else { return Ok(Polled::Partial) };
         let complete: Vec<u8> = self.pending.drain(..=last_newline).collect();
+        self.before.extend_from_slice(&complete[complete.len().saturating_sub(CHECKED as usize)..]);
+        self.before.drain(..self.before.len().saturating_sub(CHECKED as usize));
         // Written while it is followed: the game's log from here on.
         self.own |= self.live;
         Ok(Polled::Lines(complete, self.read_through(), self.live))
@@ -1927,35 +2190,27 @@ impl Tail {
 /// start, read on) the live context is restored from it. A file cut short or replaced at its
 /// path is read again from 0 as history, and its end restores nothing: where the player is
 /// stays unknown until a line written after that says it (`Tail`). `kept`: the tail of the
-/// try before, which an error ended; the same path is followed on from it (`Tail::again`).
-fn follow(app: &AppHandle, path: &Path, kept: &mut Option<Tail>) -> std::io::Result<()> {
+/// try before, which an error ended; the same path is followed on from it (`Kept::again`).
+/// When this try ends, its tail is kept with its file closed.
+fn follow(app: &AppHandle, path: &Path, kept: &mut Option<Kept>) -> std::io::Result<()> {
     let path_text = path.display().to_string();
-    let next = match kept.as_ref().filter(|before| before.path == path) {
+    let mut tail = match kept.as_ref().filter(|before| before.path == path) {
         Some(before) => before.again()?,
         None => {
-            let mut tail = Tail::open(path)?;
-            tail.pos = {
-                let tracker = app.state::<Tracker>();
-                let saved = {
-                    let inner = crate::relock(&tracker.0);
-                    (inner.progress.log_path.as_deref() == Some(path_text.as_str()))
-                        .then_some(inner.progress.log_offset)
-                        .flatten()
-                };
-                let len = tail.file.metadata()?.len();
-                match saved {
-                    Some(offset) if offset <= len => offset,
-                    _ => first_run_offset(&mut tail.file, len)?,
-                }
-            };
-            tail
+            let saved = saved_log(&crate::relock(&app.state::<Tracker>().0).progress, &path_text);
+            Tail::start(path, saved)?
         }
     };
-    let tail = kept.insert(next);
     // Replay the saved cursor before publishing live context. The saved zone may
     // belong to an earlier login, even though a game process is running now.
     set_log_status(app, true, Some(path), "Reading game log (read-only)");
+    let Err(error) = read_on(app, &path_text, &mut tail);
+    *kept = Some(tail.close());
+    Err(error)
+}
 
+/// `follow`'s loop: reads the log on until an I/O error.
+fn read_on(app: &AppHandle, path_text: &str, tail: &mut Tail) -> std::io::Result<std::convert::Infallible> {
     loop {
         match tail.poll()? {
             Polled::Restarted => {
@@ -1965,7 +2220,9 @@ fn follow(app: &AppHandle, path: &Path, kept: &mut Option<Tail>) -> std::io::Res
             Polled::Lines(complete, read_through, live) => {
                 // A panic in one batch loses that batch, not the reading (the lock is taken
                 // back with `relock`).
-                crate::guarded("Tracker: a log batch", || process(app, &path_text, &complete, read_through, live));
+                let file = tail.id.map(|id| id.number);
+                let check = fnv1a(&tail.before);
+                crate::guarded("Tracker: a log batch", || process(app, path_text, (file, check), &complete, read_through, live));
                 continue; // more may be waiting beyond MAX_READ
             }
             Polled::Partial => {
@@ -2036,7 +2293,9 @@ fn exit_names(area: &str) -> Vec<String> {
         .unwrap_or_default()
 }
 
-fn process(app: &AppHandle, path: &str, bytes: &[u8], read_through: u64, live: bool) {
+/// `file`: the number of the file read (`FileId`) and `fnv1a` of the bytes before `read_through`,
+/// saved with it.
+fn process(app: &AppHandle, path: &str, file: (Option<u64>, u64), bytes: &[u8], read_through: u64, live: bool) {
     let recorder = app.state::<crate::layout::Recorder>();
     let tracker = app.state::<Tracker>();
     let mut inner = crate::relock(&tracker.0);
@@ -2062,6 +2321,7 @@ fn process(app: &AppHandle, path: &str, bytes: &[u8], read_through: u64, live: b
     }
     inner.progress.log_path = Some(path.to_string());
     inner.progress.log_offset = Some(read_through);
+    (inner.progress.log_file, inner.progress.log_check) = (file.0, Some(file.1));
     if inner.in_zone != was_in_zone {
         crate::identity::trace("zone-state",serde_json::json!({"inZone":inner.in_zone,"area":inner.progress.current_area,"epoch":inner.identity.epoch,"seq":inner.identity.seq,"latest":crate::identity::latest_input(),"submitted":inner.identity.submitted,"pending":inner.identity.pending}));
     }
@@ -3779,7 +4039,7 @@ mod tests {
         // An error ends the following before anything was written to it (a read that failed):
         // the same file again, and its end still restores nothing.
         out_of_zone(&mut inner);
-        let mut tail = tail.again().unwrap();
+        let mut tail = tail.close().again().unwrap();
         assert_eq!(follow_to_end(&mut tail, &mut inner), [false]);
         assert!(!inner.in_zone);
 
@@ -3791,7 +4051,7 @@ mod tests {
         out_of_zone(&mut inner);
         append(&path, &[enter("G1_4")]);
         let read_to = tail.pos;
-        let mut tail = tail.again().unwrap();
+        let mut tail = tail.close().again().unwrap();
         assert_eq!(tail.pos, read_to, "read on from where it was read to");
         assert_eq!(follow_to_end(&mut tail, &mut inner), [true]);
         assert!(inner.in_zone);
@@ -3799,11 +4059,13 @@ mod tests {
 
         // The path gone for longer than a moment, then another file there (an earlier
         // session): read from its start, and its end restores nothing.
-        std::fs::remove_file(&path).unwrap();
-        assert_eq!(tail.again().err().map(|e| e.kind()), Some(std::io::ErrorKind::NotFound));
+        // (Renamed away, not deleted: a deleted file's inode may be given to the next file.)
+        let kept = tail.close();
+        std::fs::rename(&path, dir.join("Client.gone.txt")).unwrap();
+        assert_eq!(kept.again().err().map(|e| e.kind()), Some(std::io::ErrorKind::NotFound));
         out_of_zone(&mut inner);
         std::fs::write(&path, text(&[login(), enter("G1_town"), enter("G1_7")])).unwrap();
-        let mut tail = tail.again().unwrap();
+        let mut tail = kept.again().unwrap();
         assert_eq!(tail.pos, 0);
         assert_eq!(follow_to_end(&mut tail, &mut inner), [false]);
         assert!(!inner.in_zone);
@@ -3812,6 +4074,362 @@ mod tests {
         follow_to_end(&mut tail, &mut inner);
         assert!(inner.in_zone);
         assert_eq!(area(&inner), "G1_8");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// C4 (2026-12-06): after an error nothing of the log stays open: the tail is kept as its
+    /// file's identity, how far it was read and whether it is the game's own (`Kept`). `again`
+    /// decides as it did with the old file open (the rule before C4, written out here): the same
+    /// file, unchanged or grown, is read on, a line half written included; one cut short, or
+    /// another at the path (shorter, longer, as long), is read from 0. A file that took the
+    /// path's place and was not written to since stays history (`own`).
+    #[test]
+    fn again_decides_the_same_with_the_file_closed() {
+        /// The rule before C4, with the old file still open.
+        fn with_open_file(open: &File, path: &Path, pos: u64) -> bool {
+            let at_path = std::fs::metadata(path).unwrap();
+            let open = open.metadata().unwrap();
+            #[cfg(unix)]
+            let same = {
+                use std::os::unix::fs::MetadataExt;
+                open.dev() == at_path.dev() && open.ino() == at_path.ino()
+            };
+            #[cfg(windows)]
+            let same = {
+                use std::os::windows::fs::MetadataExt;
+                open.creation_time() == at_path.creation_time()
+            };
+            at_path.len() >= pos && same && open.len() >= at_path.len()
+        }
+        fn append(path: &Path, text: &str) {
+            use std::io::Write;
+            File::options().append(true).open(path).unwrap().write_all(text.as_bytes()).unwrap();
+        }
+        fn drain(tail: &mut Tail) {
+            while !matches!(tail.poll().unwrap(), Polled::Partial | Polled::Idle) {}
+        }
+        /// How many of this process's open files are the one at `path` (Linux).
+        #[cfg(target_os = "linux")]
+        fn open_handles(path: &Path) -> usize {
+            let file = std::fs::canonicalize(path).unwrap();
+            std::fs::read_dir("/proc/self/fd").unwrap().flatten().filter(|fd| std::fs::read_link(fd.path()).is_ok_and(|to| to == file)).count()
+        }
+        let text = |lines: &[String]| lines.iter().map(|l| format!("{l}\n")).collect::<String>();
+        let first = text(&[login(), enter("G1_1"), enter("G1_town")]);
+        let dir = std::env::temp_dir().join(format!("batonga-tail-kept-test-{}", std::process::id()));
+        let path = dir.join("Client.txt");
+        type Change = fn(&Path, &Path);
+        // What happens at the path between the error and the next try, and whether the file
+        // there is the same one.
+        let cases: [(&str, Change, bool); 8] = [
+            ("nothing written", |_, _| {}, true),
+            ("grown", |_, path| append(path, &format!("{}\n", enter("G1_2"))), true),
+            ("a half-written line finished", |_, path| append(path, "line\n"), true),
+            ("cut short in place", |_, path| std::fs::write(path, format!("{}\n", enter("G1_4"))).unwrap(), false),
+            ("renamed away, a shorter file there", |dir, path| {
+                std::fs::rename(path, dir.join("Client.old.txt")).unwrap();
+                std::fs::write(path, format!("{}\n", enter("G1_4"))).unwrap();
+            }, false),
+            ("renamed away, a longer file there", |dir, path| {
+                std::fs::rename(path, dir.join("Client.old.txt")).unwrap();
+                std::fs::write(path, [login(), enter("G1_7"), enter("G1_8"), enter("G1_9"), enter("G1_11")].map(|l| l + "\n").concat()).unwrap();
+            }, false),
+            ("deleted, a file as long there", |_, path| {
+                let length = std::fs::metadata(path).unwrap().len() as usize;
+                std::fs::remove_file(path).unwrap();
+                std::fs::write(path, "x".repeat(length - 1) + "\n").unwrap();
+            }, false),
+            ("a replacement not written to since, nothing written", |_, _| {}, true),
+        ];
+        for (case, change, same) in cases {
+            let _ = std::fs::remove_dir_all(&dir);
+            std::fs::create_dir_all(&dir).unwrap();
+            std::fs::write(&path, &first).unwrap();
+            let mut tail = Tail::open(&path).unwrap();
+            if case.starts_with("a half-written") {
+                append(&path, "half a ");
+            }
+            drain(&mut tail);
+            if case.starts_with("a replacement") {
+                std::fs::rename(&path, dir.join("Client.old.txt")).unwrap();
+                std::fs::write(&path, text(&[enter("G1_2")])).unwrap();
+                drain(&mut tail);
+                assert!(!tail.own);
+            }
+            assert!(tail.pos > 0);
+            // The rule before C4 keeps the old file open.
+            let open = tail.file.try_clone().unwrap();
+            #[cfg(target_os = "linux")]
+            assert_eq!(open_handles(&path), 2, "{case}");
+            let kept = tail.close();
+            #[cfg(target_os = "linux")]
+            assert_eq!(open_handles(&path), 1, "{case}: only the old rule's handle is left");
+            change(&dir, &path);
+            let again = kept.again().unwrap();
+            let read_on = again.pos == kept.pos;
+            assert_eq!(read_on, with_open_file(&open, &path, kept.pos), "{case}: as with the file open");
+            assert_eq!(read_on, same, "{case}");
+            if read_on {
+                assert_eq!((&again.pending, again.own), (&kept.pending, kept.own), "{case}");
+            } else {
+                assert_eq!((again.pos, again.pending.len(), again.own), (0, 0, false), "{case}: from 0, as history");
+            }
+            assert_eq!(!kept.pending.is_empty(), case.starts_with("a half-written"), "{case}");
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// C5 and C4b (2026-12-06): which file the log offset is in, and what comes just before it,
+    /// are saved beside it. At the next start the same file is read on from the offset; another
+    /// one at the path (replaced while the app was off, longer than the offset) is read from its
+    /// latest game start, as a first run reads the log, also when it has the old one's number
+    /// (an inode given again, a creation time inherited on Windows; made equal here). A progress
+    /// file saved before has no `logCheck` (the number alone decides) or neither (v0.1.137: the
+    /// offset is used as before). Read as `init` reads it (`characters::load`, `clear_binding`,
+    /// `keep_chosen`).
+    #[test]
+    fn a_log_replaced_while_the_app_was_off_is_read_as_a_first_run() {
+        let text = |lines: &[String]| lines.iter().map(|l| format!("{l}\n")).collect::<String>();
+        let game_start = || line("INFO", "[STARTUP] Loading Start");
+        let dir = std::env::temp_dir().join(format!("batonga-tail-start-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("Client.txt");
+        let path_text = path.display().to_string();
+        std::fs::write(&path, text(&[game_start(), login(), enter("G1_1"), enter("G1_town")])).unwrap();
+
+        // The first run reads the log; `process` keeps where it was read to, in which file and
+        // what comes before it, and `Inner::save` writes it.
+        let mut tail = Tail::start(&path, None).unwrap();
+        assert_eq!(tail.pos, 0);
+        while !matches!(tail.poll().unwrap(), Polled::Partial | Polled::Idle) {}
+        let offset = tail.read_through();
+        assert_eq!(tail.before, std::fs::read(&path).unwrap()[offset as usize - 64..offset as usize]);
+        let progress = Progress {
+            log_path: Some(path_text.clone()),
+            log_offset: Some(offset),
+            log_file: tail.id.map(|id| id.number),
+            log_check: Some(fnv1a(&tail.before)),
+            ..Default::default()
+        };
+        let saved = serde_json::to_value(crate::characters::SavedProgress { progress, characters: Default::default() }).unwrap();
+        assert!(saved["logFile"].is_u64() && saved["logCheck"].is_u64(), "{saved}");
+        drop(tail); // the app is closed
+        // The next start, as `init` and `follow` make it: where reading starts.
+        let start = |saved: &serde_json::Value| {
+            let loaded = crate::characters::load(&serde_json::to_vec(saved).unwrap()).unwrap();
+            let (mut progress, mut characters) = (loaded.progress, loaded.characters);
+            characters.clear_binding(&mut progress);
+            characters.keep_chosen(&mut progress);
+            let tail = Tail::start(&path, saved_log(&progress, &path_text)).unwrap();
+            // What the next save keeps of it is of the place it starts at.
+            assert_eq!(tail.before, std::fs::read(&path).unwrap()[tail.pos.saturating_sub(64) as usize..tail.pos as usize]);
+            tail.pos
+        };
+        let number = || serde_json::json!(FileId::of(&std::fs::metadata(&path).unwrap()).unwrap().number);
+
+        // The same file, grown while the app was off: read on from the offset.
+        std::fs::write(&path, text(&[game_start(), login(), enter("G1_1"), enter("G1_town"), enter("G1_2")])).unwrap();
+        assert_eq!(start(&saved), offset);
+        // Replaced by a longer file: from its latest game start, not from the old offset.
+        std::fs::rename(&path, dir.join("Client.old.txt")).unwrap();
+        let before = text(&[game_start(), login(), enter("G1_7"), enter("G1_8")]);
+        std::fs::write(&path, before.clone() + &text(&[game_start(), login(), enter("G1_9"), enter("G1_11")])).unwrap();
+        assert!(std::fs::metadata(&path).unwrap().len() > offset);
+        assert_eq!(start(&saved), before.len() as u64);
+        assert_ne!(before.len() as u64, offset);
+        // With the old file's number (C4b): the bytes before the offset differ, so the same.
+        let mut same_number = saved.clone();
+        same_number["logFile"] = number();
+        assert_eq!(start(&same_number), before.len() as u64, "not read on from the old offset");
+        // Saved by C5 alone (a number, no `logCheck`): the number decides.
+        let mut no_check = same_number.clone();
+        no_check.as_object_mut().unwrap().remove("logCheck");
+        assert_eq!(start(&no_check), offset);
+        no_check["logFile"] = saved["logFile"].clone();
+        assert_eq!(start(&no_check), before.len() as u64);
+        // A v0.1.137 progress file has neither: the offset, as before.
+        let mut older = no_check.clone();
+        older.as_object_mut().unwrap().remove("logFile");
+        assert_eq!(start(&older), offset);
+        // Another path, or an offset past the file's end: a first run, as before.
+        let mut elsewhere = saved.clone();
+        elsewhere["logPath"] = serde_json::json!("/elsewhere/Client.txt");
+        assert_eq!(start(&elsewhere), before.len() as u64);
+        std::fs::write(&path, text(&[game_start()])).unwrap();
+        assert_eq!(start(&older), 0);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// C4b (2026-12-06): with the old file closed, its identity can go to another file (an inode
+    /// given again, a creation time inherited on Windows). A file at the path with the same
+    /// identity, longer than the place read to but with other bytes before it, is another file:
+    /// read from 0, as history. The same file grown is read on. Fewer than `CHECKED` bytes at a
+    /// file's start are compared as they are. The identity is made equal in the test: a real
+    /// collision cannot be made at will.
+    #[test]
+    fn the_same_identity_with_other_bytes_before_is_another_file() {
+        let text = |lines: &[String]| lines.iter().map(|l| format!("{l}\n")).collect::<String>();
+        let append = |path: &Path, lines: &[String]| {
+            use std::io::Write;
+            File::options().append(true).open(path).unwrap().write_all(text(lines).as_bytes()).unwrap();
+        };
+        let dir = std::env::temp_dir().join(format!("batonga-tail-collision-test-{}", std::process::id()));
+        let path = dir.join("Client.txt");
+        let away = dir.join("Client.old.txt");
+        let id_at_path = || FileId::of(&std::fs::metadata(&path).unwrap());
+        for first in [text(&[login(), enter("G1_1"), enter("G1_town")]), "short\n".to_string()] {
+            let _ = std::fs::remove_dir_all(&dir);
+            std::fs::create_dir_all(&dir).unwrap();
+            std::fs::write(&path, &first).unwrap();
+            let mut tail = Tail::open(&path).unwrap();
+            while !matches!(tail.poll().unwrap(), Polled::Partial | Polled::Idle) {}
+            let mut kept = tail.close();
+            assert_eq!(kept.before, first.as_bytes()[first.len().saturating_sub(64)..], "the bytes before the place read to");
+            let own_id = kept.id;
+
+            // Replaced by a longer file with other bytes, which has the old identity.
+            std::fs::rename(&path, &away).unwrap();
+            std::fs::write(&path, text(&[login(), enter("G1_7"), enter("G1_8"), enter("G1_9"), enter("G1_11")])).unwrap();
+            assert!(std::fs::metadata(&path).unwrap().len() > kept.pos);
+            kept.id = id_at_path();
+            let again = kept.again().unwrap();
+            assert_eq!((again.pos, again.own, again.before.len()), (0, false, 0), "another file: from 0, as history");
+            // The bytes are not enough either: the same bytes, another identity.
+            kept.id = own_id;
+            std::fs::remove_file(&path).unwrap();
+            std::fs::write(&path, first.clone() + &text(&[enter("G1_2")])).unwrap();
+            assert_eq!(kept.again().unwrap().pos, 0);
+
+            // The old file back at the path, grown: the same file, read on.
+            std::fs::rename(&away, &path).unwrap();
+            append(&path, &[enter("G1_2")]);
+            assert_eq!(id_at_path(), own_id);
+            let mut again = kept.again().unwrap();
+            assert_eq!((again.pos, again.own, &again.before), (kept.pos, kept.own, &kept.before));
+            assert!(matches!(again.poll().unwrap(), Polled::Lines(bytes, ..) if bytes == text(&[enter("G1_2")]).into_bytes()));
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// The fingerprint `progress.json` keeps (`logCheck`) is FNV-1a: the same with every build.
+    #[test]
+    fn the_log_check_is_fnv1a() {
+        assert_eq!(fnv1a(b""), 0xcbf2_9ce4_8422_2325);
+        assert_eq!(fnv1a(b"a"), 0xaf63_dc4c_8601_ec8c);
+        assert_eq!(fnv1a(b"foobar"), 0x8594_4171_f739_67e8);
+    }
+
+    /// C3 (2026-12-06): the log is looked for in every Steam library `libraryfolders.vdf` lists.
+    /// The parser on a Windows file with two libraries (backslashes escaped); a "path" that is
+    /// a value, a comment and the apps block are no library.
+    #[test]
+    fn every_steam_library_is_looked_in() {
+        let vdf = r#""libraryfolders"
+{
+	"0"
+	{
+		"path"		"C:\\Program Files (x86)\\Steam"
+		"label"		"path"
+		"contentid"		"4399920228650554735"
+		"apps"
+		{
+			"228980"		"1170219"
+		}
+	}
+	// "path" "C:\\Not\\A\\Library"
+	"1"
+	{
+		"path"		"D:\\Games\\SteamLibrary"
+		"label"		"Games \"two\""
+		"apps"
+		{
+			"2694490"		"154619927926"
+		}
+	}
+}
+"#;
+        assert_eq!(library_paths(vdf), [r"C:\Program Files (x86)\Steam", r"D:\Games\SteamLibrary"]);
+        assert!(library_paths("").is_empty());
+
+        // The Steam folder lists itself and a second library: that library's log is added
+        // after the folder's own, and the folder's own (by either name) is not listed again.
+        let dir = std::env::temp_dir().join(format!("batonga-steam-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let (steam, library) = (dir.join("Steam"), dir.join("SteamLibrary"));
+        let log = |at: &Path| at.join("steamapps").join("common").join("Path of Exile 2").join("logs").join("Client.txt");
+        for at in [&steam, &library] {
+            std::fs::create_dir_all(log(at).parent().unwrap()).unwrap();
+            std::fs::write(log(at), "").unwrap();
+        }
+        let escaped = |at: &Path| at.display().to_string().replace('\\', r"\\");
+        let listed = format!("\"libraryfolders\"\n{{\n\t\"0\"\n\t{{\n\t\t\"path\"\t\t\"{}\"\n\t}}\n\t\"1\"\n\t{{\n\t\t\"path\"\t\t\"{}\"\n\t}}\n}}\n", escaped(&steam), escaped(&library));
+        std::fs::write(steam.join("steamapps").join("libraryfolders.vdf"), listed).unwrap();
+        assert_eq!(steam_logs(&[steam.clone()]), [log(&steam), log(&library)]);
+        // A Steam folder known by two names (`~/.steam/steam` is a link to `~/.local/share/Steam`).
+        #[cfg(unix)]
+        {
+            let link = dir.join("steam-link");
+            std::os::unix::fs::symlink(&steam, &link).unwrap();
+            assert_eq!(steam_logs(&[steam.clone(), link.clone()]), [log(&steam), log(&link), log(&library)]);
+            // C3b: a folder found besides (on Windows the one Steam registered) is not added
+            // when it is one of them by another name.
+            let mut folders = vec![steam.clone()];
+            add_steam_folder(&mut folders, Some(link.clone()));
+            assert_eq!(folders, [steam.clone()]);
+        }
+        // C3b: a Steam folder found besides is added after the others, unless it is one already;
+        // none found (no registry key), the list as it was.
+        let mut folders = vec![steam.clone()];
+        add_steam_folder(&mut folders, None);
+        add_steam_folder(&mut folders, Some(steam.clone()));
+        assert_eq!(folders, [steam.clone()]);
+        add_steam_folder(&mut folders, Some(library.clone()));
+        assert_eq!(folders, [steam.clone(), library.clone()]);
+        // No libraryfolders.vdf: the folders' own logs, as before.
+        assert_eq!(steam_logs(&[library.clone()]), [log(&library)]);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// C2 (2026-12-06): `step-observations.jsonl` is bounded. A file over `OBSERVATIONS_MAX`
+    /// keeps its newest whole lines, in order, the one just added among them; a file under it
+    /// only has the line added; a line longer than half the bound is still kept.
+    #[test]
+    fn the_observations_keep_their_newest_lines_within_the_bound() {
+        let dir = std::env::temp_dir().join(format!("batonga-observations-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("step-observations.jsonl");
+        // Entries of different lengths, about half a kilobyte, as the app writes them.
+        let entry = |n: usize| format!(r#"{{"step":"step-{n}","area":"G1_1","lines":["{}"]}}"#, "x".repeat(400 + n % 7 * 30));
+        let mut all: Vec<String> = Vec::new();
+        let mut old = String::new();
+        while old.len() as u64 <= OBSERVATIONS_MAX {
+            all.push(entry(all.len()));
+            old += &format!("{}\n", all.last().unwrap());
+        }
+        std::fs::write(&path, &old).unwrap();
+        all.push(entry(all.len()));
+        append_bounded(&path, all.last().unwrap(), OBSERVATIONS_MAX).unwrap();
+        let kept = std::fs::read_to_string(&path).unwrap();
+        assert!(kept.len() as u64 <= OBSERVATIONS_MAX / 2, "{} bytes kept", kept.len());
+        assert!(kept.len() as u64 > OBSERVATIONS_MAX / 2 - 1000, "all the newest that fit: {} bytes", kept.len());
+        let lines: Vec<&str> = kept.lines().collect();
+        assert_eq!(lines, all[all.len() - lines.len()..], "whole lines, the newest, in order");
+        assert!(kept.ends_with('\n') && !dir.join("step-observations.jsonl.tmp").exists());
+
+        // Under the bound: the line is only added.
+        all.push(entry(all.len()));
+        append_bounded(&path, all.last().unwrap(), OBSERVATIONS_MAX).unwrap();
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), format!("{kept}{}\n", all.last().unwrap()));
+
+        // A line longer than half the bound: kept alone. No file yet: made.
+        let long = "y".repeat(3000);
+        append_bounded(&path, &long, 4096).unwrap();
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), format!("{long}\n"));
+        std::fs::remove_file(&path).unwrap();
+        append_bounded(&path, "first", 4096).unwrap();
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "first\n");
         let _ = std::fs::remove_dir_all(&dir);
     }
 

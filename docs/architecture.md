@@ -13,7 +13,7 @@ data files compiled in from `data/`. It never reads game memory and never sends 
 
 | File | What it does |
 | --- | --- |
-| `main.rs` | The windows (the panel, the compass), settings, the show/hide shortcut, the lock, hiding while the game is off screen or during a boss fight, the page's commands |
+| `main.rs` | The windows (the panel; the compass, made only while the radar runs: `RADAR`, `tauri.conf.json` has it `"create": false`), settings, the show/hide shortcut, the lock, hiding while the game is off screen or during a boss fight, the page's commands |
 | `layer_shell.rs` | Wayland (Hyprland): the overlay as a layer surface above a fullscreen game, clicks passing through outside the buttons and rows |
 | `restart.rs` | The restart button: pull, rebuild, run the new build |
 | `bundle.rs`, `build.rs` | The checklists (`data/routes/`) and layout graphs (`data/layouts/ggg/`) compiled in |
@@ -79,7 +79,8 @@ Tests: `tracker.rs`, the Act 1 replays (S1–S8) and `no_log_event_ticks_two_ste
 
 - `main.ts`: the panel: the zone, the checklist, the recognised layout under it, settings,
   the optional map preview.
-- `compass.ts`: the compass window around the character (parked: off unless switched on).
+- `compass.ts`: the compass window around the character (parked with the radar: the window is
+  not made, so this page does not load).
 
 ### The panel (`main.ts`, `checklist.ts`)
 
@@ -200,6 +201,8 @@ Its states and their page checks: `scripts/panel-states.mjs`, run by `scripts/re
   Hide when game is off screen (only where `Status.watchesGame`), Hide during boss fights; the
   character (the field, "Use character", the previous-progress option, "Always show character
   name"); Reset progress, Update and restart, Quit. No tooltip explains how the app works.
+  The open Settings menu is opaque and hangs under the problem lines (`placeSettings` in
+  `main.ts`); Update and restart closes it, its progress shows in the panel.
 - **The level** (`levelState`, `headerLevel`): one chip next to the lock, the zone's level
   ("lvl 4": the level the game logged, `areaLevel`; the route's number only without it),
   coloured by the character's level against it (owner, 2026-12-05: "instead of area and you,
@@ -238,9 +241,25 @@ screen ──> minimap / bigmap ──> recorder ──> navigator ──> layou
 
 ## Following the log
 
+Where the log is looked for (`candidate_logs`; the newest of those there is taken):
+`POE2_CLIENT_LOG` alone when it is set; else `steamapps/common/Path of Exile 2/logs/Client.txt`
+in each Steam folder (Linux: `~/.local/share/Steam`, `~/.steam/steam`, Flatpak's; Windows:
+`C:\Program Files (x86)\Steam`, and the folder Steam registered, `HKCU\Software\Valve\Steam`
+`SteamPath`, when it is another one: C3b, type-checked only), in every library those folders'
+`steamapps/libraryfolders.vdf` lists (C3, 2026-12-06; before, a game in another library, a
+second drive, was not found), and the standalone client's. A folder or library that is one
+already, by another name, is not listed twice.
+
 `tracker::follow` reads `Client.txt` read-only, twice a second, from the offset saved in
 `progress.json` (on a first run from the latest game start), at most 4 MB a look (`Tail`).
-Each look compares the open file with the one at the path:
+The offset is saved with which file it is in (`logFile`, the `FileId`'s number; C5,
+2026-12-06) and a fingerprint of the bytes just before it (`logCheck`, FNV-1a of up to 64
+bytes; C4b): at the app's start another file at the path (replaced while the app was off) is
+read from its latest game start, as a first run (`Tail::start`); before C5 one grown past the
+offset was read from it. A `progress.json` without `logCheck` lets `logFile` alone decide; one
+without either (v0.1.137) uses the offset as before. Tests:
+`a_log_replaced_while_the_app_was_off_is_read_as_a_first_run`, `the_log_check_is_fnv1a`. Each
+look compares the open file with the one at the path:
 
 - **Cut short** (the path's file is shorter than the place read to) or **replaced** (another
   file stands at the path: deleted and made again, rotated): the path is opened again and read
@@ -264,21 +283,35 @@ Each look compares the open file with the one at the path:
   before the new file was first looked at is not shown until the next entry. Before T2c such
   a file's last zone was shown as the present one while the game ran.
 - **After an error** (a read that failed, the path gone for longer than `LOG_GONE`) the log
-  is looked for again and followed on from the tail of the try before (`Tail::again`): the
+  is looked for again and followed on from the tail of the try before (`Kept::again`): the
   same file from where it was read to, what was written meanwhile as history, and its end
   restores the zone as before the error; another file at the path from 0, as history, and
   its end restores nothing. A file that took the path's place is the game's log again once a
   line written after its end was read. Before T2c every new try was read from the saved
   offset and restored, whatever stood at the path.
-- **Which file it is:** on Unix the device and inode. On Windows the creation time, which is
-  what stable Rust gives (the file index is not); a file made within seconds under a name
-  just freed can inherit the old one's, so on every system the path's file being longer than
-  the open one is another file too (a file only grows while it is followed). The Windows rule
-  is type-checked from Linux, not yet run.
+- **Nothing stays open between an error and the next try** (`Tail::close`, `Kept`; C4,
+  2026-12-06): only which file it was, how far it was read, the half line, the bytes before
+  the end of its last complete line and whether it is the game's own are kept. Before, the old
+  file stayed open, and on Windows a file deleted while a handle is open can stay "delete
+  pending", so the game might not make a new log at the path until the overlay closed.
+- **How the same file is recognised.** While it is open (each look): the same `FileId` (Unix
+  device and inode, Windows creation time), and the path's file not shorter than the place
+  read to nor longer than the open one (on Windows a file made within seconds under a name just
+  freed can inherit the old one's creation time; a file only grows while it is followed; an
+  open file keeps its inode). Taken up again with the file closed, after an error
+  (`Kept::again`) or at the app's start (`Tail::start`), an identity can have gone to another
+  file (an inode given again; a creation time inherited), so the bytes just before the end of
+  the last complete line read (`Tail::before`: 64, fewer at the file's start) must also be the
+  same bytes at the same place (C4b, 2026-12-06; after an error they are kept, across a restart
+  their FNV-1a, `logCheck`). Across a restart only the `FileId`'s number is kept (`logFile`):
+  btrfs numbers a subvolume's device when it is mounted, so it can differ after the machine
+  restarts. The Windows rule is type-checked from Linux, not yet run. Test:
+  `the_same_identity_with_other_bytes_before_is_another_file`.
 - **The path missing** is no problem line for 5 s (`LOG_GONE`: a file being replaced is gone
   for a moment); after that it is "Log read error", and the log is looked for again every 3 s.
 - Tests: `a_replaced_log_is_read_from_its_start_once`, `a_replaced_log_is_history_until_its_end`,
-  `only_the_games_own_log_says_where_the_player_is`.
+  `only_the_games_own_log_says_where_the_player_is`, `again_decides_the_same_with_the_file_closed`,
+  `every_steam_library_is_looked_in`.
 
 ## What the page gets beside the checklist
 
@@ -342,7 +375,8 @@ Each look compares the open file with the one at the path:
 ## What it writes
 
 In the app's data folder (on Linux `~/.local/share/com.poebatonga.overlaytest/`):
-`settings.json`, `progress.json` and `step-observations.jsonl` (the tracker), `layouts/`
+`settings.json`, `progress.json` and `step-observations.jsonl` (the tracker; the dialogue
+before each hand tick, its newest 0.5 to 1 MB, read only by hand: `triggers.md`), `layouts/`
 (recordings, navigator memory, flight recordings, `layout-history.jsonl`) and `samples/`
 (a few captures as PPM, for checking the reader).
 
