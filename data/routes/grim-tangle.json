@@ -8,7 +8,6 @@
       "id": "grim-tangle-waypoint",
       "kind": "objective",
       "until": "grelwood-portal-town",
-      "navigationTarget": { "area": "G1_6", "label": "Waypoint", "icon": "waypoint" },
       "parts": [{ "text": "Take the waypoint, go back" }],
       "trigger": { "type": "zoneEntered", "area": "G1_4", "after": "grelwood-grim-tangle-wp" },
       "evidence": "The first entry, from the Grelwood, only grabs the waypoint (the roots block the way on until Una has been told in town: ReviveHoodedMentor 'The roots are impassable for now'). Zone-generation line for G1_4, counted only once grelwood-grim-tangle-wp is done. Listed only until grelwood-portal-town is done (the town trip after the Runic Seals, where Una is told): a first entry after it is the real visit. Contract 3 said 'before the Red Vale'; the roots block the way until that talk, also when the Red Vale came first."

@@ -60,14 +60,13 @@ interface HeadingCandidate {
   /** false: the app cannot tick it by itself (a click or an implied tick only). Missing: tracked. */
   tracked?: boolean;
   /** What ticked a done row: "manual" is a click, anything else the app ("log", "screen",
-   *  "implied", "map"). */
+   *  "implied"). */
   source?: string | null;
   /** Listed from an earlier visit because it is still to do (rules 5 and 6 of "Visits"). */
   carried?: boolean;
   /** The app ticked it (not a click) since the player last entered this zone, not by the
    *  entry itself. Missing: false. */
   tickedHere?: boolean;
-  target?: string | null;
 }
 const isOpen = (step: HeadingCandidate) => step.kind === 'objective' && step.state !== 'done';
 /** Ticked by the app in this stay in the zone: proof the player got that far. */
@@ -75,16 +74,15 @@ const tickedHere = (step: HeadingCandidate) => step.kind === 'objective' && step
 
 /**
  * The row with the bright arrow, among the rows listed now (this visit's, after the optional
- * filter), in walking order: the one the compass points to (parked), else the first open
- * required row the app can tick by itself, else the first open required row, else the first
- * open row. With "Optional content" on (`includeOptional`) an optional row counts as required:
- * the player chose the side content. Null when nothing is open.
+ * filter), in walking order: the first open required row the app can tick by itself, else
+ * the first open required row, else the first open row. With "Optional content" on
+ * (`includeOptional`) an optional row counts as required: the player chose the side content.
+ * Null when nothing is open.
  */
-export function headingStep(listed: HeadingCandidate[], compassTarget: string | null = null, includeOptional = false): string | null {
+export function headingStep(listed: HeadingCandidate[], includeOptional = false): string | null {
   const open = listed.filter(isOpen);
   const wanted = (step: HeadingCandidate) => includeOptional || !step.optional;
-  const pick = (compassTarget !== null ? open.find((step) => step.target === compassTarget) : undefined)
-    ?? open.find((step) => wanted(step) && step.tracked !== false)
+  const pick = open.find((step) => wanted(step) && step.tracked !== false)
     ?? open.find(wanted)
     ?? open[0];
   return pick?.id ?? null;

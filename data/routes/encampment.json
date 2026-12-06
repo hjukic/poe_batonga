@@ -32,7 +32,6 @@
     {
       "id": "town-to-grelwood",
       "kind": "objective",
-      "navigationTarget": { "area": "G1_town", "label": "Waypoint", "icon": "waypoint" },
       "parts": [{ "text": "Waypoint to The Grelwood" }],
       "trigger": { "type": "zoneEntered", "area": "G1_4", "after": "red-vale-portal-town" },
       "evidence": "Zone-generation line, counted only once red-vale-portal-town is done (the town was reached from The Red Vale): the log cannot see renly-runed-spikes, the step meant."
@@ -48,7 +47,6 @@
     {
       "id": "town-to-grim-tangle",
       "kind": "objective",
-      "navigationTarget": { "area": "G1_town", "label": "Waypoint", "icon": "waypoint" },
       "parts": [{ "text": "Waypoint to Grim Tangle" }],
       "trigger": { "type": "zoneEntered", "area": "G1_6", "after": "grelwood-portal-town" },
       "evidence": "Zone-generation line for G1_6, counted only once grelwood-portal-town is done (the town was reached after the Runic Seals): the Grim Tangle's waypoint grab from the Grelwood comes earlier, also when the Red Vale was entered first."
@@ -62,7 +60,6 @@
     {
       "id": "town-to-hunting-grounds",
       "kind": "objective",
-      "navigationTarget": { "area": "G1_town", "label": "Waypoint", "icon": "waypoint" },
       "parts": [{ "text": "Waypoint to Hunting Grounds" }],
       "trigger": { "type": "zoneEntered", "area": "G1_11", "after": "freythorn-portal-town" },
       "evidence": "Zone-generation line for G1_11, counted only once freythorn-portal-town is done (the town was reached from Freythorn): a town trip from the Hunting Grounds before Freythorn does not end this visit."
@@ -84,7 +81,7 @@
       "kind": "objective",
       "parts": [{ "text": "Portal back to Ogham Village" }],
       "trigger": { "type": "zoneEntered", "area": "G1_13_2", "after": "village-portal-town" },
-      "evidence": "Zone-generation line for G1_13_2, counted only once village-portal-town is done (the town was reached from Ogham Village by portal). The way back is that portal, not the waypoint (owner, 2026-12-06). No compass target: where the portal opens in town is not mapped."
+      "evidence": "Zone-generation line for G1_13_2, counted only once village-portal-town is done (the town was reached from Ogham Village by portal). The way back is that portal, not the waypoint (owner, 2026-12-06)."
     },
     {
       "id": "town-beasts-trail",
@@ -96,7 +93,7 @@
       "kind": "objective",
       "parts": [{ "text": "Enter Vastiri Outskirts" }],
       "trigger": { "type": "zoneEntered", "area": "G2_1", "after": "manor-portal-town" },
-      "evidence": "Zone-generation line for G2_1 (Act 2, in the town's Connections), counted once manor-portal-town is done: the act's last town visit is due only after Count Geonor's Manor. No compass target: it would point at Act 2 on every earlier town visit."
+      "evidence": "Zone-generation line for G2_1 (Act 2, in the town's Connections), counted once manor-portal-town is done: the act's last town visit is due only after Count Geonor's Manor."
     }
   ]
 }

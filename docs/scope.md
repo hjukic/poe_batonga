@@ -118,7 +118,8 @@ takes a screenshot of the screen's right column and reads its text on this machi
 this app's own ticks change. No written clarification from GGG was sought and none is
 claimed: this is the owner's decision to use it, raised by a council on 2026-12-05 because
 the gate above was still open. The co-owner's agreement is not recorded here. The gate stays
-for anything else that reads the screen (the radar and the compass stay parked).
+for anything else that reads the screen (the radar and the compass were removed in v0.1.151,
+decision D25).
 
 Phase 2 must establish what PoE 2 actually exposes through permitted inputs:
 zone/log events, visible quest and item evidence, player/map visibility, layout

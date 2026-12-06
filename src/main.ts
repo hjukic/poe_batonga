@@ -4,7 +4,7 @@ import { kindOf, levelTargets, shownHints, type Hint, type HintContext } from '.
 import { clickGuard, confirmedClick, twoStep } from './two-step';
 import { rewardNodes } from './rewards';
 import { invoke, isTauri } from '@tauri-apps/api/core';
-import { emit, listen } from '@tauri-apps/api/event';
+import { listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import './style.css';
 import { headerLevel, headingStep, logProblem, nowSteps, panelMode, passedSteps, readerProblem, saveProblem, takesClickLocked } from './checklist';
@@ -40,10 +40,8 @@ const ACTIONS: Action[] = ['tick', 'undo'];
 interface StepPart { text: string; style?: string }
 interface StepView {
   id: string; kind: string; parts: StepPart[]; optional: boolean;
-  /** The compass target this step stands for, if any. */
-  target: string | null;
   state: 'done' | 'open' | 'manual' | 'note';
-  /** What ticked it: "log", "screen", "implied", "map" or "manual". */
+  /** What ticked it: "log", "screen", "implied" or "manual". */
   source: string | null;
   /** false: the app cannot tick this row by itself here (a click or an implied tick only). */
   tracked?: boolean;
@@ -72,8 +70,8 @@ interface TrackerView {
   /** `lastSeen` is a row ticked by hand, not seen by the game: the way's triangle is hollow. */
   lastSeenByHand?: boolean;
   /** A row of this zone changed in this stay since the player was last seen (or since the
-   *  entry) by something that does not show where they are (an untick, a map tick, a catch-up
-   *  reading of the quest tracker): where they stand is not known. */
+   *  entry) by something that does not show where they are (an untick, a catch-up reading of
+   *  the quest tracker, implied ticks alone): where they stand is not known. */
   changedUnseen?: boolean;
   /** The character's level, from its last level-up line; null until one was seen. */
   level?: number | null;
@@ -93,55 +91,6 @@ interface TrackerView {
   /** The quest tracker's reader is failing: "Quest tracker not read", with this reason where it
    *  names the fix (else empty). Null or missing: the reader is fine. */
   questNotRead?: string | null;
-}
-
-interface MinimapView {
-  enabled: boolean;
-  visible: boolean;
-  message: string;
-  player: [number, number] | null;
-}
-
-/** The layout the app recognised: its paths and exits in the map's screen axes. */
-interface LayoutPicture {
-  known: boolean; id: string; share: number; sure: boolean; candidates: number; noFit: boolean; fromPath: boolean;
-  /** Exits: name, place, and whether this is the place (false: one of its possible places). */
-  paths: [number, number][][]; exits: [string, [number, number], boolean][]; player: [number, number] | null;
-  /** Other places the layout marks: "boss", "campsite", "bridge". */
-  places: [string, [number, number]][];
-}
-/** The stitched map of the current zone visit, scaled to a cols x rows grid. */
-interface LayoutView {
-  area: string;
-  seed: number | null;
-  part: number;
-  frames: number;
-  matched: number;
-  cols: number;
-  rows: number;
-  walls: [number, number][];
-  trail: [number, number][];
-  player: [number, number];
-  pois: { kind: string; label: string; x: number; y: number }[];
-  guide: GuideView | null;
-  /** Only the needle is new: keep the map drawn. */
-  light: boolean;
-  /** The recognised layout (full views only). */
-  layout?: LayoutPicture;
-}
-
-/** The compass needle (drawn in its own window): the way to the step's target. */
-interface GuideView {
-  variant: string;
-  targetKind: string;
-  target: string;
-  /** Screen direction: 0 = right, 90 = down. */
-  degrees: number | null;
-  source: 'estimated' | 'rough' | 'unconfirmed';
-  /** Minimap cells. */
-  distance: number;
-  /** 0-1: how sure the needle is. */
-  confidence: number;
 }
 
 const icon = (paths: string) => `<svg viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
@@ -188,13 +137,6 @@ document.querySelector<HTMLElement>('#app')!.innerHTML = `
       <ul class="guide-general" id="guide-general"></ul>
       <div class="guide-drawing" id="guide-drawing"></div>
     </div>
-    <div class="layout-pick" id="layout-pick" hidden>
-      <p class="layout-name" id="layout-name"></p>
-      <canvas id="layout-canvas" width="584" height="400"></canvas>
-    </div>
-    <div class="minimap" id="minimap" hidden>
-      <canvas id="minimap-canvas" width="300" height="260"></canvas>
-    </div>
     <!-- A failed action (a row click, Reset): below the list, so the row just clicked stays put. -->
     <p class="problem action-error" id="action-error" role="alert" hidden></p>
     <div class="version" title="App version: goes up with every update">v${__APP_VERSION__}</div>
@@ -205,8 +147,6 @@ document.querySelector<HTMLElement>('#app')!.innerHTML = `
     <label class="row"><span>Optional content</span><input id="optional-content" type="checkbox" /></label>
     <label class="row"><span>Zone guide</span><input id="zone-guide-enabled" type="checkbox" /></label>
     <label class="row"><span>Layout guide</span><input id="layout-guide-enabled" type="checkbox" /></label>
-    <label class="row radar-only"><span>Compass (parked)</span><input id="compass-enabled" type="checkbox" /></label>
-    <label class="row radar-only"><span>Map preview</span><input id="map-preview" type="checkbox" /></label>
     <hr />
     <label class="row"><span>Opacity</span><input id="opacity" type="range" min="10" max="90" value="25" /><output id="opacity-value" for="opacity">25%</output></label>
     <div class="row"><span>Show / hide</span><button id="shortcut" class="keycap" type="button" title="Click, then press a new shortcut"></button></div>
@@ -345,7 +285,6 @@ function stepRow(step: StepView) {
   row.className = `step ${step.kind} ${step.state}${step.optional ? ' optional' : ''}${passed ? ' passed' : ''}`;
   row.dataset.id = step.id;
   if (step.tracked === false) row.dataset.tracked = 'false';
-  if (step.target) row.dataset.target = step.target;
   const line = document.createElement(step.kind === 'objective' ? 'button' : 'div');
   line.className = 'line';
   if (line instanceof HTMLButtonElement) {
@@ -500,7 +439,6 @@ function renderDrawing(now: Set<string>) {
 function renderTracker(view: TrackerView) {
   if (lastTracker && (lastTracker.currentArea !== view.currentArea || lastTracker.character !== view.character || lastTracker.inZone !== view.inZone)) {
     unfolded = false;
-    renderLayout(null);
   }
   const entered = view.inZone && view.currentArea !== lastTracker?.currentArea;
   lastTracker = view;
@@ -563,7 +501,7 @@ function renderTracker(view: TrackerView) {
     const open = objectives.filter((step) => step.state !== 'done');
     const shown = new Set(open.slice(0, MAX_OPEN));
     // The row with the bright arrow is never folded away.
-    const heading = open.find((step) => step.id === headingStep(steps, guideTarget, optionalContent.checked));
+    const heading = open.find((step) => step.id === headingStep(steps, optionalContent.checked));
     if (heading) shown.add(heading);
     const done = objectives.length - open.length;
     if (done) rows.push(summaryRow(`${done} done`, true));
@@ -632,8 +570,6 @@ function measureName() {
   zone.classList.toggle('wrap', zone.scrollWidth > zone.clientWidth);
 }
 
-/** Where the compass points, as a step's target label; null when it has no target. */
-let guideTarget: string | null = null;
 /**
  * "Now" is one block, the same in the list and on the way (`nowSteps`): the open rows not
  * passed, from the first through the row with the bright arrow (`headingStep`: the first open
@@ -642,7 +578,7 @@ let guideTarget: string | null = null;
  * does. Later rows keep the grey marker; passed rows a grey ring.
  */
 function markHeading() {
-  const heading = headingStep(listedSteps, guideTarget, optionalContent.checked);
+  const heading = headingStep(listedSteps, optionalContent.checked);
   const now = new Set(nowSteps(listedSteps, heading));
   for (const row of Array.from(document.querySelectorAll<HTMLElement>('#route .step.objective'))) {
     const id = row.dataset.id ?? '';
@@ -655,12 +591,6 @@ function markHeading() {
   }
   renderDrawing(now);
 }
-function setGuideTarget(target: string | null) {
-  if (target === guideTarget) return;
-  guideTarget = target;
-  markHeading();
-}
-
 /** A click on a step marks it done or not done (locked: see `inputAreas`); the arrow then
  *  heads for the first step that is still open. */
 function syncStepControls() {
@@ -670,165 +600,6 @@ function syncStepControls() {
   syncInput();
 }
 
-// ---- Live minimap ----
-const minimapBox = $('#minimap');
-const minimapCanvas = $<HTMLCanvasElement>('#minimap-canvas');
-let minimapTracking = false;
-function renderMinimap(view: MinimapView) {
-  // The radar parked (the app's `RADAR`): its settings are hidden.
-  document.body.dataset.radar = String(view.enabled);
-  minimapTracking = view.enabled && view.visible && view.player !== null;
-  minimapBox.hidden = !view.enabled || !lastTracker?.inZone;
-  // The preview is the map recorded so far: a frame without the player (a fight, the map
-  // closed) leaves it as it is. Cleared here, it blinked: wiped up to 8 times a second and
-  // drawn again with the next full view (the owner, 2026-11-12).
-}
-
-const POI_COLORS: Record<string, string> = { arrived: '#7fd18b', start: '#7fd18b', left: '#8edce8', npc: '#f2d36b' };
-// ---- The recognised layout ----
-const layoutBox = $('#layout-pick');
-const layoutCanvas = $<HTMLCanvasElement>('#layout-canvas');
-/** Draws the layout the app recognised under the checklist, or says that it does not
- *  know it yet. Up on screen is up on the in-game map. */
-function renderPicture(picture: LayoutPicture | undefined) {
-  layoutBox.hidden = !picture;
-  if (!picture) return;
-  const name = $('#layout-name');
-  const context = layoutCanvas.getContext('2d');
-  context?.clearRect(0, 0, layoutCanvas.width, layoutCanvas.height);
-  layoutCanvas.hidden = !picture.known;
-  if (!picture.known) {
-    name.textContent = picture.noFit
-      ? 'Layout not known: the exits seen fit none of the zone\'s layouts'
-      : `Layout not known yet · ${picture.candidates} possible`;
-    return;
-  }
-  name.textContent = picture.fromPath
-    ? `Layout ${picture.id} · from your path (no two exits read)`
-    : `Layout ${picture.id} · ${picture.sure ? 'sure' : `likely, ${Math.round(picture.share * 100)}%`}`;
-  if (!context) return;
-  const points = [...picture.paths.flat(), ...picture.exits.map(([, at]) => at), ...(picture.player ? [picture.player] : [])];
-  const xs = points.map(([x]) => x), ys = points.map(([, y]) => y);
-  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-  const pad = 40;
-  const scale = Math.min((layoutCanvas.width - 2 * pad) / Math.max(x1 - x0, 1), (layoutCanvas.height - 2 * pad) / Math.max(y1 - y0, 1));
-  const ox = (layoutCanvas.width - (x1 - x0) * scale) / 2, oy = (layoutCanvas.height - (y1 - y0) * scale) / 2;
-  const at = ([x, y]: [number, number]): [number, number] => [ox + (x - x0) * scale, oy + (y - y0) * scale];
-  context.lineCap = 'round';
-  context.lineJoin = 'round';
-  context.strokeStyle = picture.sure ? 'rgb(185 180 230 / .9)' : 'rgb(185 180 230 / .55)';
-  context.lineWidth = 7;
-  for (const path of picture.paths) {
-    context.beginPath();
-    path.forEach((point, i) => (i ? context.lineTo(...at(point)) : context.moveTo(...at(point))));
-    context.stroke();
-  }
-  context.font = '600 20px "Segoe UI", system-ui, sans-serif';
-  context.textAlign = 'center';
-  // The boss's arena, the campsite and the bridges, under the exits.
-  for (const [kind, point] of picture.places ?? []) {
-    const [x, y] = at(point);
-    if (kind === 'bridge') {
-      context.fillStyle = 'rgb(239 233 255 / .7)';
-      context.fillRect(x - 5, y - 5, 10, 10);
-      continue;
-    }
-    context.fillStyle = kind === 'boss' ? '#e5484d' : '#7fd18b';
-    context.beginPath();
-    context.arc(x, y, 9, 0, Math.PI * 2);
-    context.fill();
-    context.fillStyle = kind === 'boss' ? '#ffb3b5' : '#c8f2cf';
-    context.fillText(kind === 'boss' ? 'Boss' : 'Campsite', x, y + 30);
-  }
-  // An exit not yet seen with several possible places: hollow boxes, its name once and dim.
-  const named = new Set<string>();
-  for (const [exit, point, certain] of picture.exits) {
-    const [x, y] = at(point);
-    const labelX = Math.min(Math.max(x, 70), layoutCanvas.width - 70);
-    const labelY = y > 40 ? y - 14 : y + 32;
-    if (certain) {
-      context.fillStyle = '#ff9a3c';
-      context.fillRect(x - 7, y - 7, 14, 14);
-      context.fillStyle = '#efe9ff';
-      context.fillText(exit, labelX, labelY);
-      continue;
-    }
-    context.strokeStyle = '#ff9a3c';
-    context.lineWidth = 2;
-    context.strokeRect(x - 6, y - 6, 12, 12);
-    if (!named.has(exit)) {
-      named.add(exit);
-      context.fillStyle = 'rgba(239, 233, 255, 0.55)';
-      context.fillText(`${exit}?`, labelX, labelY);
-    }
-  }
-  if (picture.player) {
-    const [x, y] = at(picture.player);
-    context.fillStyle = '#ffd27a';
-    context.beginPath();
-    context.arc(x, y, 9, 0, Math.PI * 2);
-    context.fill();
-  }
-}
-
-/** The last full layout view, for drawing the map preview when it is switched on. */
-let lastFullView: LayoutView | null = null;
-/** What the panel last drew: a view that changes nothing is not drawn again (each redraw
- *  makes the compositor draw the overlay over the game anew). */
-let drawnPicture = '';
-let drawnPreview = '';
-function renderLayout(view: LayoutView | null) {
-  if (view && (!lastTracker?.inZone || view.area !== lastTracker.currentArea)) return;
-  // With the compass parked the bright arrow marks the first open step, not its target.
-  setGuideTarget(compassEnabled.checked ? view?.guide?.target || null : null);
-  if (view?.light) return;
-  const picture = JSON.stringify(view?.layout ?? null);
-  if (picture !== drawnPicture) {
-    drawnPicture = picture;
-    renderPicture(view?.layout);
-  }
-  lastFullView = view;
-  // The preview (up to 300x260 cells) is drawn only while it is shown.
-  if (mapPreview.checked) drawPreview(view);
-}
-function drawPreview(view: LayoutView | null, force = false) {
-  const drawn = view ? `${view.part}:${view.walls.length}:${view.trail.length}:${view.pois.length}:${view.player}` : '';
-  if (drawn === drawnPreview && !force) return;
-  drawnPreview = drawn;
-  const context = minimapCanvas.getContext('2d');
-  if (!context) return;
-  context.clearRect(0, 0, minimapCanvas.width, minimapCanvas.height);
-  if (!view) return;
-  const scale = Math.min(minimapCanvas.width / view.cols, minimapCanvas.height / view.rows);
-  context.fillStyle = '#b9b4e6';
-  for (const [x, y] of view.walls) context.fillRect(x * scale, y * scale, Math.max(scale, 1.5), Math.max(scale, 1.5));
-  if (view.trail.length > 1) {
-    context.strokeStyle = 'rgb(255 138 42 / .45)';
-    context.lineWidth = 1.5;
-    context.beginPath();
-    view.trail.forEach(([x, y], i) => (i ? context.lineTo(x * scale, y * scale) : context.moveTo(x * scale, y * scale)));
-    context.stroke();
-  }
-  for (const poi of view.pois) {
-    context.fillStyle = POI_COLORS[poi.kind] ?? '#fff';
-    context.fillRect(poi.x * scale - 3, poi.y * scale - 3, 6, 6);
-  }
-  const [x, y] = view.player;
-  if (view.guide && minimapTracking && view.guide.degrees !== null) {
-    // The arrow's direction from the player, on the map.
-    const r = (view.guide.degrees * Math.PI) / 180;
-    context.strokeStyle = '#ffd27a';
-    context.lineWidth = 2;
-    context.beginPath();
-    context.moveTo(x * scale, y * scale);
-    context.lineTo(x * scale + Math.cos(r) * 40, y * scale + Math.sin(r) * 40);
-    context.stroke();
-  }
-  context.fillStyle = '#ff8a2a';
-  context.beginPath();
-  context.arc(x * scale, y * scale, 4, 0, Math.PI * 2);
-  context.fill();
-}
 /** The open menu hangs under the problem lines (and the restart's), so it covers none of them;
  *  with none shown, under the header (style.css `.dropdown`). */
 function placeSettings() {
@@ -884,30 +655,17 @@ showCharacterName.addEventListener('change', () => {
   keep('show-character-name', showCharacterName.checked);
   if (lastTracker) renderCharacter(lastTracker);
 });
-const sendCompassOptional = () =>
-  isTauri() && void invoke('set_compass_optional', { follow: optionalContent.checked }).catch(console.error);
+const sendOptionalContent = () =>
+  isTauri() && void invoke('set_optional_content', { shown: optionalContent.checked }).catch(console.error);
 optionalContent.addEventListener('change', () => {
   keep('optional-content', optionalContent.checked);
-  sendCompassOptional();
+  sendOptionalContent();
   if (lastTracker) renderTracker(lastTracker);
 });
 const autoHide = $<HTMLInputElement>('#auto-hide');
 autoHide.checked = stored('auto-hide', true);
 const sendAutoHide = () => isTauri() && void invoke('set_auto_hide', { enabled: autoHide.checked }).catch(console.error);
 autoHide.addEventListener('change', () => { keep('auto-hide', autoHide.checked); sendAutoHide(); });
-// The compass is parked (roadmap, 2026-11-12): off unless switched on here. The compass
-// window reads the same stored value at start and follows this event.
-const compassEnabled = $<HTMLInputElement>('#compass-enabled');
-compassEnabled.checked = stored('compass-enabled', false);
-// Off, the app also hides the compass window and stops sending the needle every frame.
-const sendCompassEnabled = () => {
-  if (!isTauri()) return;
-  void emit('compass-enabled', compassEnabled.checked).catch(console.error);
-  void invoke('set_compass_enabled', { enabled: compassEnabled.checked }).catch(console.error);
-};
-compassEnabled.addEventListener('change', () => { keep('compass-enabled', compassEnabled.checked); sendCompassEnabled(); });
-const mapPreview = $<HTMLInputElement>('#map-preview');
-mapPreview.checked = stored('map-preview', false);
 const zoneGuide = $<HTMLInputElement>('#zone-guide-enabled');
 zoneGuide.checked = stored('zone-guide', true);
 zoneGuide.addEventListener('change', () => {
@@ -921,14 +679,6 @@ layoutGuide.addEventListener('change', () => {
   keep('layout-guide', layoutGuide.checked);
   if (lastTracker) renderTracker(lastTracker);
 });
-const showMapPreview = () => { document.body.dataset.mapPreview = String(mapPreview.checked); };
-showMapPreview();
-mapPreview.addEventListener('change', () => {
-  keep('map-preview', mapPreview.checked);
-  showMapPreview();
-  if (mapPreview.checked) drawPreview(lastFullView, true);
-});
-
 // ---- Shortcuts: Show / hide, Tick next, Undo ----
 function acceleratorFrom(event: KeyboardEvent): string | null {
   if (['Control', 'Alt', 'Shift', 'Meta', 'OS'].includes(event.key)) return null;
@@ -1262,14 +1012,14 @@ const browserPreview: TrackerView = {
   visit: 0,
   log: {"connected": true, "message": "", "path": null},
   steps: [
-    {"id": "grelwood-talk-una", "kind": "objective", "optional": false, "parts": [{"text": "Find and talk to "}, {"style": "npc", "text": "Una"}], "source": null, "state": "manual", "target": null, "tracked": false, "visit": 0},
-    {"id": "grelwood-waypoint", "kind": "objective", "optional": false, "parts": [{"text": "Take the waypoint"}], "source": null, "state": "manual", "target": "Waypoint", "tracked": false, "visit": 0},
-    {"id": "kill-areagne", "kind": "objective", "optional": false, "parts": [{"text": "Kill "}, {"style": "boss", "text": "Areagne"}, {"text": " at the hut"}, {"style": "reward", "text": "Support Gem"}], "source": null, "state": "manual", "target": "Areagne's hut", "tracked": true, "visit": 0},
-    {"id": "grelwood-grim-tangle-wp", "kind": "objective", "optional": false, "parts": [{"text": "Grim Tangle WP, return"}], "source": null, "state": "open", "target": "The Grim Tangle", "tracked": true, "visit": 0},
-    {"id": "kill-gerung", "kind": "objective", "optional": true, "parts": [{"text": "Kill "}, {"style": "boss", "text": "Gerung"}, {"style": "reward", "text": "Skill Gem"}], "source": null, "state": "manual", "target": "Gerung", "tracked": true, "visit": 0},
-    {"id": "enter-red-vale", "kind": "objective", "optional": false, "parts": [{"text": "Enter The Red Vale"}], "source": null, "state": "open", "target": "The Red Vale", "tracked": true, "visit": 0},
-    {"id": "runic-seals", "kind": "objective", "optional": false, "parts": [{"text": "Activate 3 Runic Seals"}], "source": null, "state": "manual", "target": null, "tracked": false, "visit": 1},
-    {"id": "grelwood-portal-town", "kind": "objective", "optional": false, "parts": [{"text": "Portal to town"}], "source": null, "state": "open", "target": null, "tracked": true, "visit": 1},
+    {"id": "grelwood-talk-una", "kind": "objective", "optional": false, "parts": [{"text": "Find and talk to "}, {"style": "npc", "text": "Una"}], "source": null, "state": "manual", "tracked": false, "visit": 0},
+    {"id": "grelwood-waypoint", "kind": "objective", "optional": false, "parts": [{"text": "Take the waypoint"}], "source": null, "state": "manual", "tracked": false, "visit": 0},
+    {"id": "kill-areagne", "kind": "objective", "optional": false, "parts": [{"text": "Kill "}, {"style": "boss", "text": "Areagne"}, {"text": " at the hut"}, {"style": "reward", "text": "Support Gem"}], "source": null, "state": "manual", "tracked": true, "visit": 0},
+    {"id": "grelwood-grim-tangle-wp", "kind": "objective", "optional": false, "parts": [{"text": "Grim Tangle WP, return"}], "source": null, "state": "open", "tracked": true, "visit": 0},
+    {"id": "kill-gerung", "kind": "objective", "optional": true, "parts": [{"text": "Kill "}, {"style": "boss", "text": "Gerung"}, {"style": "reward", "text": "Skill Gem"}], "source": null, "state": "manual", "tracked": true, "visit": 0},
+    {"id": "enter-red-vale", "kind": "objective", "optional": false, "parts": [{"text": "Enter The Red Vale"}], "source": null, "state": "open", "tracked": true, "visit": 0},
+    {"id": "runic-seals", "kind": "objective", "optional": false, "parts": [{"text": "Activate 3 Runic Seals"}], "source": null, "state": "manual", "tracked": false, "visit": 1},
+    {"id": "grelwood-portal-town", "kind": "objective", "optional": false, "parts": [{"text": "Portal to town"}], "source": null, "state": "open", "tracked": true, "visit": 1},
   ],
 };
 
@@ -1284,9 +1034,8 @@ async function start() {
   if (!isTauri()) {
     render({ visible: true, interactive: true, toggleShortcut: 'Ctrl+Space', shortcutError: null, lastError: null, layerShell: false });
     renderTracker(browserPreview);
-    // The radar is parked (as in the app). A script or a design check can show any state:
-    // `previewTracker(view)` with a TrackerView, `previewStatus(status)` for locked/unlocked.
-    document.body.dataset.radar = 'false';
+    // A script or a design check can show any state: `previewTracker(view)` with a
+    // TrackerView, `previewStatus(status)` for locked/unlocked.
     // `previewGuide(zone, { hints, general })` lays sample guide lines over the zone's file.
     Object.assign(window, {
       previewTracker: renderTracker,
@@ -1334,15 +1083,10 @@ async function start() {
       } catch (error) { report(`Character recognition frame: ${String(error)}`); }
     }));
     await step('identity-ready', () => invoke('identity_ready'));
-    await step('minimap-state', () => listen<MinimapView>('minimap-state', (event) => renderMinimap(event.payload)));
-    await step('minimap_state', async () => renderMinimap(await invoke<MinimapView>('minimap_state')));
-    await step('layout-state', () => listen<LayoutView>('layout-state', (event) => renderLayout(event.payload)));
-    await step('layout_state', async () => renderLayout(await invoke<LayoutView | null>('layout_state')));
     await step('overlay_status', async () => render(await invoke<Status>('overlay_status')));
     await step('tracker_state', async () => renderTracker(await invoke<TrackerView>('tracker_state')));
-    sendCompassOptional();
+    sendOptionalContent();
     sendAutoHide();
-    sendCompassEnabled();
     fitWindow();
   } catch (error) {
     failed.push(String(error));

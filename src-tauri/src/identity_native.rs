@@ -8,7 +8,7 @@ use std::sync::{atomic::{AtomicBool, AtomicU64, Ordering}, mpsc::{self, Receiver
 use std::time::Duration;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
-use crate::minimap::Image;
+use crate::capture::Image;
 
 static SEQ: AtomicU64 = AtomicU64::new(0);
 pub(super) static IN_ZONE: AtomicBool = AtomicBool::new(false);

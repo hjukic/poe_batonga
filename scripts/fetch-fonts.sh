@@ -1,7 +1,6 @@
 #!/bin/sh
-# Copies the game's label font (Fontin Regular) into data/fonts/, where the big-map label
-# reader compiles it in (src-tauri/src/labels.rs). Run after a game patch if labels stop
-# being read.
+# Copies the game's font (Fontin Regular) into data/fonts/, where the character-screen
+# reader's test draws a selection screen with it (src-tauri/src/identity_ocr.rs).
 #   scripts/fetch-fonts.sh <poe_data_tools> ["<Path of Exile 2 folder>"]
 set -eu
 tool=${1:?usage: scripts/fetch-fonts.sh <poe_data_tools> [game folder]}

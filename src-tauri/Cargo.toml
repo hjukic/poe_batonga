@@ -12,8 +12,6 @@ tauri-plugin-global-shortcut = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tauri-plugin-single-instance = "2"
-# Renders zone names in the game's own font to read the big map's exit labels (pure Rust).
-fontdue = "0.9"
 # Reads the controller for "Tick next" (gamepad.rs). XInput, not Windows.Gaming.Input: it
 # answers while the game has the focus.
 gilrs = { version = "0.11", default-features = false, features = ["xinput"] }
@@ -37,15 +35,10 @@ image = { version = "0.25", default-features = false }
 # setpriority: the reading thread runs at the lowest CPU priority (identity_linux.rs).
 libc = "0.2"
 
-# The navigator's simulated walks run in every `cargo test`: unoptimised they take 90 s.
-[profile.test]
-opt-level = 1
-
-# `npm run desktop` (tauri dev) is how the app is run day to day: the frame reader and the
-# navigator are several times faster optimised. Dependencies stay as they are, so
-# rebuilds stay short.
-[profile.dev.package.poe-batonga]
-opt-level = 2
+# Draws a selection screen in the game's own font for the character-screen reader's test
+# (identity_ocr.rs).
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+fontdue = "0.9"
 
 # Reading the character screens on Linux (identity_ocr.rs): the image work around the text
 # models is several times faster optimised, and these are built once.

@@ -25,6 +25,4 @@ export default defineConfig({
   server: { watch: { ignored: ['**/src-tauri/**'] } },
   define: { __APP_VERSION__: JSON.stringify(version) },
   plugins: [reloadOnVersionChange()],
-  // Two pages: the overlay panel and the compass around the player.
-  build: { rollupOptions: { input: { main: 'index.html', compass: 'compass.html' } } },
 });

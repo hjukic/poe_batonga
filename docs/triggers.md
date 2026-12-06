@@ -28,8 +28,8 @@ that the log cannot see are taken as done too (`"source": "implied"` in `progres
 `imply_earlier` in `tracker.rs`): only what the later step proves, such as Una's talk in the
 Grelwood when the Red Vale is entered. Never implied: optional steps, boss kills, detours that
 return (`"returns": true`), steps no longer listed (`until`), steps unticked by hand, and what a
-player may skip and still need (2026-11-13, R-F5): steps the compass leads to ("Take the
-waypoint"), steps with a reward (Renly's gem, the campsite stash, the small ritual) and zone
+player may skip and still need (2026-11-13, R-F5): steps with a place to go to
+(`navigationTarget`: "Take the waypoint"), steps with a reward (Renly's gem, the campsite stash, the small ritual) and zone
 entries (the log would have shown them). Those stay open until logged or clicked; the panel
 keeps rows the app cannot tick (`tracked`) from holding the arrow.
 

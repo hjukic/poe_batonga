@@ -184,17 +184,16 @@ on layouts with sub-graphs `expanded: true`, `parts`, `guessedTurns`, maybe `alt
   expedition areas, Mastodon Badlands to `Abyss_Intro`); one `entranceN` points past the
   connection list (`G3_15` `entrance1`) and stays `null`.
 
-First check: the recorded Clearfell visit (seed 2693856399) fits `ClearFell_W_S_N`
-best with no extra turn at 0.78 minimap cells per unit, the scale measured on the
-encampment: its walked path lies on average 44 units from that graph's corridors,
-57 for the runner-up `W_N_E`, 75+ for the rest. The screen-to-world turn is the
-one fitted on the encampment (`to_screen` in `guide.rs`).
+The graphs feed the way drawn under the checklist (`data/guides/act<N>-ways.json`,
+`scripts/zone-layout.mjs`) and the release-day checks (`scripts/check-areas.mjs`). The radar
+that matched recorded visits against them was removed in v0.1.151 (decision D25).
 
 ## Game font
 
 `data/fonts/fontin-regular.ttf`: Fontin Regular from the game's own data
 (`art/2dart/fonts/fontin-regular.ttf`, extracted with poe_data_tools, `scripts/fetch-fonts.sh`),
-compiled in to read the big map's exit labels. Private project; not redistributed.
+used by the character-screen reader's test to draw a selection screen (`identity_ocr.rs`).
+Private project; not redistributed.
 
 ## Game dialogue tables (datamined)
 
@@ -228,52 +227,6 @@ no longer match and variants a trigger lacks (exit code 1 on the first three), a
 another way (the text in another row of the same speaker, the row also spoken by another NPC,
 `NPCTalk` options that differ in NPC, flags or zone). See
 [triggers](triggers.md).
-
-## Map icons (datamined)
-
-`data/icons/` holds the map icon sprites the reader compares the screen with (`bigmap.rs`,
-[map reading](map-reading.md#icons-by-their-sprite)). From the game files, read-only:
-
-```sh
-scripts/update-icons.sh [game folder]   # needs poe_data_tools, ImageMagick (magick) and node
-```
-
-It dumps the `MinimapIcons` and `WorldAreas` tables and the sheet `art/2dart/minimap/player.dds`
-(896x4928 px, RGBA), and `scripts/import-icons.mjs` cuts the icons. The sheet is a grid of 64x64
-cells, 14 a row: row `i` of `MinimapIcons` is cell (`i % 14`, `i / 14`) (checked by eye: 18 is the
-orange door, 9 the waypoint ring, 804/805 the orange and grey skulls). Check with
-`node --test scripts/import-icons.test.mjs`.
-
-- `sprites.rgba`: 32x32 RGBA per icon, 4096 bytes each, in `index.json` order (432 KiB for 108
-  icons). Each 64x64 cell is reduced by a box filter: the sheet's first mip level, about what the
-  game draws (the exit icon is 0.48 of its sprite on the big map at 2160 px height).
-- `index.json`: the game build and tool; per icon `id` (the table's), `row`, `kind` (what the
-  reader calls it: `exit`, `checkpoint`, `waypoint`, `portal`, `boss`, `boss-dead`, `rare`,
-  `dead` (both grey skulls: one picture), `npc`, `quest`), the table's `minimapRadius` /
-  `largemapRadius`, the opaque box at 64 px (`box`: x, y, w, h); boss pairs also `pair`, `area`,
-  `areaName`, `boss`, `how`, `checklist` (only when false), and the place name the game gives the
-  live icon (`place`, the Active row's `Name`).
-- **Which icons:** `Entrance`, `EntrancePortal` (exits), `Portal`, `Waypoint`, `Checkpoint`,
-  `CheckpointNotActive`, `BossCheckpointActive`, `UniqueMonsterAlive`/`Dead` (orange and grey
-  skull), `RareMonsterAlive`/`Dead` (yellow and grey skull), `NPC`, `QuestObject`, `QuestItem`, and
-  47 campaign boss pairs (`<name>Active`/`<name>Inactive`, e.g. `MillerActive`,
-  `GrimTangleBossActive`, `G4_7_BossActive`). League icons (Breach, Delirium, Incursion, …) and
-  landmarks are left out.
-- **Which area a boss pair belongs to** (`how`): `id` (the id holds the area id, `G4_7_Boss`),
-  `name` (the area's or boss's name, `GrimTangleBoss`, `IgnagdukBoss`), `monster` (the area's boss
-  in `WorldAreas.Bosses_MonsterVarietiesKeys` carries the id's word: `MudBurrower` →
-  `MudBurrowerHeadBoss`; the script checks it), `place` (the place name is the checklist target's
-  label: `Primal Arena`, `Shark Pit`, `Crabshell Cavern`), `assumed` (read by hand: `Crone` ↔
-  `UrchinHagBoss` in Clearfell, `Count` ↔ `BaronBossHumanForm`). 45 of 47 pairs have an area;
-  `BeetleBoss` ("The Galleria") and `GoldcrushBoss` ("The Aureaduct") have none.
-- `boss` is the checklist's name for the boss (the text of a step's boss part; the script checks it
-  is one of the area's) and is set only where the tie names that boss (24 pairs); never for
-  `assumed` ties. A pair whose boss is no checklist boss has an area and no `boss`, and
-  `"checklist": false` where the area has checklist bosses it must not be taken for
-  (`CarnivorousPlant` in The Grelwood; `SnakePitBoss`'s Venom Crypts has none).
-
-Nothing here says that a campaign boss shows its icon, when, or that it turns grey when killed:
-that is the table's word, not seen on a real screen yet.
 
 ## Other candidates
 

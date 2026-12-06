@@ -34,7 +34,7 @@ const fromRoute = (file, level) => {
     characters: ['Hero'], legacyAvailable: false, identityNote: 'Tracking: Hero', visit: 0,
     log: { connected: true, path: null, message: '' },
     steps: steps.map((s) => ({
-      id: s.id, kind: s.kind, parts: s.parts, optional: !!s.optional, target: s.navigationTarget?.label ?? null,
+      id: s.id, kind: s.kind, parts: s.parts, optional: !!s.optional,
       state: s.kind !== 'objective' ? 'note' : s.trigger ? 'open' : 'manual', source: null, tracked: !!s.trigger, visit: s.visit ?? 0,
     })),
   };
@@ -280,7 +280,7 @@ export function panelStates(views) {
     { name: 'n07-fold', note: 'The fold reached: more than 9 rows in one visit (by hand: every required row of the Clearfell Encampment in one visit, the first three done). Check: "3 done" and "+N more"',
       view: view('02-G1_town', (v) => {
         v.steps = route('encampment.json').steps.filter((s) => s.kind === 'objective' && !s.optional).map((s, i) => ({
-          id: s.id, kind: s.kind, parts: s.parts, optional: false, target: null, visit: 0, tracked: !!s.trigger,
+          id: s.id, kind: s.kind, parts: s.parts, optional: false, visit: 0, tracked: !!s.trigger,
           state: i < 3 ? 'done' : s.trigger ? 'open' : 'manual', source: i < 3 ? 'log' : null,
         }));
         v.visit = 0;

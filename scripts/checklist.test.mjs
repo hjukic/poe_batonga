@@ -97,12 +97,6 @@ test('the arrow falls back when nothing tracked is open', () => {
   assert.equal(headingStep([row('a', 'done')]), null);
   assert.equal(headingStep([]), null);
 });
-test('the parked compass still wins when it points at an open row', () => {
-  const rows = [row('a', 'open', { tracked: true, target: 'A' }), row('b', 'open', { tracked: true, target: 'B' })];
-  assert.equal(headingStep(rows, 'B'), 'b');
-  assert.equal(headingStep(rows, 'Z'), 'a');
-});
-
 test('"now" runs from the first open row not passed through the arrow\'s row', () => {
   const rows = [row('una', 'done', { tracked: false, source: 'manual' }), row('waypoint', 'open', { tracked: false }), row('areagne', 'open', { tracked: true }), row('red-vale', 'open', { tracked: true })];
   assert.deepEqual(nowSteps(rows, 'areagne'), ['waypoint', 'areagne']);
@@ -147,7 +141,7 @@ test('the Grelwood back from the Grim Tangle: its tick was made there, nothing i
 });
 test('a tick made here passes the click-only rows before it, whatever ticked it', async () => {
   const rows = listed(await routeRows('grelwood'));
-  for (const source of ['log', 'screen', 'implied', 'map']) {
+  for (const source of ['log', 'screen', 'implied']) {
     const here = tick(rows, 'grelwood-grim-tangle-wp', source).map((r) => (r.id === 'grelwood-grim-tangle-wp' ? { ...r, tickedHere: true } : r));
     assert.deepEqual(passedSteps(here), ['grelwood-talk-una', 'grelwood-waypoint', 'kill-areagne'], source);
   }
@@ -194,16 +188,16 @@ test('a carried row is never passed: a later tick proves nothing about where it 
 });
 test('with Optional content on, optional rows count for the arrow (Traitor\'s Passage: Balbala)', async () => {
   const all = await routeRows('traitors-passage');
-  assert.equal(headingStep(listed(all, true), null, true), 'kill-balbala');
-  assert.equal(headingStep(listed(all, false), null, false), 'enter-halani-gates', 'off: not listed, not led to');
-  assert.equal(headingStep([row('a', 'open', { optional: true }), row('b')], null, true), 'a');
+  assert.equal(headingStep(listed(all, true), true), 'kill-balbala');
+  assert.equal(headingStep(listed(all, false), false), 'enter-halani-gates', 'off: not listed, not led to');
+  assert.equal(headingStep([row('a', 'open', { optional: true }), row('b')], true), 'a');
 });
 
 test('locked, a row takes a click only where a click may change it', () => {
   assert.equal(takesClickLocked({ state: 'open', source: null }), true);
   assert.equal(takesClickLocked({ state: 'manual', source: null }), true, 'open, only a click ticks it');
   assert.equal(takesClickLocked({ state: 'done', source: 'manual' }), true, 'ticked by hand: a click unticks');
-  for (const source of ['log', 'screen', 'implied', 'map']) {
+  for (const source of ['log', 'screen', 'implied']) {
     assert.equal(takesClickLocked({ state: 'done', source }), false, `ticked by the app (${source}): clicks go to the game`);
   }
 });

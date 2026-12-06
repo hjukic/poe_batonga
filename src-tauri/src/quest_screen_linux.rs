@@ -1,10 +1,10 @@
-//! Linux (Hyprland): the tracker column captured with `grim` (`minimap::capture_quest_tracker`:
+//! Linux (Hyprland): the tracker column captured with `grim` (`capture::capture_quest_tracker`:
 //! the game focused, this app's panel painted out) and read in process by the models that
 //! read the character screens (`identity_ocr.rs`), about once a second, only while a step
 //! that the tracker can tick is open. No game memory, no input.
 use super::{Column, Look, TRACKER_HEIGHT};
 use crate::identity::{scale_for, LineReader};
-use crate::minimap::{Image, NoColumn};
+use crate::capture::{Image, NoColumn};
 use tauri::AppHandle;
 
 /// The loaded models: held while a step is open to the tracker, given back in between (a
@@ -52,7 +52,7 @@ impl Column for Models {
                 return broken;
             }
         }
-        let image = match crate::minimap::capture_quest_tracker(crate::panel_rect(app)) {
+        let image = match crate::capture::capture_quest_tracker(crate::panel_rect(app)) {
             Ok(image) => image,
             // The game is not the focused window: no read this time.
             Err(NoColumn::Away) => return Look::Away,
@@ -103,7 +103,7 @@ mod tests {
 
     fn fixture(name: &str) -> Image {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures").join(name);
-        crate::minimap::parse_ppm(&std::fs::read(path).unwrap()).unwrap()
+        crate::capture::parse_ppm(&std::fs::read(path).unwrap()).unwrap()
     }
 
     /// The owner's tracker of 2026-12-04 (3840x2160, a controller: one quest and "Cycle
@@ -124,7 +124,7 @@ mod tests {
     #[ignore]
     fn quest_reference() {
         let path = std::env::var_os("BATONGA_QUEST_REFERENCE").expect("BATONGA_QUEST_REFERENCE");
-        let image = crate::minimap::parse_ppm(&std::fs::read(path).unwrap()).unwrap();
+        let image = crate::capture::parse_ppm(&std::fs::read(path).unwrap()).unwrap();
         let resident = || std::fs::read_to_string("/proc/self/status").unwrap().lines().find(|l| l.starts_with("VmRSS")).unwrap().to_string();
         println!("before the models: {}", resident());
         let mut reader = LineReader::load().unwrap();

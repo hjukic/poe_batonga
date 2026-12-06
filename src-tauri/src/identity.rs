@@ -360,7 +360,6 @@ pub fn identity_observed(app: AppHandle, epoch: u64, seq: u64, result: ScreenRes
         };
         changed |= bind_pending(&mut inner);
         if changed { inner.save(); }
-        inner.sync_navigation(&app);
     } else {
         #[cfg(any(target_os = "windows", target_os = "linux"))]
         native::finish_unknown();
@@ -373,10 +372,6 @@ pub fn identity_observed(app: AppHandle, epoch: u64, seq: u64, result: ScreenRes
         let _ = app.emit("tracker-state", inner.view());
     }
     trace("binding-state", serde_json::json!({"epoch":inner.identity.epoch,"seq":inner.identity.seq,"inZone":inner.in_zone,"submitted":inner.identity.submitted,"pending":inner.identity.pending,"active":inner.characters.active}));
-    drop(inner);
-    if returned_to_menu {
-        let _ = app.emit("in-zone", false);
-    }
     Ok(())
 }
 

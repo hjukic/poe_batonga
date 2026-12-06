@@ -1,33 +1,25 @@
 # Architecture
 
-What the app is made of, as built (kept current with each version; the radar's parts, the
-capture loop to the navigator below, are parked: `RADAR` in `main.rs` is off). The first proposal (2026-11-11) planned more
+What the app is made of, as built (kept current with each version; the radar was removed in
+v0.1.151, [decision](decisions.md) D25). The first proposal (2026-11-11) planned more
 parts than were needed (SQLite, portal capture, a vision module); this page describes what
 is there. Requirements: [scope](scope.md); decisions: [decision log](decisions.md).
 
-The app is a Tauri 2 overlay: a Rust core in `src-tauri/`, two small TypeScript pages in
-`src/`. It reads the game's log (`Client.txt`), screenshots of the player's own screen and
+The app is a Tauri 2 overlay: a Rust core in `src-tauri/`, one TypeScript page in `src/`. It reads the game's log (`Client.txt`), screenshots of the player's own screen and
 data files compiled in from `data/`. It never reads game memory and never sends input.
 
 ## Rust (`src-tauri/src/`)
 
 | File | What it does |
 | --- | --- |
-| `main.rs` | The windows (the panel; the compass, made only while the radar runs: `RADAR`, `tauri.conf.json` has it `"create": false`), settings, the shortcuts (show/hide; "Tick next" and "Undo", `Action`: a key each, the page ticks the first open row or takes back the last ticked by hand), the lock, hiding while the game is off screen, the page's commands |
+| `main.rs` | The window (the panel), settings, the shortcuts (show/hide; "Tick next" and "Undo", `Action`: a key each, the page ticks the first open row or takes back the last ticked by hand), the lock, hiding while the game is off screen, the page's commands |
 | `layer_shell.rs` | Wayland (Hyprland): the overlay as a layer surface above a fullscreen game, clicks passing through outside the buttons and rows |
 | `restart.rs` | The restart button: pull, rebuild, run the new build |
-| `bundle.rs`, `build.rs` | The checklists (`data/routes/`) and layout graphs (`data/layouts/ggg/`) compiled in |
+| `bundle.rs`, `build.rs` | The checklists (`data/routes/`) compiled in |
 | `tracker.rs` | Tails `Client.txt`; zone entries and NPC lines tick steps (`trigger`), earlier steps are implied, a click ticks or unticks; per-visit lists; saves `progress.json` |
 | `gamepad.rs` | Reads the controller (gilrs: evdev on Linux, XInput on Windows, so it answers while the game has the focus) for "Tick next" and "Undo": the buttons set in Settings, held together, do what the action's key does; a pad seen twice (Steam's virtual copy) acts once (`Chords`). Read only |
 | `quest_screen.rs` | Reads the game's quest tracker off the screen, about once a second, and ticks the steps its states prove (`screen`); `quest_screen_windows.rs` (Windows' OCR) and `quest_screen_linux.rs` (`grim` and the character screens' models) give it the column's text. `docs/quest-tracker.md` |
-| `minimap.rs` | The capture loop (about 8 frames a second): the corner minimap, or the big map while it is open; `minimap_windows.rs` on Windows |
-| `bigmap.rs` | Reads the big map: wall lines by colour, icons by the game's sprites (`data/icons/`); `labels.rs` reads exit names with the game's font (`data/fonts/`) |
-| `layout.rs` | The recorder: stitches frames into one map per zone visit, keeps named exits, the arrival exit, boss kills (`dead_bosses`), and feeds the navigator |
-| `layout/graph.rs` | The zone's layouts from the game's layout graphs |
-| `layout/nav.rs` | The navigator: a belief over (layout, position), the picture of the recognised layout, the compass needle |
-| `layout/guide.rs` | Targets, the needle the page gets, the turn between world and map |
-| `layout/obs.rs` | The flight recorder (`.obs.jsonl`) and its replay (tests only) |
-| `layout/nav_sim.rs` | Simulated walks that check the navigator (tests only) |
+| `capture.rs` | Screenshots of the game window for the two readers: the quest tracker's column and the character screens (`grim` on Linux; `capture_windows.rs`, GDI, on Windows: only while the game is in front and nothing covers it) |
 
 ## Visits (`tracker.rs`, `Route::shown`)
 
@@ -77,10 +69,8 @@ Tests: `tracker.rs`, the Act 1 replays (S1–S8) and `no_log_event_ticks_two_ste
 
 ## Pages (`src/`)
 
-- `main.ts`: the panel: the zone, the checklist, the recognised layout under it, settings,
-  the optional map preview.
-- `compass.ts`: the compass window around the character (parked with the radar: the window is
-  not made, so this page does not load).
+- `main.ts`: the panel: the zone, the checklist, the zone guide and the way under it,
+  settings.
 
 ### The panel (`main.ts`, `checklist.ts`)
 
@@ -144,7 +134,7 @@ Its states and their page checks: `scripts/panel-states.mjs`, run by `scripts/re
   in three directions), or a walk the straight-line depth would draw wrongly (Shrike Island's
   spiral). None under a finished zone or in town.
   Which graph node is a row's place: the route's `navigationTarget`, or what the game's own
-  room files show standing in the node's room (a boss's spawner, a named chest, a minimap icon
+  room files show standing in the node's room (a boss's spawner, a named chest, a map icon
   or title card of the place; read with `poe_data_tools`); each stop's `note` names its proof
   (`docs/act1-zone-tips.md`, "The way in Acts 2 to 4"). Two marks on the line are never closer
   than their size (`MARKS`): of two places at almost one depth, the nearer moves towards the
@@ -228,12 +218,10 @@ Its states and their page checks: `scripts/panel-states.mjs`, run by `scripts/re
 ## Data flow
 
 ```
-Client.txt ──> tracker ──> checklist (page)
-                  │ targets, bosses, ticks
-                  v
-screen ──> minimap / bigmap ──> recorder ──> navigator ──> layout picture, needle (pages)
-                                   │
-                                   └──> layouts/<area>/<seed>.json, .nav.json, .obs.jsonl
+Client.txt ──────────────────────> tracker ──> checklist, zone guide, the way (page)
+                                      ^
+screen ──> capture ──> quest tracker  │ ticks (screen)
+                   └─> character screens: who is playing
 ```
 
 ## Following the log
@@ -341,25 +329,23 @@ look compares the open file with the one at the path:
   tracker covered, the game not in front, a read failing) or a read without the quest or with
   it misread. A catch-up ticks the rows, but is no observation (`quest_screen::Confirmed::watched`,
   `CONFIRM_READS`); a misread on the turn of a change costs only the triangle. Not an implied tick (a later row was seen),
-  the map's grey icon, an untick, or a tick made by the
-  entry itself. By time, not route order: ticks are
+  an untick, or a tick made by the entry itself. By time, not route order: ticks are
   applied as they happen, and the last one noted wins (one line ticking two rows: the later in
   the route). Null before the first such tick in the stay, after a login, a game start or a
   character switch in the zone, and when that row was unticked since. The way puts the
   player there (`src/guide-way.ts`, `youAt`).
 - `TrackerView.changedUnseen`: a row of this zone changed in this stay since the player was
   last seen there (or since the entry) by anything but an observation or a tick by hand: an
-  untick, a map tick, a catch-up reading, implied ticks without an
+  untick, a catch-up reading, implied ticks without an
   observation. True until the next observation or tick by hand; false again at the next entry.
   The way then shows no triangle and no amber way (`youAt`). The tracker notes it at each look
-  and compares the zone's rows with the ticks as they stood after the last look, so a map
-  tick between log lines counts at once; the tick map is copied only when it changed.
+  and compares the zone's rows with the ticks as they stood after the last look, so a
+  catch-up tick between log lines counts at once; the tick map is copied only when it changed.
 - `StepView.carried`: the row belongs to an earlier visit and is listed with the one on show
   because it is still to do ("Visits", rules 5 and 6: Areagne with the seals, Crowbell back
   in the Hunting Grounds). False for the visit's own rows, also when the player is back in a
   visit left unfinished.
-- `StepView.tickedHere`: the app ticked the row (log, screen, implied, likely or map; not a
-  click) since the player last entered the zone; the page greys the click-only rows before it
+- `StepView.tickedHere`: the app ticked the row (log, screen or implied; not a click) since the player last entered the zone; the page greys the click-only rows before it
   as walked past. A tick made by the entry itself does not count (the rows of the zone just
   left, what the entry implies: the Grim Tangle's waypoint row back in the Grelwood proves
   nothing there). Kept with the session (`Session`, the ticks as they stood at the entry):
@@ -371,9 +357,8 @@ look compares the open file with the one at the path:
 ## What it writes
 
 In the app's data folder (on Linux `~/.local/share/com.poebatonga.overlaytest/`):
-`settings.json`, `progress.json` (the tracker), `layouts/`
-(recordings, navigator memory, flight recordings, `layout-history.jsonl`) and `samples/`
-(a few captures as PPM, for checking the reader).
+`settings.json` and `progress.json` (the tracker). Nothing else: the radar's `layouts/`
+(recordings, navigator memory) and `samples/` are no longer written.
 
 `settings.json` and `progress.json` are written through a temporary file and a rename
 (`write_through_temp`), the temporary file flushed to the disk first (`sync_all`), then the

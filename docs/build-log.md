@@ -74,7 +74,7 @@ anchors, five to fix, none blocking. All accepted findings were fixed in the sam
   3.9% (one seed). The 3% bar set for gold is therefore not met with named icons. A gold needle there points
   straight at a named exit icon that is on the map; the route to it can bend (a wall, a river), and exits sit
   up to about 100 units from their graph nodes.
-- Numbers and method: [map reading](map-reading.md).
+- Numbers and method: `docs/map-reading.md` (removed in v0.1.151 with the radar; in git history).
 
 ### Found on the live screen, not by tests
 
@@ -121,7 +121,7 @@ ignored the needles actually shown, torn writes). All were fixed.
 player walked next in 16 of 35 cases, a plain straight line in 21. The recording is old and its walls are drawn
 off the walk, so this does not settle it, but it does not support showing it. Ways ahead therefore run in
 **shadow**: worked out, written to the flight recorder, scored by the replay, not shown. The bar to switch them on
-(`MAP_AHEAD_LIVE` in `nav.rs`) is in [map reading](map-reading.md): over at least five real visits, the shadow
+(`MAP_AHEAD_LIVE` in `nav.rs`) is in `docs/map-reading.md` (removed in v0.1.151; git history): over at least five real visits, the shadow
 within 45° at least as often as the shown needle, and would-be gold off in at most 3%.
 
 ### Open after this round

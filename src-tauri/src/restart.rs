@@ -69,7 +69,6 @@ fn update(app: &AppHandle) -> Result<PathBuf, String> {
 /// Saves what would otherwise be lost, then replaces this process with `binary`.
 fn relaunch(app: &AppHandle, binary: &Path) -> Result<(), String> {
     emit(app, "Restarting…", None);
-    app.state::<crate::layout::Recorder>().save_now();
     if let Ok(inner) = app.state::<crate::tracker::Tracker>().0.lock() {
         inner.save();
     }
@@ -101,7 +100,6 @@ fn dev_restart(app: &AppHandle) -> Result<(), String> {
     emit(app, "Pulling the latest version…", None);
     run(&root, "git", &["pull", "--ff-only", "--no-rebase"])?;
     emit(app, "Rebuilding (dev mode)…", None);
-    app.state::<crate::layout::Recorder>().save_now();
     if let Ok(inner) = app.state::<crate::tracker::Tracker>().0.lock() {
         inner.save();
     }

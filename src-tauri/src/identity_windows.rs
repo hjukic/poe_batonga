@@ -2,7 +2,7 @@
 //! frames. The shared part (`identity_native.rs`) captures and queues them.
 use std::sync::atomic::{AtomicU64, Ordering};
 use tauri::{AppHandle, Emitter};
-use crate::minimap::Image;
+use crate::capture::Image;
 use super::shared::{self, focus_of, report, request, style, without_creation_caret, Batch, Frame, Line, Reader, Word, ARMED, BOUND, IN_ZONE, NO_CLICK, CREATION_FOCUS};
 pub use super::shared::{finish_unknown, latest_input, set_context, superseding_input};
 use windows::{core::HSTRING, Globalization::Language, Graphics::Imaging::{BitmapPixelFormat, SoftwareBitmap},
@@ -138,7 +138,7 @@ pub fn reference_probe(app: AppHandle) {
     std::thread::spawn(move || {
         let result = (|| -> Result<(), String> {
             let engine = WindowsOcr(ocr_engine().map_err(|e|e.to_string())?);
-            let image = crate::minimap::parse_ppm(&std::fs::read(path).map_err(|e|e.to_string())?)?;
+            let image = crate::capture::parse_ppm(&std::fs::read(path).map_err(|e|e.to_string())?)?;
             let (full,focused) = engine.frames(&image)?;
             super::trace("reference-emitted", shared::frame_summary(&full));
             app.emit("identity-frame", Batch {epoch:0,seq:0,full,focused,known:vec![],dry_run:true,click:None,look:None}).map_err(|e|e.to_string())
@@ -223,7 +223,7 @@ pub fn spawn(app: AppHandle) {
         // The hooks' requests only queue once `run` has set up the channel; an input in
         // these first microseconds is not read, as before.
         std::thread::spawn(move || hooks(hook_app));
-        shared::run(app, &engine, game_foreground, crate::minimap::capture_identity_frame);
+        shared::run(app, &engine, game_foreground, crate::capture::capture_identity_frame);
     });
 }
 
@@ -256,7 +256,7 @@ mod tests {
     fn supplied_reference() {
         let engine = ocr_engine().unwrap();
         let path = std::env::var("BATONGA_IDENTITY_PPM").expect("Set BATONGA_IDENTITY_PPM to a reference PPM");
-        let image = crate::minimap::parse_ppm(&std::fs::read(path).unwrap()).unwrap();
+        let image = crate::capture::parse_ppm(&std::fs::read(path).unwrap()).unwrap();
         let (full, focused) = frames(&engine, &image).unwrap();
         if anchor(&full,"CONTINUE",[0.40,0.82,0.65,0.98]) {
             let name = |frame: &Frame| frame.lines.iter().find(|l|l.words.first().is_some_and(|w|

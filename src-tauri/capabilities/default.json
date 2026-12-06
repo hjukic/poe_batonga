@@ -1,10 +1,9 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "desktop",
-  "description": "Overlay and compass windows: dragging, sizing to content and event synchronization",
+  "description": "Overlay window: dragging, sizing to content and event synchronization",
   "windows": [
-    "overlay",
-    "compass"
+    "overlay"
   ],
   "permissions": [
     "core:event:default",

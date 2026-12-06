@@ -170,20 +170,12 @@ pub struct Step {
     pub screen: Vec<crate::quest_screen::Condition>,
 }
 
-/// Where the compass heads for this step: a zone exit (`exit`: the area it leads
-/// to) or a tagged point of the layout graph (`tag`, e.g. "boss", "campsite").
+/// The place in the zone a step leads to: a zone exit (`exit`: the area it leads to), a
+/// tagged point of the layout graph (`tag`, e.g. "boss", "campsite") or a map icon (`icon`:
+/// "waypoint"). The way under the rows places the row by it (`scripts/zone-layout.mjs`);
+/// here only whether a step has one counts (`imply_earlier`).
 #[derive(Debug, Clone, Deserialize)]
-pub struct NavigationTarget {
-    pub area: String,
-    pub label: String,
-    #[serde(default)]
-    pub exit: Option<String>,
-    #[serde(default)]
-    pub tag: Option<String>,
-    /// A map icon the step leads to instead ("waypoint": the zone's waypoint).
-    #[serde(default)]
-    pub icon: Option<String>,
-}
+pub struct NavigationTarget {}
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct Route {
@@ -282,9 +274,9 @@ fn is_system_line(speaker: &str, text: &str) -> bool {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct Completion {
     pub at: String,
-    /// "log", "screen" (the quest tracker), "implied" (a later step was logged or read),
-    /// "map" (a boss's grey icon) or "manual". Nothing is ticked on a guess: what the app
-    /// cannot see is left to a click (owner, 2026-12-06).
+    /// "log", "screen" (the quest tracker), "implied" (a later step was logged or read) or
+    /// "manual". Nothing is ticked on a guess: what the app cannot see is left to a click
+    /// (owner, 2026-12-06).
     pub source: String,
     pub evidence: String,
 }
@@ -464,7 +456,7 @@ pub fn replay_unbound(inner: &mut Inner) -> bool {
 /// the log ticks a step, the steps before it in its list that the log cannot see are
 /// taken as done too (source "implied"): only what the later step proves, talks and the like.
 /// Not optional steps, boss kills, detours that return, steps no longer listed, and not what
-/// a player may skip and still need (R-F5 of 2026-11-13): steps the compass leads to ("Take
+/// a player may skip and still need (R-F5 of 2026-11-13): steps that lead to a place ("Take
 /// the waypoint"), steps with a reward out in a zone (the campsite stash, the small ritual;
 /// a town's hand-in of the visit being left is implied: Renly's gem when Clearfell is
 /// entered) and zone entries (the log would have shown them: "Enter Freythorn" when the
@@ -567,11 +559,9 @@ pub struct StepView {
     kind: String,
     parts: Vec<Part>,
     optional: bool,
-    /// The compass target this step stands for (its navigation target's label), if any.
-    target: Option<String>,
     /// "done", "open" (watched in the log) or "manual" (no log trigger known).
     state: String,
-    /// "log", "screen", "implied", "map" or "manual".
+    /// "log", "screen", "implied" or "manual".
     source: Option<String>,
     /// The app can tick this row by itself on this platform (`tracked`).
     tracked: bool,
@@ -914,7 +904,7 @@ pub struct Inner {
     pub identity: crate::identity::Recognition,
     pub log: LogStatus,
     pub save_path: Option<PathBuf>,
-    /// The page's "Optional content" is off: the compass passes over optional steps.
+    /// The page's "Optional content" is off: optional rows are not listed (`stands_at`).
     pub skip_optional: bool,
     /// Whether the quest tracker is read in this run (`quest_screen::reading`, asked once at
     /// the start): the system reads it and `BATONGA_SCREEN_RECOGNITION=0` is not set. Without
@@ -923,7 +913,7 @@ pub struct Inner {
     /// app ticks, and the player waited for a tick that could not come).
     pub quest_reading: bool,
     /// The player is in a zone: false from a game start (login, character selection)
-    /// until the first zone is entered. The compass shows only in a zone.
+    /// until the first zone is entered.
     pub in_zone: bool,
     /// When `progress.json` was last written (`save`).
     pub saved_at: std::cell::Cell<Option<std::time::Instant>>,
@@ -988,9 +978,8 @@ fn by_hand(done: &Completion) -> bool {
 impl Inner {
     /// One line of the game's log, in the order `process` reads them: who is playing, a login,
     /// the line's ticks, the session. `live`: not the backlog read on start; `running`: the
-    /// game's process is there. Returns whether anything to show or save changed, and the
-    /// line's event.
-    pub fn read_line(&mut self, line: &str, live: bool, running: bool) -> (bool, Option<LogEvent>) {
+    /// game's process is there. Returns whether anything to show or save changed.
+    pub fn read_line(&mut self, line: &str, live: bool, running: bool) -> bool {
         if live && is_death(line) {
             self.session.died = true;
         }
@@ -1023,7 +1012,7 @@ impl Inner {
         }
         // After the line's ticks: an entry's own ticks are not made in the zone entered.
         self.follow_session(line);
-        (changed, parsed.map(|(_, event)| event))
+        changed
     }
 
     /// T4 (council F5): where the last character is kept (`identity::keeps_last`), a login or
@@ -1316,32 +1305,6 @@ fn is_death(line: &str) -> bool {
 
 
 impl Inner {
-    /// Ticks the kill steps of the current zone's bosses the map shows dead
-    /// (`Recorder::dead_bosses`: the boss's own icon seen alive, then grey at the same
-    /// place). True when a step was ticked. A step unticked by hand stays unticked.
-    pub fn tick_dead_bosses(&mut self, dead: &[String]) -> bool {
-        let Inner { routes, progress, .. } = self;
-        let Some(area) = progress.current_area.clone() else { return false };
-        let mut ticked = false;
-        for step in routes.iter().filter(|r| r.zone.id == area).flat_map(|r| &r.steps) {
-            let Some(boss) = step.parts.iter().find(|p| p.style.as_deref() == Some("boss")).map(|p| p.text.trim()) else {
-                continue;
-            };
-            if !dead.iter().any(|name| name == boss)
-                || progress.completed.contains_key(&step.id)
-                || progress.dismissed.contains(&step.id)
-            {
-                continue;
-            }
-            progress.completed.insert(
-                step.id.clone(),
-                Completion { at: now_label(), source: "map".into(), evidence: format!("The map shows {boss}'s icon grey") },
-            );
-            ticked = true;
-        }
-        ticked
-    }
-
     /// The character whose quest tracker is worth reading now: in a zone, bound, with a
     /// step open that the tracker can tick.
     #[cfg_attr(not(any(target_os = "windows", target_os = "linux")), allow(dead_code))]
@@ -1367,59 +1330,6 @@ impl Inner {
         changed
     }
 
-    /// Gives the layout recorder the checklist's targets, bosses and ticks, for the radar's
-    /// drawing and the compass. Parked (`RADAR` off), nothing is worked out (C1 of 2026-12-06).
-    pub fn sync_navigation(&self, app: &AppHandle) {
-        if !crate::RADAR {
-            return;
-        }
-        let completed = self.routes.iter().flat_map(|r| &r.steps)
-            .filter(|s| self.progress.completed.contains_key(&s.id))
-            .filter_map(|s| s.navigation_target.as_ref())
-            .map(|t| (t.area.clone(), t.label.clone())).collect();
-        // Open steps with a target, in checklist order: what the compass may head for.
-        // Only the steps of each zone's visit on show: what the list shows.
-        let targets = self.routes.iter()
-            .flat_map(|r| {
-                let now = r.current_visit(&self.progress);
-                r.listed_steps(&self.progress).into_iter().filter(move |(_, visit, _)| *visit == now).map(|(step, _, _)| step)
-            })
-            .filter(|s| !self.progress.completed.contains_key(&s.id))
-            .filter(|s| !(self.skip_optional && s.optional))
-            .filter_map(|s| s.navigation_target.as_ref().map(|t| (t.area.clone(), crate::layout::guide::NavTarget {
-                label: t.label.clone(),
-                exit: t.exit.clone(),
-                // An icon target travels as a tag the layouts do not have ("icon:waypoint").
-                tag: t.tag.clone().or_else(|| t.icon.as_ref().map(|icon| format!("icon:{icon}"))),
-                optional: s.optional,
-            })))
-            .collect();
-        // Which targets the log completed (the player was there at that moment).
-        let by_log = self.routes.iter().flat_map(|r| &r.steps)
-            .filter(|s| self.progress.completed.get(&s.id).is_some_and(|c| c.source == "log"))
-            .filter_map(|s| s.navigation_target.as_ref())
-            .map(|t| (t.area.clone(), t.label.clone())).collect();
-        // The zones' bosses (steps with a boss part), with the step's target as their place.
-        let bosses = self.routes.iter().flat_map(|r| r.steps.iter().map(move |s| (r, s)))
-            .filter_map(|(route, step)| {
-                let name = step.parts.iter().find(|p| p.style.as_deref() == Some("boss"))?.text.trim().to_string();
-                let target = step.navigation_target.as_ref();
-                Some((route.zone.id.clone(), crate::layout::Boss {
-                    name,
-                    exit: target.and_then(|t| t.exit.clone()),
-                    tag: target.and_then(|t| t.tag.clone()),
-                }))
-            })
-            .collect();
-        let recorder = app.state::<crate::layout::Recorder>();
-        recorder.set_bosses(bosses);
-        recorder.set_targets(targets);
-        recorder.set_log_completed(by_log);
-        if let Some(view) = recorder.set_completed(completed) {
-            crate::minimap::send_layout(app, view);
-        }
-    }
-
     pub fn view(&self) -> TrackerView {
         let route = self.routes.iter().find(|r| self.in_zone && Some(r.zone.id.as_str()) == self.progress.current_area.as_deref());
         // Steps not listed at all (`listed`) are left out; carried ones come under the visit on show.
@@ -1440,7 +1350,6 @@ impl Inner {
                     kind: step.kind.clone(),
                     parts: step.parts.clone(),
                     optional: step.optional,
-                    target: step.navigation_target.as_ref().map(|t| t.label.clone()),
                     state: state.into(),
                     source: done.map(|c| c.source.clone()),
                     tracked: tracked(step, self.quest_reading),
@@ -2053,11 +1962,6 @@ fn read_on(app: &AppHandle, path_text: &str, tail: &mut Tail) -> std::io::Result
             if crate::game::running() == Some(false) {
                 set_in_zone(app, false);
             }
-            if crate::relock(&app.state::<Tracker>().0).in_zone {
-                if crate::RADAR {
-                    tick_map_kills(app);
-                }
-            }
         });
         std::thread::sleep(POLL);
     }
@@ -2071,45 +1975,15 @@ fn restore_live_context(app: &AppHandle, file: &mut File, pos: u64) -> std::io::
     let tracker = app.state::<Tracker>();
     let mut inner = crate::relock(&tracker.0);
     inner.restore_live(zone.as_ref(), in_zone, session, named.as_deref(), running);
-    if let (true, Some(event @ LogEvent::ZoneEntered { area, .. })) = (crate::RADAR, zone.as_ref()) {
-        crate::minimap::set_label_candidates(exit_names(area));
-        app.state::<crate::layout::Recorder>().on_log(event, false);
-    }
     inner.save();
     crate::identity::set_context(inner.in_zone, inner.characters.active.is_some());
-    inner.sync_navigation(app);
-    let in_zone = inner.in_zone;
     let _ = app.emit("tracker-state", inner.view());
-    drop(inner);
-    let _ = app.emit("in-zone", in_zone);
     Ok(())
-}
-
-/// The names of the zones `area`'s exits lead to (its layout file's
-/// `connectionNames`); empty when the area has no layout file.
-fn exit_names(area: &str) -> Vec<String> {
-    crate::bundle::LAYOUTS
-        .iter()
-        .find(|(id, _)| *id == area)
-        .and_then(|(_, json)| serde_json::from_str::<serde_json::Value>(json).ok())
-        .and_then(|file| file.get("connectionNames")?.as_array().cloned())
-        .map(|names| {
-            // Two exits to the same zone share a name: listed once, or no label could lead.
-            let mut unique: Vec<String> = Vec::new();
-            for name in names.iter().filter_map(|n| n.as_str()) {
-                if !unique.iter().any(|u| u == name) {
-                    unique.push(name.to_string());
-                }
-            }
-            unique
-        })
-        .unwrap_or_default()
 }
 
 /// `file`: the number of the file read (`FileId`) and `fnv1a` of the bytes before `read_through`,
 /// saved with it.
 fn process(app: &AppHandle, path: &str, file: (Option<u64>, u64), bytes: &[u8], read_through: u64, live: bool) {
-    let recorder = app.state::<crate::layout::Recorder>();
     let tracker = app.state::<Tracker>();
     let mut inner = crate::relock(&tracker.0);
     let was_in_zone = inner.in_zone;
@@ -2121,15 +1995,7 @@ fn process(app: &AppHandle, path: &str, file: (Option<u64>, u64), bytes: &[u8], 
             crate::identity::trace("session-boundary",serde_json::json!({"epoch":inner.identity.epoch,"seq":inner.identity.seq,"pending":inner.identity.pending,"live":live}));
             crate::identity::set_context(false, false);
         }
-        let (line_changed, event) = inner.read_line(line, live, running);
-        changed |= line_changed;
-        if let (true, Some(event)) = (crate::RADAR, &event) {
-            if let LogEvent::ZoneEntered { area, .. } = event {
-                // The big map's exit labels are read against this zone's exit names.
-                crate::minimap::set_label_candidates(exit_names(area));
-            }
-            recorder.on_log(event, live);
-        }
+        changed |= inner.read_line(line, live, running);
     }
     inner.progress.log_path = Some(path.to_string());
     inner.progress.log_offset = Some(read_through);
@@ -2145,17 +2011,11 @@ fn process(app: &AppHandle, path: &str, file: (Option<u64>, u64), bytes: &[u8], 
         changed |= inner.save();
     }
     if changed {
-        inner.sync_navigation(app);
         let _ = app.emit("tracker-state", inner.view());
-    }
-    let in_zone = inner.in_zone;
-    drop(inner);
-    if in_zone != was_in_zone {
-        let _ = app.emit("in-zone", in_zone);
     }
 }
 
-/// Sets whether the player is in a zone and tells the compass.
+/// Sets whether the player is in a zone.
 fn set_in_zone(app: &AppHandle, in_zone: bool) {
     let tracker = app.state::<Tracker>();
     let mut inner = crate::relock(&tracker.0);
@@ -2173,29 +2033,8 @@ fn set_in_zone(app: &AppHandle, in_zone: bool) {
     }
     if profile_changed { inner.save(); }
     if changed || profile_changed {
-        inner.sync_navigation(app);
         let _ = app.emit("tracker-state", inner.view());
     }
-    drop(inner);
-    if !changed && !profile_changed { return; }
-    let _ = app.emit("in-zone", in_zone);
-}
-
-/// Between log lines: ticks the kill of a boss the map shows dead (the log has no line
-/// for most kills). Asked twice a second; the recorder's answer is a short list.
-fn tick_map_kills(app: &AppHandle) {
-    let dead = app.state::<crate::layout::Recorder>().dead_bosses();
-    if dead.is_empty() {
-        return;
-    }
-    let tracker = app.state::<Tracker>();
-    let mut inner = crate::relock(&tracker.0);
-    if !inner.tick_dead_bosses(&dead) {
-        return;
-    }
-    inner.sync_navigation(app);
-    inner.save();
-    let _ = app.emit("tracker-state", inner.view());
 }
 
 #[cfg(test)]
@@ -2260,7 +2099,7 @@ mod tests {
     }
 
     #[test]
-    fn miller_dialogue_is_not_completion_and_manual_completion_has_a_navigation_target() {
+    fn miller_dialogue_is_not_completion_and_a_click_ticks_the_kill() {
         let routes = load_routes();
         let mut progress = Progress::default();
         apply(&routes, &mut progress, "now", &LogEvent::ZoneEntered {
@@ -2275,11 +2114,7 @@ mod tests {
         });
         assert!(!progress.completed.contains_key("kill-bloated-miller"));
         toggle(&routes, &mut progress, "kill-bloated-miller").unwrap();
-        let step = routes[0].steps.iter().find(|s| s.id == "kill-bloated-miller").unwrap();
-        let target = step.navigation_target.as_ref().unwrap();
-        assert_eq!(target.area, "G1_1");
-        assert_eq!(target.label, "The Bloated Miller");
-        assert!(progress.completed.contains_key(&step.id));
+        assert_eq!(progress.completed["kill-bloated-miller"].source, "manual");
     }
 
     #[test]
@@ -2865,10 +2700,10 @@ mod tests {
         play(&mut inner, &[npc("Mortimer", "Well done! Please come inside.")]);
         play(&mut inner, &[line("INFO", "Async connecting to mil.login.pathofexile2.com:21270")]);
         assert!(here(&inner).is_empty());
-        // A boss the map shows dead here.
+        // A row the quest tracker ticks here.
         let mut inner = playing();
         play(&mut inner, &[enter("G1_2")]);
-        inner.progress.completed.insert("kill-beira".into(), Completion { at: "now".into(), source: "map".into(), evidence: String::new() });
+        inner.progress.completed.insert("kill-beira".into(), Completion { at: "now".into(), source: "screen".into(), evidence: String::new() });
         assert_eq!(here(&inner), ["kill-beira"]);
     }
 
@@ -2917,7 +2752,7 @@ mod tests {
         play(&mut inner, &[line("INFO", "a chat line")]);
         assert!(unseen(&inner), "a log line that ticks nothing changes nothing");
         // The Cemetery: a tick by hand is where the player says they are; the gate's line is the
-        // game's again; then a map tick, the kill line.
+        // game's again; then a tick nobody looked at (a catch-up reading), the kill line.
         let mut inner = playing();
         play(&mut inner, &[enter("G1_6"), enter("G1_7")]);
         assert!(!hand(&inner));
@@ -2929,8 +2764,8 @@ mod tests {
         assert_eq!((seen(&inner), hand(&inner), unseen(&inner)), (None, false, true), "unticked again: unknown, not back at the sarcophagus");
         play(&mut inner, &[npc("Lachlann the Lost", "At last! It's open! Praise the First Ones!")]);
         assert_eq!((seen(&inner).as_deref(), hand(&inner), unseen(&inner)), (Some("memorial-gate"), false, false), "the next log tick");
-        tick(&mut inner, "ancient-ruins", "map");
-        assert!(unseen(&inner), "a map tick");
+        tick(&mut inner, "ancient-ruins", "screen");
+        assert!(unseen(&inner), "a tick without an observation");
         play(&mut inner, &[npc("Lachlann of Endless Lament", "Together... at last...")]);
         assert_eq!((seen(&inner).as_deref(), unseen(&inner)), (Some("kill-lachlann"), false));
         // Out of order: the Crowbell (later in the route) seen first, the ritual after: by time.
@@ -3134,18 +2969,6 @@ mod tests {
     }
 
     #[test]
-    fn exit_names_are_listed_once() {
-        // The Cemetery has two exits each to the Mausoleum and the Tomb.
-        let names = exit_names("G1_7");
-        assert!(names.contains(&"Mausoleum of the Praetor".to_string()), "{names:?}");
-        let mut sorted = names.clone();
-        sorted.sort();
-        sorted.dedup();
-        assert_eq!(sorted.len(), names.len(), "{names:?}");
-        assert!(exit_names("no such area").is_empty());
-    }
-
-    #[test]
     fn unticked_steps_stay_unticked() {
         let routes = load_routes();
         let mut progress = Progress::default();
@@ -3193,7 +3016,7 @@ mod tests {
         assert_eq!(progress.completed["leave"].source, "log");
         assert_eq!(progress.completed["talk"].source, "implied");
         assert_eq!(progress.completed["talk"].evidence, "Before leave");
-        // Not a note, an optional step, a boss kill, a step the compass leads to, one
+        // Not a note, an optional step, a boss kill, a step with a place it leads to, one
         // unticked by hand, or a step after the logged one.
         for id in ["note", "side", "boss", "gate", "undone", "later"] {
             assert!(!progress.completed.contains_key(id), "{id}");
@@ -3217,32 +3040,6 @@ mod tests {
         // Later talks in the town's list stay open.
         assert!(!progress.completed.contains_key("renly-runed-spikes"));
         assert!(!progress.completed.contains_key("town-una-roots"));
-    }
-
-    #[test]
-    fn a_boss_the_map_shows_dead_ticks_its_kill_step_in_its_zone() {
-        let mut inner = Inner {
-            routes: load_routes(),
-            progress: Progress::default(),
-            characters: Default::default(),
-            identity: Default::default(),
-            log: LogStatus { connected: false, path: None, message: String::new() },
-            save_path: None,
-            skip_optional: false, quest_reading: crate::quest_screen::READS,
-            in_zone: true,
-            saved_at: Default::default(), session: Default::default(), problems: Default::default(),
-        };
-        let miller = ["The Bloated Miller".to_string()];
-        assert!(!inner.tick_dead_bosses(&miller), "no zone yet");
-        inner.progress.current_area = Some("G1_2".into());
-        assert!(!inner.tick_dead_bosses(&miller), "not this zone's boss");
-        inner.progress.current_area = Some("G1_1".into());
-        assert!(inner.tick_dead_bosses(&miller));
-        assert_eq!(inner.progress.completed["kill-bloated-miller"].source, "map");
-        assert!(!inner.tick_dead_bosses(&miller), "ticked once");
-        // Unticked by hand: the map does not tick it again.
-        toggle(&inner.routes, &mut inner.progress, "kill-bloated-miller").unwrap();
-        assert!(!inner.tick_dead_bosses(&miller));
     }
 
     #[test]
@@ -3274,7 +3071,7 @@ mod tests {
         assert!(riverbank.visits().iter().all(|&v| v == 0));
         assert_eq!(riverbank.current_visit(&progress), 0);
         // The optional trip into the Mud Burrow does not end Clearfell's visit: the way
-        // on to the Grelwood stays in the list (and for the compass).
+        // on to the Grelwood stays in the list.
         let clearfell = routes.iter().find(|r| r.zone.id == "G1_2").unwrap();
         assert!(clearfell.visits().iter().all(|&v| v == 0), "{:?}", clearfell.visits());
     }
@@ -4441,7 +4238,7 @@ mod tests {
 
     /// Live log lines, read as `process` reads them. True when something changed.
     fn read(inner: &mut Inner, lines: &[String]) -> bool {
-        lines.iter().fold(false, |changed, l| inner.read_line(l, true, true).0 | changed)
+        lines.iter().fold(false, |changed, l| inner.read_line(l, true, true) | changed)
     }
 
     /// "Old" played past the Riverbank into Clearfell; the app was closed and started again.
@@ -4673,7 +4470,7 @@ mod tests {
         assert!(only_tracker > 10, "{only_tracker} rows only the quest tracker ticks");
     }
 
-    /// R-F5: implied ticks are what a later step proves. Pickups and rows the compass leads to
+    /// R-F5: implied ticks are what a later step proves. Pickups and rows that lead to a place
     /// stay open when the player leaves without them: the campsite stash, the small ritual.
     #[test]
     fn skipped_pickups_stay_open() {

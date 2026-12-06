@@ -47,7 +47,7 @@
       "kind": "objective",
       "parts": [{ "text": "Enter Shoreline Hideout" }],
       "trigger": { "type": "zoneEntered", "area": "MapHideoutShoreline_Claimable" },
-      "evidence": "Zone-generation line for MapHideoutShoreline_Claimable (in Kingsmarch's Connections). No compass target: later town exits have none."
+      "evidence": "Zone-generation line for MapHideoutShoreline_Claimable (in Kingsmarch's Connections)."
     },
     {
       "id": "sail-shrike-island",
@@ -93,7 +93,6 @@
     {
       "id": "kingsmarch-to-journeys-end",
       "kind": "objective",
-      "navigationTarget": { "area": "G4_town", "label": "Waypoint", "icon": "waypoint" },
       "parts": [{ "text": "Waypoint to Journey's End" }],
       "trigger": { "type": "zoneEntered", "area": "G4_2_2", "after": "enter-journeys-end" },
       "evidence": "Zone-generation line for G4_2_2, counted only once enter-journeys-end is done: the zone was entered before."

@@ -10,7 +10,7 @@
 //! and 1280x720 once enlarged again (`scale_for`).
 use std::collections::HashMap;
 use paddle_ocr_rs::{base_net::BaseNet, crnn_net::CrnnNet, db_net::DbNet, ocr_utils::OcrUtils, scale_param::ScaleParam};
-use crate::minimap::Image;
+use crate::capture::Image;
 use super::shared::{style, Frame, Line, Word};
 
 /// Finds the lines of text (1.8 MB). The larger detectors found the same lines more slowly

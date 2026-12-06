@@ -1,5 +1,5 @@
-//! Bundles every checklist (`data/routes/*.json`) and layout-graph file
-//! (`data/layouts/ggg/*.json`) into the app: adding a file to those folders is enough.
+//! Bundles every checklist (`data/routes/*.json`) into the app: adding a file to that
+//! folder is enough.
 
 use std::fmt::Write as _;
 use std::path::Path;
@@ -27,7 +27,6 @@ fn main() {
     let data = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap().join("data");
     let mut out = String::new();
     bundle(&mut out, "ROUTES", &data.join("routes"));
-    bundle(&mut out, "LAYOUTS", &data.join("layouts/ggg"));
     let target = Path::new(&std::env::var("OUT_DIR").unwrap()).join("bundle.rs");
     std::fs::write(target, out).unwrap();
     tauri_build::build()

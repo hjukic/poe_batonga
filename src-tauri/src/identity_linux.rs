@@ -13,7 +13,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter};
-use crate::minimap::Image;
+use crate::capture::Image;
 use super::ocr::{self, Engine, Read, AREAS};
 use super::shared::{self, focus_of, report, request, without_creation_caret, Batch, Frame, Reader, CREATION_FOCUS, NO_CLICK};
 pub use super::shared::{finish_unknown, latest_input, set_context, superseding_input};
@@ -259,7 +259,7 @@ pub fn reference_probe(app: AppHandle) {
     let Some(path) = std::env::var_os("BATONGA_IDENTITY_REFERENCE") else { return };
     std::thread::spawn(move || {
         let result = (|| -> Result<(), String> {
-            let image = crate::minimap::parse_ppm(&std::fs::read(path).map_err(|e| e.to_string())?)?;
+            let image = crate::capture::parse_ppm(&std::fs::read(path).map_err(|e| e.to_string())?)?;
             let (full, focused) = Models.frames(&image)?;
             super::trace("reference-emitted", shared::frame_summary(&full));
             app.emit("identity-frame", Batch { epoch: 0, seq: 0, full, focused, known: vec![], dry_run: true, click: None, look: None }).map_err(|e| e.to_string())
@@ -280,7 +280,7 @@ pub fn spawn(app: AppHandle) {
         std::thread::spawn(keep_binds);
         let events = app.clone();
         std::thread::spawn(move || listen(events));
-        shared::run(app, &Models, game_foreground, crate::minimap::capture_identity_frame);
+        shared::run(app, &Models, game_foreground, crate::capture::capture_identity_frame);
     });
 }
 
@@ -309,7 +309,7 @@ mod tests {
     #[ignore]
     fn read_a_screenshot() {
         let path = std::env::var("BATONGA_IDENTITY_PPM").expect("BATONGA_IDENTITY_PPM");
-        let image = crate::minimap::parse_ppm(&std::fs::read(path).unwrap()).unwrap();
+        let image = crate::capture::parse_ppm(&std::fs::read(path).unwrap()).unwrap();
         let memory = || std::fs::read_to_string("/proc/self/status").unwrap_or_default().lines()
             .find(|line| line.starts_with("VmRSS")).map(|line| line.split_whitespace().nth(1).unwrap_or("?").to_string()).unwrap_or_default();
         let before = memory();

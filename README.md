@@ -25,9 +25,9 @@ over the game that says what to do in the zone you are in.
 
 On Hyprland the overlay hides while the game is closed or its workspace is not shown (a
 setting). Problems are said under the top bar ("Game log not
-found", "Quest tracker not read", "Progress not saved"). The radar (a compass needle from the
-minimap and the big map) is parked: `RADAR` in `src-tauri/src/main.rs` is off, and its
-settings are hidden ([PLAN.md](PLAN.md)).
+found", "Quest tracker not read", "Progress not saved"). The app reads no map: the radar
+(minimap and big-map reading, layout recognition, the compass) was removed in v0.1.151
+([decisions](docs/decisions.md), D25).
 
 The log is looked for in every Steam library and the standalone client's folder; set
 `POE2_CLIENT_LOG` if it is elsewhere. The app

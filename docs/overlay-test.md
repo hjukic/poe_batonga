@@ -19,13 +19,11 @@ npm run desktop
 `npm run build` checks TypeScript and builds the page only. `npm run desktop:build`
 produces an unbundled native executable; Windows output is
 `src-tauri/target/release/poe-batonga.exe`. `npm run dev` shows the page in a browser with a
-demo checklist and layout.
+demo checklist and zone guide.
 
 ## Controls
 
-One window: the panel (zone, checklist, recognised layout). The compass around the character
-is parked with the radar (`RADAR` in `main.rs`): its window is not made; with the radar on it
-is a second window, shown only with "Compass (parked)" on. **Ctrl+Space** shows and hides them
+One window: the panel (zone, checklist, zone guide). **Ctrl+Space** shows and hides it
 (settings: another shortcut). The lock button: locked, clicks pass through to the game
 except on the lock and the first line of each row a click may change (open or
 ticked by hand); unlocked, the gear appears left of the lock, the top bar drags the panel (on a
@@ -173,8 +171,8 @@ display on that adapter and a roughly 60 Hz display on the integrated AMD GPU.
 
 Observed by the owner:
 
-- Hiding the overlay with Ctrl+Space removes the stutter. The map reader still
-  runs while hidden (`minimap::spawn` does not consult overlay visibility).
+- Hiding the overlay with Ctrl+Space removes the stutter. The map reader (removed
+  in v0.1.151) still ran while hidden.
 - Setting the game's FPS cap to 120 did not resolve it with the overlay visible.
   The later screenshot shows 171 FPS, so whether the cap was applied and enforced
   throughout that test is not established.
@@ -194,7 +192,7 @@ later Windows compatibility task, not a blocker for the current Act 1 layout wor
 ### Smallest experiment to try later
 
 Use a separate Windows test configuration with `noRedirectionBitmap: true` on
-the overlay and compass windows; keep the normal configuration as the baseline.
+the overlay window; keep the normal configuration as the baseline.
 No dependency upgrade is needed: Cargo.lock already has Tauri 2.12.5, runtime-wry
 2.12.3 and Tao 0.37.2, whose local sources expose and implement this option.
 
@@ -221,7 +219,7 @@ Compare baseline and candidate in the same scene, with the same game settings:
    [PresentMon](https://github.com/GameTechDev/PresentMon), without an additional
    visible metrics overlay. Compare frame-time spikes as well as average FPS.
 3. Verify transparency, checklist clicks, click-through outside the rows' first lines,
-   dragging, settings, Ctrl+Space, Alt+Tab and the compass if enabled.
+   dragging, settings, Ctrl+Space and Alt+Tab.
 
 Keep the change only if it reduces the reported stutter without interaction or
 display regressions. Otherwise stop this experiment and leave the broader
@@ -237,43 +235,9 @@ larger task and is not justified by these observations alone. Microsoft's
 describes how overlaid desktop content can change composition, but a trace is
 needed to establish the actual presentation mode on this machine.
 
-## Big map reading
-
-The reader switches between the corner minimap and the big map (Tab) by itself
-([map reading, "Big map"](map-reading.md#big-map)). Check it on the live game, the
-app running, in a zone with walls nearby:
-
-1. Big map closed: walk for about 10 seconds. The minimap state reads "Reading
-   minimap" and the layout overview grows.
-2. Open the big map and walk on for about 20 seconds, along a corridor and round a
-   corner. The state reads "Reading big map"; the overview keeps growing from where
-   it was, with the same part number and no jump in the trail.
-3. Close the big map and walk back. "Reading minimap" again, still the same part,
-   and the trail runs back over itself.
-4. Change zone, then render the recording (`node scripts/render-layouts.mjs`): one
-   part for the walk, walls without vertical bars at the right edge.
-
-If the trail jumps or a new part starts at a switch, note the zone, the direction
-and whether the big map was zoomed.
-
-Icons: with the big map open, `cargo test live_timing -- --ignored --nocapture` (in
-`src-tauri`, the app may keep running) prints every icon each whole-window frame found,
-in cells from the player; compare with the exits, checkpoints and waypoints on screen.
-
-If the game lets the big map be zoomed (mouse wheel or a setting), zoom it in and out
-once with the big map open and note the minimap state: "map lines … px wide" means
-the zoom was caught; "Reading big map" at another zoom means it was not, and the
-trail should be checked for a jump or a new part.
-
-The big map's line colour also fits some floors seen through the map. Repeat step 2
-in scenes unlike Clearfell and note any "too much of the view looks like map lines"
-or a trail that wanders while standing still: a cold or icy zone, a dungeon with
-blue-grey stone floors, ground lit by water or frost, a fight with frost or lightning
-effects, and a town.
-
 ## Character recognition on Linux (v0.1.120)
 
-Hyprland only, like the map reading. Needs `grim`; the text is read in process by
+Hyprland only. Needs `grim`; the text is read in process by
 bundled models (`docs/character-identity.md`, "Linux screen recognition"), on one thread at
 the lowest CPU priority, about 1 s a read. While the game runs and the player is in the menus, the app adds Hyprland
 binds that do not take the input from the game (`bindn`): a left click, Enter and the

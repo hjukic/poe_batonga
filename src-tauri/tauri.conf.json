@@ -29,24 +29,6 @@
         "focus": false,
         "focusable": false,
         "visible": false
-      },
-      {
-        "label": "compass",
-        "create": false,
-        "title": "Batonga · Compass",
-        "url": "compass.html",
-        "width": 460,
-        "height": 460,
-        "transparent": true,
-        "backgroundColor": "#00000000",
-        "decorations": false,
-        "shadow": false,
-        "alwaysOnTop": true,
-        "skipTaskbar": true,
-        "resizable": false,
-        "focus": false,
-        "focusable": false,
-        "visible": false
       }
     ],
     "security": {

@@ -545,7 +545,7 @@ the level-up made the new one.
   lists no rows.
 - **Not the sign:** any entry into the Riverbank. A character can walk back into it from the
   encampment (the game's connections: `data/layouts/ggg/G1_town.json` lists The Riverbank;
-  `docs/map-reading.md` has the owner doing it). The owner's log (2026-11-11 to 2026-12-05):
+  the removed map-reading doc had the owner doing it). The owner's log (2026-11-11 to 2026-12-05):
   13 logins led into the Riverbank, each a character not yet in the encampment; the 5 other
   Riverbank entries followed a death there, with no login before them.
 - **What happens:** the kept binding is dropped before the entry's ticks

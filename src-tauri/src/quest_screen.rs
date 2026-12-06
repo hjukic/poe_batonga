@@ -608,7 +608,6 @@ fn watch(app: tauri::AppHandle, mut column: impl Column) {
                 return;
             }
             inner.save();
-            inner.sync_navigation(&app);
             let _ = app.emit("tracker-state", inner.view());
         });
     }

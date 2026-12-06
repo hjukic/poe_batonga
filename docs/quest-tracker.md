@@ -111,11 +111,11 @@ give the loop the column's lines of text.
   open, about once a second.
 - The capture is the game window's right column from 0.22 to 0.85 of its height, 0.75
   heights wide (the interface scales with the height). No game memory, no input.
-- **Windows:** GDI, like the minimap capture, skipped while the game is not in front or
+- **Windows:** GDI (`capture_windows.rs`), skipped while the game is not in front or
   another window covers it. Windows.Media.Ocr (en-US) reads it; its engine is made with the
   first read. A line the OCR runs across a
   wide gap is split there.
-- **Linux (Hyprland):** `grim` takes the column (`minimap::capture_quest_tracker`), only
+- **Linux (Hyprland):** `grim` takes the column (`capture::capture_quest_tracker`), only
   while the game is the focused window: a screenshot shows whatever is on screen. This
   app's panel is painted out where it lies over the column, so its own rows never read as
   the tracker's. The models that read the character screens read it in process
@@ -175,7 +175,7 @@ tracker not read", with the reason where it names the fix.
 
 - Each turn of the loop ends one of four ways (`Look`): the column's lines (a good read, also
   when it shows no quest), away (the game is not the window in front, or on Windows another
-  window covers the column: `minimap::NoColumn::Away`), failed (the game is in front and the
+  window covers the column: `capture::NoColumn::Away`), failed (the game is in front and the
   capture or the text reading gave an error), broken (the reader cannot start).
 - **Failing:** the reader cannot start, said at once: Windows has no English text recognition
   ("Quest tracker not read: English OCR not installed"; the fix is the language's "Optical

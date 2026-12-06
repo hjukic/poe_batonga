@@ -1,8 +1,8 @@
-//! Windows: the tracker column captured with GDI (`minimap::capture_quest_tracker`, the
+//! Windows: the tracker column captured with GDI (`capture::capture_quest_tracker`, the
 //! game in front and not covered) and read by Windows.Media.Ocr, about once a second,
 //! only while a step that the tracker can tick is open.
 use super::{Column, Look};
-use crate::minimap::{Image, NoColumn};
+use crate::capture::{Image, NoColumn};
 use tauri::AppHandle;
 use windows::{
     core::HSTRING,
@@ -91,7 +91,7 @@ impl Column for Ocr {
             }
         }
         let Some(engine) = &self.0 else { return Look::Away };
-        let image = match crate::minimap::capture_quest_tracker() {
+        let image = match crate::capture::capture_quest_tracker() {
             Ok(image) => image,
             // Not in front or covered: no read this time.
             Err(NoColumn::Away) => return Look::Away,
@@ -116,7 +116,7 @@ mod tests {
     #[ignore]
     fn quest_reference() {
         let path = std::env::var_os("BATONGA_QUEST_REFERENCE").expect("BATONGA_QUEST_REFERENCE");
-        let image = crate::minimap::parse_ppm(&std::fs::read(path).unwrap()).unwrap();
+        let image = crate::capture::parse_ppm(&std::fs::read(path).unwrap()).unwrap();
         let lines = super::ocr(&super::engine().unwrap(), &image).unwrap();
         println!("{lines:#?}");
         println!("{:#?}", super::super::read(&lines));

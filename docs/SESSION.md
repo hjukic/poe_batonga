@@ -1,5 +1,15 @@
 # Where we stopped — 2026-11-13
 
+> **v0.1.151 (2026-12-06): the radar is removed** (owner: "pls completely remove that compass
+> feature"; asked, the owner chose the whole radar). Gone: minimap and big-map reading, layout
+> recognition and its drawing, boss kills from the map, the map preview, the compass window,
+> the recorder, their settings, tests, fixtures and docs (map-reading.md, windows-minimap.md;
+> decision D25). The two readers that stay take their screenshots from `capture.rs`
+> (`capture_windows.rs` on Windows). The way under the rows ("Layout guide") stays. Also: the
+> message after `git pull` and its hooks are gone (owner: "remove that info"). To test: the
+> panel and Settings look as before minus "Compass" and "Map preview"; the quest tracker still
+> ticks.
+
 > **v0.1.150 (2026-12-06): "Portal back to Ogham Village"** (owner: "when in ogham vilage and
 > teleporting to clearfell to give lute to una and then it says waypoint back to ogham, put it
 > should be teleport, since we already came in town with teleport"). The town row after the

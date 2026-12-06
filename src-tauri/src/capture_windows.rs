@@ -1,8 +1,6 @@
 //! Visible-desktop GDI capture for windowed/borderless PoE 2. No client hooks.
 //! Revalidate focus, physical client bounds and occlusion before every capture.
-//! Two crops: the corner minimap and, while the minimap is hidden, the big map
-//! around the player.
-use super::{big_layout, bigmap, scan_layout, Image, Scan, REGION_H, REGION_W};
+use super::Image;
 use std::{ffi::c_void, mem::size_of, ptr::null_mut};
 use windows_sys::Win32::{
     Foundation::{CloseHandle, HWND, LPARAM, POINT, RECT},
@@ -38,15 +36,8 @@ struct Bounds {
 
 pub struct Region {
     window: HWND,
-    bounds: Bounds,
-    /// The big-map crop around the player.
-    big: Bounds,
-    /// The whole client area, read now and then for map icons far from the player.
+    /// The whole client area.
     whole: Bounds,
-    /// Where the minimap draws the player, inside the minimap crop, in pixels.
-    pub minimap_marker: [f64; 2],
-    pub plan: bigmap::Plan,
-    pub scan: Scan,
 }
 
 struct DpiGuard(DPI_AWARENESS_CONTEXT);
@@ -70,7 +61,7 @@ impl Drop for DpiGuard {
 }
 
 /// What a capture says when another window lies over what it would read.
-pub const COVERED: &str = "Minimap covered by another window; capture paused";
+pub const COVERED: &str = "Game covered by another window; capture paused";
 
 /// Whether the game is the window in front (not minimised).
 pub fn game_in_front() -> bool {
@@ -81,12 +72,12 @@ fn game_window() -> Result<HWND, String> {
     // Only inspect foreground metadata. Do not open the game for memory access.
     let window = unsafe { GetForegroundWindow() };
     if window.is_null() || unsafe { IsIconic(window) } != 0 {
-        return Err("Focus the PoE 2 window to read the minimap".into());
+        return Err("Focus the PoE 2 window".into());
     }
     let mut title = [0u16; 256];
     let length = unsafe { GetWindowTextW(window, title.as_mut_ptr(), title.len() as i32) };
     if length <= 0 || String::from_utf16_lossy(&title[..length as usize]) != "Path of Exile 2" {
-        return Err("Minimap paused: PoE 2 is not the active window".into());
+        return Err("Paused: PoE 2 is not the active window".into());
     }
     let mut pid = 0;
     unsafe {
@@ -118,42 +109,15 @@ fn game_window() -> Result<HWND, String> {
     Ok(window)
 }
 
-fn crop_bounds(origin: [i32; 2], size: [i32; 2]) -> Result<Bounds, String> {
+/// The client area at `origin` of `size`, when it is a size the game can have.
+fn client_bounds(origin: [i32; 2], size: [i32; 2]) -> Result<Bounds, String> {
     if size[0] < 320 || size[1] < 200 || size[0] > 32768 || size[1] > 32768 {
         return Err("PoE 2 client area is too small or invalid".into());
     }
-    // Anchored to the right edge and sized by height, as the game draws its minimap.
-    let width = ((size[1] as f64 * REGION_W).round() as i32).min(size[0]);
-    let bounds = Bounds {
-        x: origin[0] + size[0] - width,
-        y: origin[1],
-        width,
-        height: (size[1] as f64 * REGION_H).round() as i32,
-    };
-    if bounds.width as i64 * bounds.height as i64 > 8_000_000 {
-        return Err("Minimap crop exceeds capture limit".into());
-    }
-    Ok(bounds)
+    Ok(Bounds { x: origin[0], y: origin[1], width: size[0], height: size[1] })
 }
 
-/// The big-map crop for a client area at `origin` of `size` whose minimap crop is
-/// `minimap`, where the minimap draws the player inside that crop, how to read it, and
-/// how to read the whole client area.
-fn big_crop(origin: [i32; 2], size: [i32; 2], minimap: Bounds) -> (Bounds, [f64; 2], bigmap::Plan, Scan) {
-    let window = [size[0] as f64, size[1] as f64];
-    let minimap_origin = [(minimap.x - origin[0]) as f64, (minimap.y - origin[1]) as f64];
-    let layout = big_layout(window, minimap_origin, [minimap.width as usize, minimap.height as usize]);
-    let [x, y, w, h] = layout.area;
-    let (x0, y0) = (x.floor() as i32, y.floor() as i32);
-    let (x1, y1) = ((x + w).ceil() as i32, (y + h).ceil() as i32);
-    let crop = Bounds { x: origin[0] + x0, y: origin[1] + y0, width: x1 - x0, height: y1 - y0 };
-    let marker = [layout.marker[0] - x0 as f64, layout.marker[1] - y0 as f64];
-    let plan = bigmap::Plan { marker, radius: bigmap::radius(window), frame: layout.frame };
-    let scan = scan_layout(window, [0.0, 0.0], [size[0] as usize, size[1] as usize], &layout);
-    (crop, layout.minimap_marker, plan, scan)
-}
-
-fn client_area(window: HWND) -> Result<([i32; 2], [i32; 2]), String> {
+fn client_area(window: HWND) -> Result<Bounds, String> {
     let mut client = RECT::default();
     let mut origin = POINT::default();
     if unsafe { GetClientRect(window, &mut client) } == 0
@@ -161,30 +125,14 @@ fn client_area(window: HWND) -> Result<([i32; 2], [i32; 2]), String> {
     {
         return Err("Cannot locate the PoE 2 client area".into());
     }
-    Ok(([origin.x, origin.y], [client.right, client.bottom]))
+    client_bounds([origin.x, origin.y], [client.right, client.bottom])
 }
 
-fn window_bounds(window: HWND) -> Result<Bounds, String> {
-    let (origin, size) = client_area(window)?;
-    crop_bounds(origin, size)
-}
-
-pub fn locate_minimap() -> Result<Region, String> {
+pub fn locate() -> Result<Region, String> {
     let _dpi = DpiGuard::enter()?;
     let window = game_window()?;
-    let (origin, size) = client_area(window)?;
-    let bounds = crop_bounds(origin, size)?;
-    let (big, minimap_marker, plan, scan) = big_crop(origin, size, bounds);
-    let whole = Bounds { x: origin[0], y: origin[1], width: size[0], height: size[1] };
-    Ok(Region {
-        window,
-        bounds,
-        big,
-        whole,
-        minimap_marker,
-        plan,
-        scan,
-    })
+    let whole = client_area(window)?;
+    Ok(Region { window, whole })
 }
 
 fn intersects(a: Bounds, b: RECT) -> bool {
@@ -194,8 +142,7 @@ fn intersects(a: Bounds, b: RECT) -> bool {
 struct Occlusion {
     game: HWND,
     crop: Bounds,
-    /// Our own windows (the compass sits on the player) don't count: they draw in
-    /// colours the big-map reader ignores.
+    /// This app's own windows (the panel) do not count as covering the game.
     skip_process: Option<u32>,
     reached_game: bool,
     covered: bool,
@@ -227,25 +174,7 @@ unsafe extern "system" fn check_window(window: HWND, parameter: LPARAM) -> i32 {
     1
 }
 
-impl Region {
-    /// Where this app's panel is, for the icon search: only known for a layer surface
-    /// (Linux), so the fixed place stays.
-    pub fn skip_of(&self, _rect: [f64; 4]) -> [usize; 4] {
-        self.scan.skip[0]
-    }
-}
-
-/// The minimap crop.
-pub fn capture(region: &Region) -> Result<Image, String> {
-    capture_crop(region, region.bounds, None)
-}
-
-/// The big-map crop, read while the minimap is hidden.
-pub fn capture_bigmap(region: &Region) -> Result<Image, String> {
-    capture_crop(region, region.big, Some(unsafe { GetCurrentProcessId() }))
-}
-
-/// The whole client area, read now and then for map icons far from the player.
+/// The whole client area, for reading the character screens.
 pub fn capture_window(region: &Region) -> Result<Image, String> {
     capture_crop(region, region.whole, Some(unsafe { GetCurrentProcessId() }))
 }
@@ -272,10 +201,10 @@ pub fn capture_right_column(region: &Region, top: f64, height: f64, width: f64) 
 fn capture_crop(region: &Region, bounds: Bounds, skip_process: Option<u32>) -> Result<Image, String> {
     let _dpi = DpiGuard::enter()?;
     if game_window()? != region.window {
-        return Err("Game window changed; locating minimap again".into());
+        return Err("Game window changed; locating it again".into());
     }
-    if window_bounds(region.window)? != region.bounds {
-        return Err("Game moved or resized; locating minimap again".into());
+    if client_area(region.window)? != region.whole {
+        return Err("Game moved or resized; locating it again".into());
     }
     let desktop = unsafe {
         Bounds {
@@ -290,7 +219,7 @@ fn capture_crop(region: &Region, bounds: Bounds, skip_process: Option<u32>) -> R
         || bounds.x + bounds.width > desktop.x + desktop.width
         || bounds.y + bounds.height > desktop.y + desktop.height
     {
-        return Err("Minimap is partly off screen".into());
+        return Err("Game window is partly off screen".into());
     }
     let mut check = Occlusion {
         game: region.window,
@@ -322,7 +251,7 @@ fn capture_crop(region: &Region, bounds: Bounds, skip_process: Option<u32>) -> R
     let image = read_crop(screen.0, bounds)?;
     // Discard pixels if focus/geometry changed during the blit.
     if unsafe { GetForegroundWindow() } != region.window
-        || window_bounds(region.window)? != region.bounds
+        || client_area(region.window)? != region.whole
     {
         return Err("Game changed during capture; frame discarded".into());
     }
@@ -428,45 +357,18 @@ fn read_crop(source: HDC, bounds: Bounds) -> Result<Image, String> {
 mod tests {
     use super::*;
     #[test]
-    fn crop_uses_client_pixels_and_negative_monitor_origins() {
+    fn the_client_area_is_kept_with_negative_monitor_origins_and_checked() {
         assert_eq!(
-            crop_bounds([-1920, 40], [1920, 1080]).unwrap(),
+            client_bounds([-1920, 40], [1920, 1080]).unwrap(),
             Bounds {
-                x: -300,
+                x: -1920,
                 y: 40,
-                width: 300,
-                height: 259
+                width: 1920,
+                height: 1080
             }
         );
-        assert_eq!(
-            crop_bounds([200, 100], [1280, 720]).unwrap(),
-            Bounds {
-                x: 1280,
-                y: 100,
-                width: 200,
-                height: 173
-            }
-        );
-        assert!(crop_bounds([0, 0], [0, 0]).is_err());
-        let rounded = crop_bounds([0, 0], [1008, 720]).unwrap();
-        assert_eq!(rounded.x + rounded.width, 1008);
-    }
-    #[test]
-    fn big_map_crop_surrounds_the_player() {
-        // 3840x2160 client at a negative origin: the big map's marker at 1919, 1059.
-        let origin = [-3840, 0];
-        let minimap = crop_bounds(origin, [3840, 2160]).unwrap();
-        let (big, minimap_marker, plan, scan) = big_crop(origin, [3840, 2160], minimap);
-        // The whole client: the same marker, panels left out.
-        assert!((scan.plan.marker[0] - 1918.8).abs() < 0.1 && (scan.plan.marker[1] - 1059.0).abs() < 0.2);
-        assert_eq!(scan.skip[0], [0, 0, 729, 864]);
-        let marker = [big.x as f64 + plan.marker[0], big.y as f64 + plan.marker[1]];
-        assert!((marker[0] - (-3840.0 + 1918.8)).abs() < 0.1 && (marker[1] - 1059.0).abs() < 0.2, "{marker:?}");
-        // Wide frames: 600x518 cells (1200x1036 px) around the player, inside the crop.
-        assert_eq!((plan.frame.cols, plan.frame.rows, plan.frame.capture_px), (600, 518, [600, 518]));
-        assert!(big.width >= 1200 && big.height >= 1036);
-        // The minimap's cross is expected at cell 158, 142 of its own crop.
-        assert!((minimap_marker[0] - 316.0).abs() < 0.5 && (minimap_marker[1] - 284.0).abs() < 0.5, "{minimap_marker:?}");
+        assert!(client_bounds([0, 0], [0, 0]).is_err());
+        assert!(client_bounds([0, 0], [319, 720]).is_err());
     }
     #[test]
     fn gdi_crop_reads_top_down_rgb_without_capturing_the_desktop() {

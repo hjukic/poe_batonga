@@ -3,8 +3,7 @@
 #[cfg(target_os = "linux")]
 mod layer_shell;
 mod bundle;
-mod layout;
-mod minimap;
+mod capture;
 mod restart;
 mod tracker;
 mod characters;
@@ -12,13 +11,6 @@ mod game;
 mod identity;
 mod quest_screen;
 mod gamepad;
-
-/// The radar and layout recognition: the screenshots of the minimap and the big map, the
-/// map recorder, the layout drawn under the checklist, boss kills read from the map, the
-/// map preview and the parked compass. Parked by the owner on 2026-11-13 ("we will go into
-/// another direction with the app"): none of it runs, no screenshot is taken, and their
-/// settings are hidden. The code and its tests stay; `true` turns it all back on.
-pub const RADAR: bool = false;
 
 use std::str::FromStr;
 use std::sync::Mutex;
@@ -177,70 +169,9 @@ fn overlay(app: &AppHandle) -> Result<WebviewWindow, String> {
     app.get_webview_window("overlay").ok_or_else(|| "Overlay window missing".into())
 }
 
-/// The compass window, made at start only while the radar runs (`make_compass`): parked,
-/// there is none (C1 of 2026-12-06: it kept a second, hidden WebView alive), and nothing
-/// asks for it.
-fn compass(app: &AppHandle) -> Option<WebviewWindow> {
-    if !RADAR {
-        return None;
-    }
-    app.get_webview_window("compass")
-}
-
-/// Makes the compass window from its entry in `tauri.conf.json`, which Tauri does not make
-/// at start (`"create": false`). Only while the radar runs.
-fn make_compass(app: &AppHandle) -> Result<(), String> {
-    if !RADAR {
-        return Ok(());
-    }
-    let config = app.config().app.windows.iter().find(|w| w.label == "compass").ok_or("No compass window in tauri.conf.json")?;
-    tauri::WebviewWindowBuilder::from_config(app, config).and_then(|builder| builder.build()).map(|_| ()).map_err(|e| e.to_string())
-}
-
-/// The compass around the player: shown and hidden with the overlay while the page's
-/// "Compass (parked)" setting is on (`set_compass_enabled`), never takes input. Hidden, its
-/// page draws nothing.
-fn show_compass(app: &AppHandle, visible: bool) {
-    use std::sync::atomic::{AtomicBool, Ordering};
-    let Some(window) = compass(app) else { return };
-    if !visible || !minimap::compass_on() {
-        let _ = window.hide();
-        return;
-    }
-    let _ = window.show();
-    // A layer surface mapped for the first time stays blank until hidden and shown again
-    // (`first_show`). With the compass off at start its first show comes later, so it
-    // gets the same step here. Assumed for the compass alone: seen for both at start.
-    static COMPASS_MAPPED: AtomicBool = AtomicBool::new(false);
-    if !COMPASS_MAPPED.swap(true, Ordering::SeqCst) {
-        let handle = app.clone();
-        std::thread::spawn(move || {
-            let pause = std::time::Duration::from_millis(250);
-            std::thread::sleep(pause);
-            if let Some(window) = compass(&handle) {
-                let _ = window.hide();
-            }
-            std::thread::sleep(pause);
-            show_compass(&handle, snapshot(&handle).is_ok_and(|status| status.visible));
-        });
-    }
-    #[cfg(target_os = "linux")]
-    if snapshot(app).is_ok_and(|s| s.layer_shell) {
-        let shown = window.clone();
-        let _ = app.run_on_main_thread(move || {
-            if let Ok(gtk_window) = shown.gtk_window() {
-                layer_shell::place_compass(&gtk_window);
-            }
-        });
-        return;
-    }
-    let _ = window.set_ignore_cursor_events(true);
-    let _ = window.center();
-}
-
 /// The checklist panel's rectangle in global logical pixels (x, y, width, height), for the
-/// map reader to leave out of its icon search; None when the overlay is hidden or not a
-/// layer surface. Callable from any thread: GTK is asked on the main thread.
+/// quest tracker's reader to paint out; None when the overlay is hidden or not a layer
+/// surface. Callable from any thread: GTK is asked on the main thread.
 pub fn panel_rect(app: &AppHandle) -> Option<[f64; 4]> {
     #[cfg(target_os = "linux")]
     {
@@ -435,11 +366,9 @@ fn apply_visibility(app: &AppHandle, visible: bool) -> Result<Status, String> {
             });
         }
         apply_interaction(app, false)?;
-        show_compass(app, true);
     } else {
         apply_interaction(app, false)?;
         window.hide().map_err(|e| e.to_string())?;
-        show_compass(app, false);
     }
     let state = app.state::<OverlayState>();
     let mut status = relock(&state.0);
@@ -867,7 +796,6 @@ fn toggle_step(app: AppHandle, id: String) -> Result<tracker::TrackerView, Strin
         return Err("Enter a zone and choose your character in settings first".into());
     }
     inner.click(&id)?;
-    inner.sync_navigation(&app);
     inner.save();
     let view = inner.view();
     let _ = app.emit("tracker-state", view.clone());
@@ -887,30 +815,17 @@ fn select_character(app: AppHandle, name: String, import_legacy: bool) -> Result
     inner.identity.invalidate();
     inner.identity.note = format!("Tracking: {}", inner.characters.active.as_deref().unwrap_or(&name));
     identity::set_context(inner.in_zone, true);
-    inner.sync_navigation(&app);
     inner.save();
     let view = inner.view();
     let _ = app.emit("tracker-state", view.clone());
     Ok(view)
 }
 
-/// The page's "Compass (parked)" setting. Off, the compass window stays hidden and the
-/// minimap reader sends no needle-only views.
+/// The page's "Optional content" (off by default). Off, optional rows are not listed, so a
+/// tick by hand is weighed against the rows the panel shows (`Inner::stands_at`).
 #[tauri::command]
-fn set_compass_enabled(app: AppHandle, enabled: bool) {
-    minimap::set_compass_on(enabled);
-    show_compass(&app, snapshot(&app).is_ok_and(|status| status.visible));
-}
-
-/// The page's "Optional content" (off by default). Off, the compass passes over optional
-/// steps. The page calls it by this older name.
-#[tauri::command]
-fn set_compass_optional(app: AppHandle, follow: bool) -> Result<(), String> {
-    let tracker = app.state::<tracker::Tracker>();
-    let mut inner = relock(&tracker.0);
-    inner.skip_optional = !follow;
-    inner.sync_navigation(&app);
-    Ok(())
+fn set_optional_content(tracker: State<'_, tracker::Tracker>, shown: bool) {
+    relock(&tracker.0).skip_optional = !shown;
 }
 
 /// Clears all ticks. Log reading continues from where it is; past lines are not replayed.
@@ -924,29 +839,10 @@ fn reset_progress(app: AppHandle) -> Result<tracker::TrackerView, String> {
     inner.progress.completed.clear();
     inner.progress.dismissed.clear();
     inner.progress.reopened.clear();
-    inner.sync_navigation(&app);
     inner.save();
     let view = inner.view();
     let _ = app.emit("tracker-state", view.clone());
     Ok(view)
-}
-
-// Off the UI thread: it waits on a lock the background readers may hold for a while.
-#[tauri::command(async)]
-fn minimap_state(minimap: State<'_, minimap::Minimap>) -> Result<minimap::MinimapView, String> {
-    Ok(relock(&minimap.last).clone())
-}
-
-/// Whether the player is in a zone (not at the login or character screen).
-#[tauri::command]
-fn in_zone(tracker: State<'_, tracker::Tracker>) -> bool {
-    relock(&tracker.0).in_zone
-}
-
-// Off the UI thread: it waits on a lock the background readers may hold for a while.
-#[tauri::command(async)]
-fn layout_state(recorder: State<'_, layout::Recorder>) -> Option<layout::LayoutView> {
-    recorder.view()
 }
 
 /// Page errors and notes, printed in the app's terminal (the webview has no visible console).
@@ -995,17 +891,13 @@ fn quit(app: AppHandle) {
     app.exit(0);
 }
 
-/// Writes what quitting would lose: the tracker's progress with its log offset, and the
-/// recorder's map and the end of its flight recording (both are otherwise written only
-/// every few seconds). Once, at the first exit event.
+/// Writes what quitting would lose: the tracker's progress with its log offset (otherwise
+/// written every 30 s). Once, at the first exit event.
 fn save_on_exit(app: &AppHandle) {
     use std::sync::atomic::{AtomicBool, Ordering};
     static SAVED: AtomicBool = AtomicBool::new(false);
     if SAVED.swap(true, Ordering::SeqCst) {
         return;
-    }
-    if let Some(recorder) = app.try_state::<layout::Recorder>() {
-        recorder.save_now();
     }
     if let Some(tracker) = app.try_state::<tracker::Tracker>() {
         relock(&tracker.0).save();
@@ -1094,12 +986,8 @@ fn main() {
             identity::identity_observed,
             identity::identity_ready,
             reset_progress,
-            set_compass_optional,
-            set_compass_enabled,
+            set_optional_content,
             set_auto_hide,
-            minimap_state,
-            layout_state,
-            in_zone,
             restart::restart_latest,
             client_log,
             page_ready,
@@ -1114,15 +1002,6 @@ fn main() {
                     .and_then(|window| window.gtk_window().map_err(|e| e.to_string()))
                     .map(|gtk_window| layer_shell::init(&gtk_window, settings.overlay_x, settings.overlay_y))
                     .is_ok();
-            if let Err(error) = make_compass(app.handle()) {
-                eprintln!("Overlay: compass window not made: {error}");
-            }
-            #[cfg(target_os = "linux")]
-            if layer_shell {
-                if let Some(Ok(gtk_window)) = compass(app.handle()).map(|w| w.gtk_window()) {
-                    layer_shell::init_compass(&gtk_window);
-                }
-            }
             #[cfg(not(target_os = "linux"))]
             let layer_shell = false;
             app.manage(OverlayState(Mutex::new(Status {
@@ -1139,19 +1018,10 @@ fn main() {
                 layer_shell,
                 watches_game: game_on_screen().is_some(),
             })));
-            // Before the tracker and minimap threads, which both feed it.
-            let layouts = app.path().app_data_dir().ok().map(|dir| dir.join("layouts"));
-            app.manage(layout::Recorder::new(layouts));
             app.manage(tracker::init(app.handle()));
             identity::spawn(app.handle().clone());
-            relock(&app.state::<tracker::Tracker>().0).sync_navigation(app.handle());
             tracker::spawn(app.handle().clone());
             quest_screen::spawn(app.handle().clone());
-            let reader = minimap::init(RADAR);
-            if RADAR {
-                minimap::spawn(app.handle().clone(), &reader);
-            }
-            app.manage(reader);
             #[cfg(not(target_os = "linux"))]
             watch_input_hover(app.handle().clone());
 
@@ -1216,31 +1086,14 @@ mod tests {
         assert!(game_on_screen().is_none(), "nothing watches the game here: watchesGame is false");
     }
 
-    /// C1 (2026-12-06): Tauri makes the overlay at start and not the compass, which
-    /// `make_compass` makes from the same entry only while the radar runs; parked, `compass`
-    /// gives none to anything that asks (showing and hiding the overlay, the layer surface).
     #[test]
-    fn the_compass_window_is_made_only_while_the_radar_runs() {
-        let config: serde_json::Value = serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
-        let windows = config["app"]["windows"].as_array().unwrap();
-        let entry = |label: &str| windows.iter().find(|w| w["label"] == label).unwrap();
-        assert_eq!(entry("compass")["create"], false, "made by make_compass, not at start");
-        assert_eq!(entry("compass")["url"], "compass.html");
-        assert!(entry("overlay").get("create").is_none_or(|create| create == true));
-        assert_eq!(windows.len(), 2);
-    }
-
-    #[test]
-    fn legacy_capture_settings_do_not_disable_reading_or_change_other_preferences() {
+    fn legacy_capture_settings_are_dropped_and_change_no_other_preferences() {
         let old: Settings = serde_json::from_str(r#"{"readMinimap":false,"windowsCaptureOptIn":false,"toggleShortcut":"F9","overlayX":80}"#).unwrap();
         assert_eq!(old.toggle_shortcut, "F9");
         assert_eq!(old.overlay_x, 80);
         let saved = serde_json::to_value(old).unwrap();
         assert!(saved.get("readMinimap").is_none());
         assert!(saved.get("windowsCaptureOptIn").is_none());
-        // Old settings do not switch reading off; the radar's own switch does.
-        assert!(minimap::init(true).last.lock().unwrap().enabled);
-        assert!(!minimap::init(false).last.lock().unwrap().enabled, "parked: the pages hide its settings");
     }
 
     #[test]
