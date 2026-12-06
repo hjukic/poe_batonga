@@ -2,7 +2,8 @@
   font-family: "Segoe UI", system-ui, sans-serif; color: #eeedf3; font-synthesis: none; color-scheme: dark;
   --panel-opacity: .25;
   --accent: #beb0e3;
-  --menu-bg: rgb(22 20 30 / .97);
+  /* Opaque: the rows under the open menu never show through it, at any panel opacity. */
+  --menu-bg: rgb(22 20 30);
   --menu-line: rgb(255 255 255 / .08);
   --hover: rgb(255 255 255 / .08);
   --muted: #a8a2b6;
@@ -156,6 +157,7 @@ button.line:enabled:hover { background: rgb(239 235 255 / .06); }
 .row input[type="checkbox"] { width: 16px; height: 16px; margin: 0; }
 
 /* ---- Settings menu ---- */
+/* Under the header; with problem lines shown, under them (main.ts placeSettings). */
 .dropdown { position: absolute; top: 42px; right: 6px; z-index: 1; width: 240px; padding: 6px; background: var(--menu-bg); border: 1px solid var(--menu-line); border-radius: 12px; box-shadow: 0 12px 32px rgb(0 0 0 / .5); font-size: 13px; line-height: 1.3; color: #ebe7f3; }
 .dropdown[hidden] { display: none; }
 .row { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 4px 8px; }

@@ -827,8 +827,17 @@ function drawPreview(view: LayoutView | null, force = false) {
   context.arc(x * scale, y * scale, 4, 0, Math.PI * 2);
   context.fill();
 }
+/** The open menu hangs under the problem lines (and the restart's), so it covers none of them;
+ *  with none shown, under the header (style.css `.dropdown`). */
+function placeSettings() {
+  const problems = $('.problems');
+  if (!problems.offsetHeight) return settings.style.removeProperty('top');
+  const below = problems.getBoundingClientRect().bottom - $('#app').getBoundingClientRect().top;
+  settings.style.top = `${Math.ceil(below) + 6}px`;
+}
 function setSettingsOpen(open: boolean) {
   const wasOpen = !settings.hidden;
+  if (open) placeSettings();
   settings.hidden = !open;
   if (!open) resetConfirm.disarm();
   settingsToggle.setAttribute('aria-expanded', String(open));
@@ -1033,6 +1042,13 @@ function fitWindow() {
 const observer = new ResizeObserver(fitWindow);
 observer.observe(panel);
 observer.observe(settings);
+// A problem line that comes or goes while the menu is open: the menu follows, so no error is
+// covered (the window fits its new bottom).
+new ResizeObserver(() => {
+  if (settings.hidden) return;
+  placeSettings();
+  fitWindow();
+}).observe($('.problems'));
 
 // ---- Dragging the top bar (unlocked) ----
 // A layer surface can't be dragged by the compositor. On Hyprland the app follows the
@@ -1097,6 +1113,8 @@ function renderRestart(step: string, error: string | null) {
 }
 restartButton.addEventListener('click', () => {
   if (!status?.interactive || restartButton.disabled) return;
+  // The menu closes: the restart's progress shows in the panel, where the menu would cover it.
+  setSettingsOpen(false);
   renderRestart('Starting update…', null);
   void invoke('restart_latest').catch((error) => renderRestart('', String(error)));
 });

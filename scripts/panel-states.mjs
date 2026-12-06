@@ -42,6 +42,14 @@ const fromRoute = (file, level) => {
 const js = (value) => JSON.stringify(value);
 
 // Page code shared by the checks.
+/** Opens Settings, noting where the panel's rows were before. */
+const openMenu = `window.rowsTop = document.querySelector('#route').getBoundingClientRect().top; document.querySelector('#settings-toggle').click()`;
+/** The open menu: opaque, below every problem line shown (or the header), and nothing else moved. */
+const menuChecks = `const menu = document.querySelector('#settings');
+        if (!/^rgb\\(/.test(getComputedStyle(menu).backgroundColor)) fail('the menu not opaque: ' + getComputedStyle(menu).backgroundColor);
+        const above = [...document.querySelectorAll('.problems > *, #drag')].filter((e) => !e.hidden);
+        for (const line of above) if (line.getBoundingClientRect().bottom > menu.getBoundingClientRect().top) fail('the menu covers "' + line.textContent.slice(0, 40) + '"');
+        if (document.querySelector('#route').getBoundingClientRect().top !== window.rowsTop) fail('opening the menu moved the rows');`;
 const fail = `const fail = (message) => { throw new Error('page check: ' + message); };
   const shown = (selector) => { const e = document.querySelector(selector); return !!e && !e.hidden && getComputedStyle(e).display !== 'none'; };
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -203,20 +211,28 @@ export function panelStates(views) {
         if (document.querySelectorAll('#route .step').length || shown('#zone-guide')) fail('rows or zone lines without a character');` },
     { name: '13-unlocked', note: 'Unlocked: the top bar takes the mouse',
       view: view('04-G1_4'), status: 'unlocked', settings: defaults, backdrop: 'dark' },
-    { name: '14-settings', note: 'Unlocked, Settings open (on Linux: the app watches the game). Check: "Hide when game is off screen" only with watchesGame',
+    { name: '14-settings', note: 'Unlocked, Settings open (on Linux: the app watches the game). Check: "Hide when game is off screen" only with watchesGame; the menu opaque, under the header, nothing else moved',
       view: view('04-G1_4', (v) => { v.identityNote = 'Tracking: Hero'; return v; }), status: 'unlocked', settings: defaults, backdrop: 'dark',
-      after: `previewStatus(${js(status(true, { layerShell: true, watchesGame: true }))}); document.querySelector('#settings-toggle').click()`,
+      after: `previewStatus(${js(status(true, { layerShell: true, watchesGame: true }))}); ${openMenu}`,
       check: `${fail}
+        ${menuChecks}
         if (!shown('#auto-hide-row')) fail('watchesGame: no "Hide when game is off screen"');
         if (shown('#character-hint')) fail('"Tracking: Hero" repeats the field');
         previewStatus(${js(status(true))});
-        if (shown('#auto-hide-row')) fail('without watchesGame: "Hide when game is off screen" shows');` },
+        if (shown('#auto-hide-row')) fail('without watchesGame: "Hide when game is off screen" shows');
+        const late = document.querySelector('#reader-problem'); late.textContent = 'Quest tracker not read'; late.hidden = false;
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        if (late.getBoundingClientRect().bottom > menu.getBoundingClientRect().top) fail('a problem shown while the menu is open is covered');` },
     { name: '15-problems', note: 'The log not found, a failed restart and a start error at once (by hand; not a state the app reaches: the tracker leaves the zone without the log)',
       view: view('04-G1_4', (v) => { v.log = { connected: false, path: null, message: 'Client.txt not found. Set POE2_CLIENT_LOG to its path.' }; return v; }),
       status: 'unlocked', settings: defaults, backdrop: 'dark',
       after: `previewRestart('', 'git pull: could not resolve host github.com');
         const start = document.querySelector('#start-error'); start.textContent = 'Start: tracker_state: the tracker is not running'; start.hidden = false;
-        document.querySelector('#settings-toggle').click()` },
+        ${openMenu}`,
+      check: `${fail}
+        ${menuChecks}
+        document.querySelector('#restart').click();
+        if (shown('#settings')) fail('"Update and restart" leaves the menu open over its progress line');` },
     { name: '16-guides-off', note: '"Zone guide" and "Layout guide" off: the rows alone',
       view: view('04-G1_4'), status: 'locked', settings: { ...defaults, 'zone-guide': false, 'layout-guide': false }, backdrop: 'dark' },
     { name: '17-act2', note: 'Act 2, Halani Gates (from its route file): guide lines, no way drawn (Act 1 only)',
