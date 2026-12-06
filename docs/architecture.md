@@ -247,7 +247,12 @@ the standalone client's. A library that is a Steam folder already is not listed 
 
 `tracker::follow` reads `Client.txt` read-only, twice a second, from the offset saved in
 `progress.json` (on a first run from the latest game start), at most 4 MB a look (`Tail`).
-Each look compares the open file with the one at the path:
+The offset is saved with which file it is in (`logFile`, a `FileId`; C5, 2026-12-06): at the
+app's start another file at the path (replaced while the app was off) is read from its latest
+game start, as a first run (`Tail::start`); before C5 one grown past the offset was read from
+it. A `progress.json` without `logFile` uses the offset as before. Test:
+`a_log_replaced_while_the_app_was_off_is_read_as_a_first_run`. Each look compares the open
+file with the one at the path:
 
 - **Cut short** (the path's file is shorter than the place read to) or **replaced** (another
   file stands at the path: deleted and made again, rotated): the path is opened again and read
