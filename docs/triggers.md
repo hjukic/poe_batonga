@@ -60,9 +60,17 @@ later one, other than the earlier's, or the earlier would never tick
 (`no_log_event_ticks_two_steps_of_one_list`, which also covers two lists of one zone). How visits and `until` work:
 [architecture](architecture.md), "Visits". Five return steps (`red-vale-portal-town`, `town-to-grelwood`,
 `grelwood-portal-town`, `apex-portal-town`, `molten-portal-town`) had an `after` naming a step
-the log cannot tick; they now name the nearest earlier step it can. The Red Vale's portal row
-waits for the Rust King to rise (`obelisks-of-rust`), not only for the zone's entry: a trip to
-town before that is not the way on (owner, 2026-12-06).
+the log cannot tick; they now name the nearest earlier step it can.
+
+A trip to town and back is not the way on (owner, 2026-12-06: to town 20 s into the Red Vale
+and back, its "Portal to town" stayed ticked and the finished zone said "quests completed").
+Back from town in a zone, the zone's latest row into that town opens again while its visit
+has work the app can tick still open (a log or quest-tracker row, a boss that speaks); the
+next entry into town from the zone ticks it again (`reopen_town_trip`). Left another way (on
+foot to the next zone), the row gets its tick back (`Progress::reopened`, `leave_reopened`),
+so the town's rows after it still follow. Not where the town plans the way back (a town row
+into the zone about to tick: Kingsmarch's "Waypoint to Journey's End"), nor for a row ticked
+by hand.
 
 ## How a trigger works
 

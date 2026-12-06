@@ -336,6 +336,10 @@ pub struct Progress {
     /// alone decides.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub log_check: Option<u64>,
+    /// Rows into town opened again by a trip to town and back (`reopen_town_trip`), with their
+    /// ticks: put back when the player leaves the zone another way than by that row.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub reopened: BTreeMap<String, Completion>,
 }
 
 /// Applies one event to progress. Returns true if anything visible changed.
@@ -359,6 +363,14 @@ pub fn apply(routes: &[Route], progress: &mut Progress, timestamp: &str, event: 
         if routes.iter().any(|r| &r.zone.id == area) && progress.shown_zone.as_deref() != Some(area) {
             progress.shown_zone = Some(area.clone());
             changed = true;
+        }
+    }
+    if let (Some(from), LogEvent::ZoneEntered { area, .. }) = (&origin, event) {
+        if from != area {
+            leave_reopened(routes, progress, from, area);
+        }
+        if is_town(from) {
+            changed |= reopen_town_trip(routes, progress, from, area);
         }
     }
     // What was done before this event: an `after` step ticked by this very event doesn't count.
@@ -657,6 +669,69 @@ pub struct LogStatus {
     pub connected: bool,
     pub path: Option<String>,
     pub message: String,
+}
+
+/// Back from `town` in `zone`: a trip to town and back is not the way on (owner, 2026-12-06: to
+/// town 20 s into the Red Vale and back, "Portal to town" stayed ticked, and the finished zone
+/// said "quests completed" instead of where to go). The zone's row into that town, ticked by the
+/// entry, opens again while its visit has work the app can tick still open (a log or tracker
+/// row, a boss that speaks); the next entry into town from the zone ticks it again. Its tick is
+/// kept in `Progress::reopened`: left another way (on foot to the next zone), the row is
+/// ticked as before, so the town's rows after it still follow (`leave_reopened`). Not where
+/// the town plans the way back (a town row into the zone about to tick: Kingsmarch's "Waypoint
+/// to Journey's End"), nor for a row ticked by hand. True when a row opened.
+fn reopen_town_trip(routes: &[Route], progress: &mut Progress, town: &str, zone: &str) -> bool {
+    let done = |id: &str| progress.completed.contains_key(id) || progress.dismissed.contains(id);
+    let planned = routes.iter().filter(|r| r.zone.id == town).flat_map(|r| &r.steps).any(|step| {
+        matches!(&step.trigger, Some(Trigger::ZoneEntered { area, after }) if area == zone && after.as_ref().is_none_or(|id| progress.completed.contains_key(id)))
+            && !done(&step.id)
+    });
+    let mut open = Vec::new();
+    for route in routes.iter().filter(|r| r.zone.id == zone && !planned) {
+        // The latest row into that town that is done: the trip just made (Journey's End's
+        // first "Waypoint to town" is not opened by a trip from its second visit).
+        let to_town = |step: &Step| matches!(&step.trigger, Some(Trigger::ZoneEntered { area, after: Some(_) }) if area == town);
+        let Some(at) = route.steps.iter().rposition(|step| to_town(step) && progress.completed.contains_key(&step.id)) else { continue };
+        let step = &route.steps[at];
+        let by_entry = progress.completed.get(&step.id).is_some_and(|c| c.source == "log" || c.source == "implied");
+        let visits = route.visits();
+        let work = |(i, earlier): (usize, &Step)| {
+            visits[i] == visits[at]
+                && earlier.kind == "objective"
+                && !earlier.optional
+                && (earlier.trigger.is_some() || !earlier.screen.is_empty() || (is_boss(earlier) && !earlier.silent))
+                && listed(earlier, progress)
+                && !done(&earlier.id)
+        };
+        if by_entry && route.steps[..at].iter().enumerate().any(work) {
+            open.push(step.id.clone());
+        }
+    }
+    for id in &open {
+        if let Some(tick) = progress.completed.remove(id) {
+            progress.reopened.insert(id.clone(), tick);
+        }
+    }
+    !open.is_empty()
+}
+
+/// Leaving `zone` for `to`: its rows opened again by a trip to town (`reopen_town_trip`) get
+/// their tick back unless they were ticked or unticked meanwhile. Left by the row itself (into
+/// its town), its trigger ticks it afresh in this event instead.
+fn leave_reopened(routes: &[Route], progress: &mut Progress, zone: &str, to: &str) {
+    let rows: Vec<(String, bool)> = routes
+        .iter()
+        .filter(|r| r.zone.id == zone)
+        .flat_map(|r| &r.steps)
+        .filter(|step| progress.reopened.contains_key(&step.id))
+        .map(|step| (step.id.clone(), matches!(&step.trigger, Some(Trigger::ZoneEntered { area, .. }) if area == to)))
+        .collect();
+    for (id, by_itself) in rows {
+        let Some(tick) = progress.reopened.remove(&id) else { continue };
+        if !by_itself && !progress.dismissed.contains(&id) {
+            progress.completed.entry(id).or_insert(tick);
+        }
+    }
 }
 
 /// Whether a step is listed at all: a step with `until` is not, once that step is done.
@@ -3665,11 +3740,9 @@ mod tests {
         enter_zone(&routes, &mut progress, "G1_town");
         enter_zone(&routes, &mut progress, "G1_2");
         assert_eq!(town.current_visit(&progress), 6);
-        for area in ["G1_4", "G1_5"] {
+        for area in ["G1_4", "G1_5", "G1_town"] {
             enter_zone(&routes, &mut progress, area);
         }
-        say(&routes, &mut progress, "Ghostly Voice", "This is our land. We stand united!");
-        enter_zone(&routes, &mut progress, "G1_town");
         assert_eq!(town.current_visit(&progress), 1);
         // A zone left once: one visit.
         let riverbank = routes.iter().find(|r| r.zone.id == "G1_1").unwrap();
@@ -4698,14 +4771,7 @@ mod tests {
     /// The planned entries before the first entry of `area` from `from` on.
     fn planned_up_to(inner: &mut Inner, area: &str, from: usize) {
         let stop = from + PLANNED[from..].iter().position(|a| *a == area).unwrap();
-        // In the Red Vale the Rust King rises: its portal row waits for that.
-        let lines = PLANNED[..stop].iter().flat_map(|a| [Some(enter(a)), (*a == "G1_5").then(rust_king_rises)]).flatten();
-        play(inner, &lines.collect::<Vec<_>>());
-    }
-
-    /// The Rust King rising at the third obelisk: the line that ticks `obelisks-of-rust`.
-    fn rust_king_rises() -> String {
-        npc("Ghostly Voice", "This is our land. We stand united!")
+        play(inner, &PLANNED[..stop].iter().map(|a| enter(a)).collect::<Vec<_>>());
     }
 
     /// The start of Act 1, as planned, up to the first Grelwood entry.
@@ -4776,7 +4842,6 @@ mod tests {
             let mut inner = playing();
             to_the_grelwood(&mut inner);
             shows(&mut inner, "G1_5", &["obelisks-of-rust", "kill-rust-king", "red-vale-portal-town"], &[]);
-            play(&mut inner, &[rust_king_rises()]);
             shows(&mut inner, "G1_town", &["renly-runed-spikes", "town-to-grelwood"], &["renly-support-gem", "renly-runed-spikes", "town-to-grelwood"]);
             shows(&mut inner, "G1_4", &SEALS, &[]);
             if grab_with_the_seals {
@@ -4816,7 +4881,6 @@ mod tests {
         shows(&mut inner, "G1_4", &GRELWOOD_FIRST, &GRELWOOD_FIRST_ALL);
         assert!(!inner.progress.completed.contains_key("town-to-grelwood"));
         shows(&mut inner, "G1_5", &["obelisks-of-rust", "kill-rust-king", "red-vale-portal-town"], &[]);
-        play(&mut inner, &[rust_king_rises()]);
         shows(&mut inner, "G1_town", &["renly-runed-spikes", "town-to-grelwood"], &["renly-support-gem", "renly-runed-spikes", "town-to-grelwood"]);
     }
 
@@ -5214,20 +5278,24 @@ mod tests {
         // The Grelwood's seals visit brings Areagne along while she lives.
         let mut inner = playing();
         to_the_grelwood(&mut inner);
-        play(&mut inner, &[enter("G1_5"), rust_king_rises(), enter("G1_town"), enter("G1_4")]);
+        play(&mut inner, &[enter("G1_5"), enter("G1_town"), enter("G1_4")]);
         assert_eq!(rows(&inner, false), ["kill-areagne", "runic-seals", "grelwood-portal-town"]);
         toggle(&inner.routes.clone(), &mut inner.progress, "kill-areagne").unwrap();
         assert_eq!(rows(&inner, false), ["runic-seals", "grelwood-portal-town"]);
     }
 
     /// The owner's Red Vale of 2026-12-06: to town 20 s after entering and back. That trip is not
-    /// the way on: "Portal to town" stays open until the Rust King has risen, and the town entry
-    /// after that ticks it, so the finished zone lists it instead of "quests completed".
+    /// the way on: "Portal to town" opens again, and the town entry once the zone's work is done
+    /// ticks it, so the finished zone lists it instead of "quests completed". The same in every
+    /// zone with a row into town (Freythorn); not where the town plans the way back (Journey's
+    /// End), not once the work is done, not for a row ticked by hand.
     #[test]
-    fn a_trip_to_town_before_the_rust_king_rises_leaves_the_red_vales_portal_row_open() {
+    fn a_trip_to_town_and_back_opens_the_zones_portal_row_again() {
         let mut inner = playing();
         to_the_grelwood(&mut inner);
-        play(&mut inner, &[enter("G1_5"), enter("G1_town"), enter("G1_5")]);
+        play(&mut inner, &[enter("G1_5"), enter("G1_town")]);
+        assert_eq!(inner.progress.completed["red-vale-portal-town"].source, "log");
+        play(&mut inner, &[enter("G1_5")]);
         assert!(!inner.progress.completed.contains_key("red-vale-portal-town"));
         assert_eq!(rows(&inner, false), ["obelisks-of-rust", "kill-rust-king", "red-vale-portal-town"]);
         play(&mut inner, &[npc("Ghostly Voice", "This is our land. We stand united!")]);
@@ -5236,6 +5304,35 @@ mod tests {
         assert_eq!(open, ["red-vale-portal-town"], "the finished zone still says where to go");
         play(&mut inner, &[enter("G1_town")]);
         assert_eq!(inner.progress.completed["red-vale-portal-town"].source, "log");
+        // Its work done, a trip back leaves the row ticked.
+        play(&mut inner, &[enter("G1_5")]);
+        assert!(inner.progress.completed.contains_key("red-vale-portal-town"));
+        // Freythorn: the same.
+        let mut inner = playing();
+        planned_up_to(&mut inner, "G1_12", 0);
+        play(&mut inner, &[enter("G1_12"), enter("G1_town"), enter("G1_12")]);
+        assert!(!inner.progress.completed.contains_key("freythorn-portal-town"));
+        // Ticked by hand: the player's word stands.
+        toggle(&inner.routes.clone(), &mut inner.progress, "freythorn-portal-town").unwrap();
+        play(&mut inner, &[enter("G1_town"), enter("G1_12")]);
+        assert_eq!(inner.progress.completed["freythorn-portal-town"].source, "manual");
+        // Left on foot instead (back into the Grelwood): the trip's tick comes back, and the
+        // town's rows after it follow.
+        let mut inner = playing();
+        to_the_grelwood(&mut inner);
+        play(&mut inner, &[enter("G1_5"), enter("G1_town"), enter("G1_5"), enter("G1_4")]);
+        assert!(inner.progress.completed.contains_key("red-vale-portal-town") && inner.progress.reopened.is_empty());
+        // Journey's End: the town sends the player back for the spikes; nothing opens again.
+        let mut inner = playing();
+        play(&mut inner, &[enter("G4_town"), enter("G4_2_1"), enter("G4_2_2"), enter("G4_town"), enter("G4_2_2")]);
+        assert!(inner.progress.completed.contains_key("journeys-end-to-town"));
+        assert_eq!(inner.progress.completed["kingsmarch-to-journeys-end"].source, "log");
+        // A trip from its second visit opens that visit's row, not the first's (its Tujen and
+        // Hartlin still open).
+        play(&mut inner, &[enter("G4_town"), enter("G4_2_2")]);
+        assert!(inner.progress.completed.contains_key("journeys-end-to-town"));
+        assert!(!inner.progress.completed.contains_key("journeys-end-portal-town"));
+        assert_eq!(inner.progress.reopened.keys().collect::<Vec<_>>(), ["journeys-end-portal-town"]);
     }
 
     /// Council round 2 (Opus's replays). Act 4: Kingsmarch reached from Journey's End is the

@@ -789,6 +789,7 @@ fn reset_progress(app: AppHandle) -> Result<tracker::TrackerView, String> {
     }
     inner.progress.completed.clear();
     inner.progress.dismissed.clear();
+    inner.progress.reopened.clear();
     inner.sync_navigation(&app);
     inner.save();
     let view = inner.view();

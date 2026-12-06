@@ -1,5 +1,15 @@
 # Where we stopped — 2026-11-13
 
+> **v0.1.146 (2026-12-06): a trip to town and back opens "Portal to town" again, in every
+> zone** (owner: "do that for other zones if they have the same thing"). The other zones' boss
+> lines are not yet seen in a log and tracker ticks can come after a quick portal, so a wait
+> like v0.1.145's could stall the town's next rows. Instead: back from town in a zone whose
+> work is still open, its latest row into town opens again and the next town entry ticks it;
+> left on foot instead, it gets its tick back. The Red Vale's row waits for the zone's entry
+> again, like the rest. Replay of the owner's log: today's Red Vale opens at 13:13:07 and is
+> ticked at 13:22:56; the Grelwood trip of 2026-11-13 opens and gets its tick back on the walk
+> into the Grim Tangle.
+
 > **v0.1.145 (2026-12-06): the Red Vale's "Portal to town" waits for the Rust King** (owner: "i
 > red vale when i done quests it says quests completed, shouldnt it say travel to clearfell?").
 > The owner went to town 20 s after entering the Red Vale and came back: that trip ticked the
