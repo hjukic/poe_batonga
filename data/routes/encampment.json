@@ -82,10 +82,9 @@
     {
       "id": "town-to-ogham-village",
       "kind": "objective",
-      "navigationTarget": { "area": "G1_town", "label": "Waypoint", "icon": "waypoint" },
-      "parts": [{ "text": "Waypoint to Ogham Village" }],
+      "parts": [{ "text": "Portal back to Ogham Village" }],
       "trigger": { "type": "zoneEntered", "area": "G1_13_2", "after": "village-portal-town" },
-      "evidence": "Zone-generation line for G1_13_2, counted only once village-portal-town is done (the town was reached from Ogham Village)."
+      "evidence": "Zone-generation line for G1_13_2, counted only once village-portal-town is done (the town was reached from Ogham Village by portal). The way back is that portal, not the waypoint (owner, 2026-12-06). No compass target: where the portal opens in town is not mapped."
     },
     {
       "id": "town-beasts-trail",

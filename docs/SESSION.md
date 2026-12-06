@@ -1,5 +1,11 @@
 # Where we stopped — 2026-11-13
 
+> **v0.1.150 (2026-12-06): "Portal back to Ogham Village"** (owner: "when in ogham vilage and
+> teleporting to clearfell to give lute to una and then it says waypoint back to ogham, put it
+> should be teleport, since we already came in town with teleport"). The town row after the
+> portal from Ogham Village names the portal, without the compass's waypoint target. The other
+> towns' "Waypoint to …" rows follow a waypoint trip or lead to another zone, so they stay.
+
 > **v0.1.149 (2026-12-06): no "done?" any more** (owner: "can we remove that done? thing that we
 > have, if we can not reliably check if soemthign is done, leave it to me to manualy tick it
 > from the list"). Nothing is ticked on a guess: a boss quiet for 30 s and a quest gone from the
