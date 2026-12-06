@@ -36,12 +36,14 @@ struct Status {
     /// draggable.
     interactive: bool,
     toggle_shortcut: String,
-    /// "Tick next" on the keyboard; None: not set.
+    /// "Tick next" and "Undo" (`Action`): each one's key, and its controller buttons as shown
+    /// ("View + Up"); None: not set.
     tick_shortcut: Option<String>,
-    /// "Tick next" on the controller, as shown ("View + Up"); None: not set.
     tick_buttons: Option<String>,
-    /// The controller's buttons are being set (`set_buttons_mode`).
-    setting_buttons: bool,
+    undo_shortcut: Option<String>,
+    undo_buttons: Option<String>,
+    /// The action whose controller buttons are being set (`set_buttons_mode`).
+    setting_buttons: Option<Action>,
     shortcut_error: Option<String>,
     last_error: Option<String>,
     /// Wayland layer-shell surface: moved by margins (move_overlay_by), not window dragging.
@@ -80,9 +82,12 @@ struct Dragging(std::sync::Arc<std::sync::atomic::AtomicBool>);
 #[serde(default)]
 struct Settings {
     toggle_shortcut: String,
-    /// "Tick next": a key, and controller buttons held together (`gamepad`). Not set by default.
+    /// "Tick next" and "Undo" (`Action`): each a key, and controller buttons held together
+    /// (`gamepad`). Not set by default.
     tick_shortcut: Option<String>,
     tick_buttons: Vec<String>,
+    undo_shortcut: Option<String>,
+    undo_buttons: Vec<String>,
     /// Overlay offset from the screen's top-left corner (layer-shell only).
     overlay_x: i32,
     overlay_y: i32,
@@ -94,6 +99,8 @@ impl Default for Settings {
             toggle_shortcut: DEFAULT_TOGGLE_SHORTCUT.into(),
             tick_shortcut: None,
             tick_buttons: Vec::new(),
+            undo_shortcut: None,
+            undo_buttons: Vec::new(),
             overlay_x: 20,
             overlay_y: 170,
         }
@@ -704,93 +711,144 @@ fn end_overlay_drag(app: AppHandle) -> Result<(), String> {
     .map_err(|e| e.to_string())
 }
 
-/// Registers the global shortcuts: show/hide, and "Tick next" when set.
-fn register_shortcuts(app: &AppHandle, toggle: &str, tick: Option<&str>) -> Result<(), String> {
-    if tick.is_some_and(|tick| tick.eq_ignore_ascii_case(toggle)) {
-        return Err(format!("{} is Show / hide already", tick.unwrap_or_default()));
+/// What a key or the controller's buttons do to the list on show, besides show/hide: "Tick
+/// next" ticks its first open row, "Undo" takes back the last row ticked by hand (the page does
+/// both, as a click would: `tickNext`, `undoTick`).
+#[derive(Clone, Copy, PartialEq, Debug, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Action {
+    Tick,
+    Undo,
+}
+
+impl Action {
+    pub const ALL: [Action; 2] = [Action::Tick, Action::Undo];
+
+    fn name(self) -> &'static str {
+        match self {
+            Action::Tick => "Tick next",
+            Action::Undo => "Undo",
+        }
+    }
+
+    fn shortcut(self, status: &Status) -> Option<&str> {
+        match self {
+            Action::Tick => status.tick_shortcut.as_deref(),
+            Action::Undo => status.undo_shortcut.as_deref(),
+        }
+    }
+}
+
+/// Registers the global shortcuts: show/hide, and each action's key that is set. One key does
+/// one thing.
+fn register_shortcuts(app: &AppHandle, toggle: &str, keys: [Option<&str>; 2]) -> Result<(), String> {
+    let named: Vec<(&str, &str)> = std::iter::once((toggle, "Show / hide"))
+        .chain(Action::ALL.iter().zip(keys).filter_map(|(action, key)| key.map(|key| (key, action.name()))))
+        .collect();
+    for (i, (key, _)) in named.iter().enumerate() {
+        if let Some((_, other)) = named[..i].iter().find(|(earlier, _)| earlier.eq_ignore_ascii_case(key)) {
+            return Err(format!("{key} is {other} already"));
+        }
     }
     let shortcuts = app.global_shortcut();
     let _ = shortcuts.unregister_all();
-    for accelerator in std::iter::once(toggle).chain(tick) {
+    for (accelerator, _) in named {
         let shortcut = parse_shortcut(accelerator)?;
         shortcuts.register(shortcut).map_err(|error| format!("{accelerator} can't be used: {error}"))?;
     }
     Ok(())
 }
 
-/// Changes a shortcut: show/hide, or "Tick next" (`tick`; None clears it). On failure the
+/// Changes the shortcuts: show/hide and the actions' keys (None: not set). On failure the
 /// previous ones stay registered.
-fn change_shortcuts(app: &AppHandle, toggle: String, tick: Option<String>) -> Result<Status, String> {
+fn change_shortcuts(app: &AppHandle, toggle: String, keys: [Option<String>; 2]) -> Result<Status, String> {
     let old = snapshot(app)?;
-    if let Err(error) = register_shortcuts(app, &toggle, tick.as_deref()) {
-        let _ = register_shortcuts(app, &old.toggle_shortcut, old.tick_shortcut.as_deref());
+    if let Err(error) = register_shortcuts(app, &toggle, keys.each_ref().map(Option::as_deref)) {
+        let _ = register_shortcuts(app, &old.toggle_shortcut, Action::ALL.map(|action| action.shortcut(&old)));
         return Err(error);
     }
-    save_settings(app, &Settings { toggle_shortcut: toggle.clone(), tick_shortcut: tick.clone(), ..load_settings(app) })?;
+    let [tick, undo] = keys;
+    let settings = Settings { toggle_shortcut: toggle.clone(), tick_shortcut: tick.clone(), undo_shortcut: undo.clone(), ..load_settings(app) };
+    save_settings(app, &settings)?;
     {
         let state = app.state::<OverlayState>();
         let mut status = relock(&state.0);
         status.toggle_shortcut = toggle;
         status.tick_shortcut = tick;
+        status.undo_shortcut = undo;
         status.shortcut_error = None;
     }
     publish(app);
     snapshot(app)
 }
 
+fn action_keys(status: &Status) -> [Option<String>; 2] {
+    Action::ALL.map(|action| action.shortcut(status).map(str::to_string))
+}
+
 /// Changes the show/hide shortcut.
 #[tauri::command]
 fn set_toggle_shortcut(app: AppHandle, accelerator: String) -> Result<Status, String> {
-    let tick = snapshot(&app)?.tick_shortcut;
-    change_shortcuts(&app, accelerator, tick)
+    let keys = action_keys(&snapshot(&app)?);
+    change_shortcuts(&app, accelerator, keys)
 }
 
-/// Sets or clears (None) the "Tick next" key.
+/// Sets or clears (None) an action's key.
 #[tauri::command]
-fn set_tick_shortcut(app: AppHandle, accelerator: Option<String>) -> Result<Status, String> {
-    let toggle = snapshot(&app)?.toggle_shortcut;
-    change_shortcuts(&app, toggle, accelerator)
+fn set_action_shortcut(app: AppHandle, action: Action, accelerator: Option<String>) -> Result<Status, String> {
+    let status = snapshot(&app)?;
+    let mut keys = action_keys(&status);
+    keys[action as usize] = accelerator;
+    change_shortcuts(&app, status.toggle_shortcut, keys)
 }
 
-/// "Tick next", by its key or the controller's buttons: the page ticks the first open row of
-/// the list on show, as a click on it would.
-pub fn tick_next(app: &AppHandle) {
-    let _ = app.emit("tick-next", ());
+/// An action, by its key or the controller's buttons: the page does it to the list on show.
+pub fn act(app: &AppHandle, action: Action) {
+    let _ = app.emit("panel-action", action);
 }
 
-/// Starts or stops setting the controller's "Tick next" buttons: the next buttons one
-/// controller holds and lets go of are taken (`gamepad::Chords`, `set_tick_buttons`).
+/// Starts setting an action's controller buttons, or stops (None): the next buttons one
+/// controller holds and lets go of are taken (`gamepad::Chords`, `set_buttons`).
 #[tauri::command]
-fn set_buttons_mode(app: AppHandle, on: bool) -> Result<Status, String> {
+fn set_buttons_mode(app: AppHandle, action: Option<Action>) -> Result<Status, String> {
     let pad = app.state::<gamepad::Pad>();
-    if on && !pad.connected.load(std::sync::atomic::Ordering::SeqCst) {
+    if action.is_some() && !pad.connected.load(std::sync::atomic::Ordering::SeqCst) {
         return Err("No controller found".into());
     }
-    relock(&pad.chords).set_mode(on);
-    relock(&app.state::<OverlayState>().0).setting_buttons = on;
+    relock(&pad.chords).set_mode(action);
+    relock(&app.state::<OverlayState>().0).setting_buttons = action;
     publish(&app);
     snapshot(&app)
 }
 
-/// Clears the controller's "Tick next" buttons.
+/// Clears an action's controller buttons.
 #[tauri::command]
-fn clear_tick_buttons(app: AppHandle) -> Result<Status, String> {
-    relock(&app.state::<gamepad::Pad>().chords).set_mode(false);
-    set_tick_buttons(&app, Vec::new());
+fn clear_buttons(app: AppHandle, action: Action) -> Result<Status, String> {
+    relock(&app.state::<gamepad::Pad>().chords).set_mode(None);
+    set_buttons(&app, action, Vec::new());
     snapshot(&app)
 }
 
-/// The controller's "Tick next" buttons: kept, saved and shown.
-pub fn set_tick_buttons(app: &AppHandle, buttons: Vec<String>) {
-    let saved = save_settings(app, &Settings { tick_buttons: buttons.clone(), ..load_settings(app) });
+/// An action's controller buttons: kept, saved and shown.
+pub fn set_buttons(app: &AppHandle, action: Action, buttons: Vec<String>) {
+    let mut settings = load_settings(app);
+    match action {
+        Action::Tick => settings.tick_buttons = buttons.clone(),
+        Action::Undo => settings.undo_buttons = buttons.clone(),
+    }
+    let saved = save_settings(app, &settings);
     {
         let state = app.state::<OverlayState>();
         let mut status = relock(&state.0);
-        status.tick_buttons = gamepad::label(&buttons);
-        status.setting_buttons = false;
+        let shown = gamepad::label(&buttons);
+        match action {
+            Action::Tick => status.tick_buttons = shown,
+            Action::Undo => status.undo_buttons = shown,
+        }
+        status.setting_buttons = None;
         status.shortcut_error = saved.err();
     }
-    *relock(&app.state::<gamepad::Pad>().buttons) = buttons;
+    relock(&app.state::<gamepad::Pad>().buttons)[action as usize] = buttons;
     publish(app);
 }
 
@@ -1031,9 +1089,9 @@ fn main() {
             start_overlay_drag,
             end_overlay_drag,
             set_toggle_shortcut,
-            set_tick_shortcut,
+            set_action_shortcut,
             set_buttons_mode,
-            clear_tick_buttons,
+            clear_buttons,
             tracker_state,
             toggle_step,
             select_character,
@@ -1077,7 +1135,9 @@ fn main() {
                 toggle_shortcut: settings.toggle_shortcut.clone(),
                 tick_shortcut: settings.tick_shortcut.clone(),
                 tick_buttons: gamepad::label(&settings.tick_buttons),
-                setting_buttons: false,
+                undo_shortcut: settings.undo_shortcut.clone(),
+                undo_buttons: gamepad::label(&settings.undo_buttons),
+                setting_buttons: None,
                 shortcut_error: None,
                 last_error: None,
                 layer_shell,
@@ -1106,11 +1166,12 @@ fn main() {
                     if event.state() != ShortcutState::Pressed {
                         return;
                     }
-                    let tick = snapshot(app).ok().and_then(|status| status.tick_shortcut).and_then(|a| parse_shortcut(&a).ok());
-                    if tick.as_ref() == Some(shortcut) {
-                        tick_next(app);
-                    } else {
-                        toggle_visibility(app);
+                    let action = snapshot(app).ok().and_then(|status| {
+                        Action::ALL.into_iter().find(|action| action.shortcut(&status).and_then(|a| parse_shortcut(a).ok()).as_ref() == Some(shortcut))
+                    });
+                    match action {
+                        Some(action) => act(app, action),
+                        None => toggle_visibility(app),
                     }
                 })
                 .build();
@@ -1118,8 +1179,8 @@ fn main() {
                 .handle()
                 .plugin(plugin)
                 .map_err(|e| e.to_string())
-                .and_then(|()| register_shortcuts(app.handle(), &settings.toggle_shortcut, settings.tick_shortcut.as_deref()));
-            app.manage(gamepad::Pad::new(settings.tick_buttons.clone()));
+                .and_then(|()| register_shortcuts(app.handle(), &settings.toggle_shortcut, [settings.tick_shortcut.as_deref(), settings.undo_shortcut.as_deref()]));
+            app.manage(gamepad::Pad::new([settings.tick_buttons.clone(), settings.undo_buttons.clone()]));
             gamepad::spawn(app.handle().clone());
             if let Err(error) = registered {
                 eprintln!("Overlay: global shortcut not registered: {error}");
@@ -1151,7 +1212,7 @@ mod tests {
     fn the_status_says_whether_the_game_is_watched() {
         let status = Status {
             visible: false, interactive: false, toggle_shortcut: String::new(), tick_shortcut: None,
-            tick_buttons: None, setting_buttons: false, shortcut_error: None,
+            tick_buttons: None, undo_shortcut: None, undo_buttons: None, setting_buttons: None, shortcut_error: None,
             last_error: None, layer_shell: false, watches_game: true,
         };
         assert_eq!(serde_json::to_value(status).unwrap()["watchesGame"], serde_json::json!(true));

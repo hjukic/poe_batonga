@@ -377,21 +377,28 @@ export function panelStates(views) {
     { name: 'n11-shortcut-recording', note: 'Settings open, the show/hide shortcut being recorded',
       view: view('04-G1_4'), status: 'unlocked', settings: defaults, backdrop: 'dark',
       after: `document.querySelector('#settings-toggle').click(); document.querySelector('#shortcut').click()` },
-    { name: 'n13-tick-next', note: 'Settings open, "Tick next" set to F8 and the controller\'s View + Up. Check: both shown beside "Tick next"; F8 ticks the first open row (as a click: "manual"), and again the next one',
+    { name: 'n13-tick-next', note: 'Settings open, "Tick next" set to F8 and View + Up, "Undo" to F9 and View + Down. Check: each shown beside its name; F8 ticks the first open row (as a click: "manual"), and again the next one; F9 takes back the last, then the one before',
       view: view('04-G1_4'), status: 'unlocked', settings: defaults, backdrop: 'dark',
-      after: `previewStatus(${js(status(true, { tickShortcut: 'F8', tickButtons: 'View + Up' }))}); ${openMenu}`,
+      after: `previewStatus(${js(status(true, { tickShortcut: 'F8', tickButtons: 'View + Up', undoShortcut: 'F9', undoButtons: 'View + Down' }))}); ${openMenu}`,
       check: `${fail}
-        const caps = [...document.querySelectorAll('#tick-shortcut, #tick-buttons')].map((b) => b.textContent);
-        if (caps.join('|') !== 'F8|View + Up') fail('the Tick next keycaps read ' + caps.join('|'));
+        const caps = [...document.querySelectorAll('#tick-shortcut, #tick-buttons, #undo-shortcut, #undo-buttons')].map((b) => b.textContent);
+        if (caps.join('|') !== 'F8|View + Up|F9|View + Down') fail('the keycaps read ' + caps.join('|'));
         const open = () => [...document.querySelectorAll('#route .step.objective')].filter((row) => !row.classList.contains('done')).map((row) => row.dataset.id);
         const before = open();
-        const press = () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'F8', code: 'F8', bubbles: true }));
-        press();
-        await new Promise((r) => setTimeout(r, 50));
+        const press = async (key) => {
+          document.dispatchEvent(new KeyboardEvent('keydown', { key, code: key, bubbles: true }));
+          await new Promise((r) => setTimeout(r, 50));
+        };
+        await press('F8');
         if (open()[0] !== before[1]) fail('F8 did not tick ' + before[0] + ': open ' + open().join(','));
-        press();
-        await new Promise((r) => setTimeout(r, 50));
-        if (open()[0] !== before[2]) fail('F8 again did not tick ' + before[1]);` },
+        await press('F8');
+        if (open()[0] !== before[2]) fail('F8 again did not tick ' + before[1]);
+        await press('F9');
+        if (open()[0] !== before[1]) fail('F9 did not take back ' + before[1] + ': open ' + open().join(','));
+        await press('F9');
+        if (open().join() !== before.join()) fail('F9 again did not take back ' + before[0] + ': open ' + open().join(','));
+        await press('F9');
+        if (open().join() !== before.join()) fail('F9 with nothing to take back changed ' + open().join(','));` },
     { name: 'n12-click-pending', note: 'The Grelwood, locked, a click on "Take the waypoint" while the app has not answered yet (the preview\'s toggle_step answers after 1.5 s): the clicked line\'s rectangle shielded (dashed). Check: the rectangle is an input area while the call is pending and for the click guard\'s time, a second click there ticks nothing, and it is released afterwards; the same with an answer quicker than the guard',
       view: view('04-G1_4'), status: 'locked', settings: defaults, backdrop: 'dark',
       after: `${fail}

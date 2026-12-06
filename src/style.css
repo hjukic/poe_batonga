@@ -169,6 +169,11 @@ button.line:enabled:hover { background: rgb(239 235 255 / .06); }
 .keycap.static { cursor: default; color: #d9d4e4; }
 .keycap:hover:not(.static) { border-color: rgb(255 255 255 / .28); }
 .keycap.recording { color: var(--accent); border-color: var(--accent); }
+/* The actions' keycaps line up from row to row: a key, then the controller's buttons. */
+.keycap.key { min-width: 44px; }
+.keycap.pad { min-width: 96px; }
+.row.keys { gap: 6px; }
+.row.keys > span { white-space: nowrap; }
 .dropdown hr { height: 1px; margin: 4px 2px; border: 0; background: var(--menu-line); }
 .item { display: block; width: 100%; padding: 9px 8px; text-align: left; background: transparent; border: 0; border-radius: 8px; transition: background .15s; }
 .item:hover:enabled { background: var(--hover); }

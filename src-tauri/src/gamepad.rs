@@ -1,5 +1,5 @@
-//! The controller's "Tick next": buttons set in Settings, held together, tick the list's first
-//! open row as the keyboard's "Tick next" does (`crate::tick_next`). The controller is only
+//! The controller's "Tick next" and "Undo" (`crate::Action`): buttons set in Settings, held
+//! together, do what the action's key does (`crate::act`). The controller is only
 //! read, beside the game (Linux: its input device, readable by the seated user; Windows:
 //! XInput, which answers while another window has the focus); the app sends input nowhere.
 
@@ -10,6 +10,8 @@ use std::time::Duration;
 
 use gilrs::{Button, EventType, Gilrs};
 use tauri::{AppHandle, Manager};
+
+use crate::Action;
 
 /// The buttons as Settings stores them (gilrs's names) and as the page shows them (an Xbox
 /// pad's; the 8BitDo Ultimate 2 is one). A button gilrs does not name is stored by its code.
@@ -53,35 +55,39 @@ pub fn label(buttons: &[String]) -> Option<String> {
 #[derive(Debug, PartialEq)]
 pub enum Outcome {
     Nothing,
-    /// The set buttons are all held now, and were not just before: tick.
-    Fire,
-    /// Buttons were being set and the controller let go of all of them: these, in press order.
-    Set(Vec<String>),
+    /// An action's buttons are all held now, and were not just before: do it.
+    Fire(Action),
+    /// An action's buttons were being set and the controller let go of all of them: these, in
+    /// press order.
+    Set(Action, Vec<String>),
 }
 
-/// The buttons held on each controller, and whether the set buttons are held on any. A pad seen
-/// twice (the device and Steam's virtual copy of it) holds them twice: one tick, as `held_on`
-/// only changes once.
+/// Each action's buttons, as stored (Settings' `tickButtons`, `undoButtons`); by `Action as usize`.
+pub type Buttons = [Vec<String>; 2];
+
+/// The buttons held on each controller, and whether each action's buttons are held on any. A pad
+/// seen twice (the device and Steam's virtual copy of it) holds them twice: done once, as
+/// `held_on` only changes once.
 #[derive(Default)]
 pub struct Chords {
     held: HashMap<usize, Vec<String>>,
-    held_on: bool,
-    /// Setting the buttons: the controller pressed first, and what it pressed.
-    setting: Option<(Option<usize>, Vec<String>)>,
+    held_on: [bool; 2],
+    /// Setting an action's buttons: the controller pressed first, and what it pressed.
+    setting: Option<(Action, Option<usize>, Vec<String>)>,
 }
 
 impl Chords {
-    /// Starts or stops setting the buttons.
-    pub fn set_mode(&mut self, on: bool) {
-        self.setting = on.then(|| (None, Vec::new()));
+    /// Starts setting an action's buttons, or stops (None).
+    pub fn set_mode(&mut self, action: Option<Action>) {
+        self.setting = action.map(|action| (action, None, Vec::new()));
     }
 
-    pub fn press(&mut self, pad: usize, button: String, chord: &[String]) -> Outcome {
+    pub fn press(&mut self, pad: usize, button: String, buttons: &Buttons) -> Outcome {
         let held = self.held.entry(pad).or_default();
         if !held.contains(&button) {
             held.push(button.clone());
         }
-        if let Some((first, pressed)) = &mut self.setting {
+        if let Some((_, first, pressed)) = &mut self.setting {
             if first.is_none_or(|p| p == pad) {
                 *first = Some(pad);
                 if !pressed.contains(&button) {
@@ -90,55 +96,60 @@ impl Chords {
             }
             return Outcome::Nothing;
         }
-        self.changed(chord)
+        self.changed(buttons)
     }
 
-    pub fn release(&mut self, pad: usize, button: &str, chord: &[String]) -> Outcome {
+    pub fn release(&mut self, pad: usize, button: &str, buttons: &Buttons) -> Outcome {
         if let Some(held) = self.held.get_mut(&pad) {
             held.retain(|b| b != button);
         }
-        if let Some((Some(first), pressed)) = &self.setting {
+        if let Some((action, Some(first), pressed)) = &self.setting {
             if *first == pad && self.held.get(&pad).is_none_or(Vec::is_empty) {
-                let set = pressed.clone();
+                let set = Outcome::Set(*action, pressed.clone());
                 self.setting = None;
-                return Outcome::Set(set);
+                return set;
             }
             return Outcome::Nothing;
         }
-        self.changed(chord)
+        self.changed(buttons)
     }
 
     /// A controller went away: what it held is let go.
-    pub fn gone(&mut self, pad: usize, chord: &[String]) {
+    pub fn gone(&mut self, pad: usize, buttons: &Buttons) {
         self.held.remove(&pad);
-        let _ = self.changed(chord);
+        let _ = self.changed(buttons);
     }
 
-    fn changed(&mut self, chord: &[String]) -> Outcome {
-        let on = !chord.is_empty() && self.held.values().any(|held| chord.iter().all(|b| held.contains(b)));
-        let fire = on && !self.held_on;
-        self.held_on = on;
-        if fire { Outcome::Fire } else { Outcome::Nothing }
+    fn changed(&mut self, buttons: &Buttons) -> Outcome {
+        let mut outcome = Outcome::Nothing;
+        for action in Action::ALL {
+            let chord = &buttons[action as usize];
+            let on = !chord.is_empty() && self.held.values().any(|held| chord.iter().all(|b| held.contains(b)));
+            if on && !self.held_on[action as usize] && outcome == Outcome::Nothing {
+                outcome = Outcome::Fire(action);
+            }
+            self.held_on[action as usize] = on;
+        }
+        outcome
     }
 }
 
 /// The reader's state the commands reach: the buttons set, whether a controller is there.
 pub struct Pad {
     pub chords: Mutex<Chords>,
-    /// The buttons that tick, as stored (Settings' `tickButtons`).
-    pub buttons: Mutex<Vec<String>>,
+    pub buttons: Mutex<Buttons>,
     /// A controller is connected (or the reader could not start: false).
     pub connected: AtomicBool,
 }
 
 impl Pad {
-    pub fn new(buttons: Vec<String>) -> Pad {
+    pub fn new(buttons: Buttons) -> Pad {
         Pad { chords: Mutex::new(Chords::default()), buttons: Mutex::new(buttons), connected: AtomicBool::new(false) }
     }
 }
 
 /// Reads the controllers until the app quits. Without a controller library on the system
-/// (no udev), it says so in the terminal and stops: "Tick next" then has its key only.
+/// (no udev), it says so in the terminal and stops: the actions then have their keys only.
 pub fn spawn(app: AppHandle) {
     std::thread::spawn(move || {
         let mut gilrs = match Gilrs::new() {
@@ -153,22 +164,22 @@ pub fn spawn(app: AppHandle) {
             pad.connected.store(gilrs.gamepads().next().is_some(), Ordering::SeqCst);
             let Some(event) = gilrs.next_event_blocking(Some(Duration::from_millis(500))) else { continue };
             let id: usize = event.id.into();
-            let chord = crate::relock(&pad.buttons).clone();
+            let buttons = crate::relock(&pad.buttons).clone();
             let outcome = {
                 let mut chords = crate::relock(&pad.chords);
                 match event.event {
-                    EventType::ButtonPressed(button, code) => chords.press(id, stored_name(button, code.into_u32()), &chord),
-                    EventType::ButtonReleased(button, code) => chords.release(id, &stored_name(button, code.into_u32()), &chord),
+                    EventType::ButtonPressed(button, code) => chords.press(id, stored_name(button, code.into_u32()), &buttons),
+                    EventType::ButtonReleased(button, code) => chords.release(id, &stored_name(button, code.into_u32()), &buttons),
                     EventType::Disconnected => {
-                        chords.gone(id, &chord);
+                        chords.gone(id, &buttons);
                         Outcome::Nothing
                     }
                     _ => Outcome::Nothing,
                 }
             };
             match outcome {
-                Outcome::Fire => crate::tick_next(&app),
-                Outcome::Set(buttons) => crate::set_tick_buttons(&app, buttons),
+                Outcome::Fire(action) => crate::act(&app, action),
+                Outcome::Set(action, buttons) => crate::set_buttons(&app, action, buttons),
                 Outcome::Nothing => {}
             }
         }
@@ -184,35 +195,39 @@ mod tests {
     }
 
     #[test]
-    fn the_set_buttons_held_together_tick_once_per_press() {
-        let chord = names(&["Select", "DPadUp"]);
+    fn the_set_buttons_held_together_act_once_per_press() {
+        let buttons: Buttons = [names(&["Select", "DPadUp"]), names(&["Select", "DPadDown"])];
         let mut chords = Chords::default();
-        assert_eq!(chords.press(0, "Select".into(), &chord), Outcome::Nothing);
-        assert_eq!(chords.press(0, "DPadUp".into(), &chord), Outcome::Fire);
+        assert_eq!(chords.press(0, "Select".into(), &buttons), Outcome::Nothing);
+        assert_eq!(chords.press(0, "DPadUp".into(), &buttons), Outcome::Fire(Action::Tick));
         // Up again with View still held: the next row.
-        assert_eq!(chords.release(0, "DPadUp", &chord), Outcome::Nothing);
-        assert_eq!(chords.press(0, "DPadUp".into(), &chord), Outcome::Fire);
-        // Steam's virtual copy of the same pad holds them too: no second tick.
-        assert_eq!(chords.press(1, "Select".into(), &chord), Outcome::Nothing);
-        assert_eq!(chords.press(1, "DPadUp".into(), &chord), Outcome::Nothing);
+        assert_eq!(chords.release(0, "DPadUp", &buttons), Outcome::Nothing);
+        assert_eq!(chords.press(0, "DPadUp".into(), &buttons), Outcome::Fire(Action::Tick));
+        // Steam's virtual copy of the same pad holds them too: done once.
+        assert_eq!(chords.press(1, "Select".into(), &buttons), Outcome::Nothing);
+        assert_eq!(chords.press(1, "DPadUp".into(), &buttons), Outcome::Nothing);
+        // View + Down: Undo.
+        assert_eq!(chords.release(0, "DPadUp", &buttons), Outcome::Nothing);
+        assert_eq!(chords.release(1, "DPadUp", &buttons), Outcome::Nothing);
+        assert_eq!(chords.press(0, "DPadDown".into(), &buttons), Outcome::Fire(Action::Undo));
         // Up alone does nothing; nothing set, nothing fires.
         let mut chords = Chords::default();
-        assert_eq!(chords.press(0, "DPadUp".into(), &chord), Outcome::Nothing);
-        assert_eq!(chords.press(0, "South".into(), &[]), Outcome::Nothing);
+        assert_eq!(chords.press(0, "DPadUp".into(), &buttons), Outcome::Nothing);
+        assert_eq!(chords.press(0, "South".into(), &Default::default()), Outcome::Nothing);
     }
 
     #[test]
     fn setting_takes_what_one_pad_pressed_until_it_lets_go() {
+        let none = Buttons::default();
         let mut chords = Chords::default();
-        chords.set_mode(true);
-        assert_eq!(chords.press(0, "Select".into(), &[]), Outcome::Nothing);
-        assert_eq!(chords.press(1, "Start".into(), &[]), Outcome::Nothing, "another pad's button is not taken");
-        assert_eq!(chords.press(0, "DPadUp".into(), &[]), Outcome::Nothing);
-        assert_eq!(chords.release(0, "DPadUp", &[]), Outcome::Nothing);
-        assert_eq!(chords.release(0, "Select", &[]), Outcome::Set(names(&["Select", "DPadUp"])));
+        chords.set_mode(Some(Action::Undo));
+        assert_eq!(chords.press(0, "Select".into(), &none), Outcome::Nothing);
+        assert_eq!(chords.press(1, "Start".into(), &none), Outcome::Nothing, "another pad's button is not taken");
+        assert_eq!(chords.press(0, "DPadUp".into(), &none), Outcome::Nothing);
+        assert_eq!(chords.release(0, "DPadUp", &none), Outcome::Nothing);
+        assert_eq!(chords.release(0, "Select", &none), Outcome::Set(Action::Undo, names(&["Select", "DPadUp"])));
         assert!(chords.setting.is_none());
         assert_eq!(label(&names(&["Select", "DPadUp", "#304"])).as_deref(), Some("View + Up + Button 304"));
         assert_eq!(label(&[]), None);
     }
 }
-

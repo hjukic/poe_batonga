@@ -13,12 +13,12 @@ data files compiled in from `data/`. It never reads game memory and never sends 
 
 | File | What it does |
 | --- | --- |
-| `main.rs` | The windows (the panel; the compass, made only while the radar runs: `RADAR`, `tauri.conf.json` has it `"create": false`), settings, the shortcuts (show/hide; "Tick next": a key, the page ticks the first open row), the lock, hiding while the game is off screen, the page's commands |
+| `main.rs` | The windows (the panel; the compass, made only while the radar runs: `RADAR`, `tauri.conf.json` has it `"create": false`), settings, the shortcuts (show/hide; "Tick next" and "Undo", `Action`: a key each, the page ticks the first open row or takes back the last ticked by hand), the lock, hiding while the game is off screen, the page's commands |
 | `layer_shell.rs` | Wayland (Hyprland): the overlay as a layer surface above a fullscreen game, clicks passing through outside the buttons and rows |
 | `restart.rs` | The restart button: pull, rebuild, run the new build |
 | `bundle.rs`, `build.rs` | The checklists (`data/routes/`) and layout graphs (`data/layouts/ggg/`) compiled in |
 | `tracker.rs` | Tails `Client.txt`; zone entries and NPC lines tick steps (`trigger`), earlier steps are implied, a click ticks or unticks; per-visit lists; saves `progress.json` |
-| `gamepad.rs` | Reads the controller (gilrs: evdev on Linux, XInput on Windows, so it answers while the game has the focus) for "Tick next": the buttons set in Settings, held together, tick as its key does; a pad seen twice (Steam's virtual copy) ticks once (`Chords`). Read only |
+| `gamepad.rs` | Reads the controller (gilrs: evdev on Linux, XInput on Windows, so it answers while the game has the focus) for "Tick next" and "Undo": the buttons set in Settings, held together, do what the action's key does; a pad seen twice (Steam's virtual copy) acts once (`Chords`). Read only |
 | `quest_screen.rs` | Reads the game's quest tracker off the screen, about once a second, and ticks the steps its states prove (`screen`); `quest_screen_windows.rs` (Windows' OCR) and `quest_screen_linux.rs` (`grim` and the character screens' models) give it the column's text. `docs/quest-tracker.md` |
 | `minimap.rs` | The capture loop (about 8 frames a second): the corner minimap, or the big map while it is open; `minimap_windows.rs` on Windows |
 | `bigmap.rs` | Reads the big map: wall lines by colour, icons by the game's sprites (`data/icons/`); `labels.rs` reads exit names with the game's font (`data/fonts/`) |
@@ -206,7 +206,7 @@ Its states and their page checks: `scripts/panel-states.mjs`, run by `scripts/re
 - **A zone without a checklist** (`zone` null, Acts 5-6 on league day): the app's name with
   the log's area level ("lvl 52", `areaLevel`, coloured as in any zone), and "No checklist
   for this zone yet."
-- **Settings**, by use: Optional content, Zone guide, Layout guide; Opacity, Show / hide, Tick next (a key and the controller's buttons; Delete clears either);
+- **Settings**, by use: Optional content, Zone guide, Layout guide; Opacity, Show / hide, Tick next, Undo (each a key and the controller's buttons; Delete clears either);
   Hide when game is off screen (only where `Status.watchesGame`); the
   character (the field, "Use character", the previous-progress option, "Always show character
   name"); Reset progress, Update and restart, Quit. No tooltip explains how the app works.

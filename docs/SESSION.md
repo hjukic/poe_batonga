@@ -1,5 +1,13 @@
 # Where we stopped — 2026-11-13
 
+> **v0.1.148 (2026-12-06): "Undo", by key and controller** (owner: "also add option to assing
+> undo key"). Settings → Undo, set like Tick next: a key and controller buttons. It takes back
+> the row of the visit on show last ticked by hand (a click or Tick next), as a click on it
+> would (open again, the app may still tick it), also after that tick finished the zone. The
+> page keeps the hand ticks of this run (`handTicks`); after a restart there is nothing to undo
+> until the next. The commands are now one per kind for both actions (`Action`:
+> set_action_shortcut, set_buttons_mode, clear_buttons; the event panel-action).
+
 > **v0.1.147 (2026-12-06): "Tick next", by key and controller** (owner: "can we add a keybind to
 > close the first thing not checked yet on the list, and i would like if i can bind it to
 > joystick too"). Settings → Tick next: a key (as Show / hide is set) and controller buttons
