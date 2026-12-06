@@ -1738,9 +1738,55 @@ fn candidate_logs() -> Vec<PathBuf> {
         }
     }
     steam.push(PathBuf::from(r"C:\Program Files (x86)\Steam"));
+    add_steam_folder(&mut steam, registered_steam());
     let mut paths = steam_logs(&steam);
     paths.push(PathBuf::from(r"C:\Program Files (x86)\Grinding Gear Games\Path of Exile 2\logs\Client.txt"));
     paths
+}
+
+/// Whether `a` and `b` are the same file or folder, also by two names (a link, letter case on
+/// Windows).
+fn same_file(a: &Path, b: &Path) -> bool {
+    a == b || matches!((std::fs::canonicalize(a), std::fs::canonicalize(b)), (Ok(a), Ok(b)) if a == b)
+}
+
+/// Adds `folder` to the Steam folders unless it is one of them already, by any name (Steam
+/// registers `c:/program files (x86)/steam`), so the name `find_log` takes for a file stays.
+fn add_steam_folder(steam: &mut Vec<PathBuf>, folder: Option<PathBuf>) {
+    if let Some(folder) = folder.filter(|folder| !steam.iter().any(|known| same_file(known, folder))) {
+        steam.push(folder);
+    }
+}
+
+/// Windows: the folder Steam is installed in, as it registered it (`HKCU\Software\Valve\Steam`,
+/// `SteamPath`; C3b of 2026-12-06): a Steam installed elsewhere than `C:\Program Files
+/// (x86)\Steam` has its `libraryfolders.vdf` there. None when the key or value is missing.
+/// Type-checked from Linux, not yet run.
+#[cfg(windows)]
+fn registered_steam() -> Option<PathBuf> {
+    use windows_sys::Win32::System::Registry::{RegGetValueW, HKEY_CURRENT_USER, RRF_RT_REG_SZ};
+    let wide = |text: &str| text.encode_utf16().chain(Some(0)).collect::<Vec<u16>>();
+    let (key, value) = (wide(r"Software\Valve\Steam"), wide("SteamPath"));
+    let read = |data: *mut core::ffi::c_void, size: &mut u32| unsafe {
+        RegGetValueW(HKEY_CURRENT_USER, key.as_ptr(), value.as_ptr(), RRF_RT_REG_SZ, std::ptr::null_mut(), data, size)
+    };
+    // Its size in bytes first (the ending zero included), then the text.
+    let mut size = 0u32;
+    if read(std::ptr::null_mut(), &mut size) != 0 || size < 4 {
+        return None;
+    }
+    let mut text = vec![0u16; size as usize / 2];
+    if read(text.as_mut_ptr().cast(), &mut size) != 0 {
+        return None;
+    }
+    text.truncate(size as usize / 2);
+    let text = String::from_utf16_lossy(&text).trim_end_matches('\0').replace('/', "\\");
+    (!text.is_empty()).then(|| PathBuf::from(text))
+}
+
+#[cfg(not(windows))]
+fn registered_steam() -> Option<PathBuf> {
+    None
 }
 
 /// The game's log in each Steam folder of `steam`, then in each library their
@@ -1749,13 +1795,12 @@ fn candidate_logs() -> Vec<PathBuf> {
 /// name `find_log` takes for a file stays as it was.
 fn steam_logs(steam: &[PathBuf]) -> Vec<PathBuf> {
     let log = |library: &Path| library.join("steamapps").join("common").join("Path of Exile 2").join("logs").join("Client.txt");
-    let same = |a: &Path, b: &Path| a == b || matches!((std::fs::canonicalize(a), std::fs::canonicalize(b)), (Ok(a), Ok(b)) if a == b);
     let mut paths: Vec<PathBuf> = steam.iter().map(|root| log(root)).collect();
     for root in steam {
         let Ok(vdf) = std::fs::read_to_string(root.join("steamapps").join("libraryfolders.vdf")) else { continue };
         for library in library_paths(&vdf) {
             let path = log(Path::new(&library));
-            if !paths.iter().any(|known| same(known, &path)) {
+            if !paths.iter().any(|known| same_file(known, &path)) {
                 paths.push(path);
             }
         }
@@ -4327,7 +4372,20 @@ mod tests {
             let link = dir.join("steam-link");
             std::os::unix::fs::symlink(&steam, &link).unwrap();
             assert_eq!(steam_logs(&[steam.clone(), link.clone()]), [log(&steam), log(&link), log(&library)]);
+            // C3b: a folder found besides (on Windows the one Steam registered) is not added
+            // when it is one of them by another name.
+            let mut folders = vec![steam.clone()];
+            add_steam_folder(&mut folders, Some(link.clone()));
+            assert_eq!(folders, [steam.clone()]);
         }
+        // C3b: a Steam folder found besides is added after the others, unless it is one already;
+        // none found (no registry key), the list as it was.
+        let mut folders = vec![steam.clone()];
+        add_steam_folder(&mut folders, None);
+        add_steam_folder(&mut folders, Some(steam.clone()));
+        assert_eq!(folders, [steam.clone()]);
+        add_steam_folder(&mut folders, Some(library.clone()));
+        assert_eq!(folders, [steam.clone(), library.clone()]);
         // No libraryfolders.vdf: the folders' own logs, as before.
         assert_eq!(steam_logs(&[library.clone()]), [log(&library)]);
         let _ = std::fs::remove_dir_all(&dir);
