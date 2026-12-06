@@ -127,6 +127,15 @@ test('the rows to do now are amber and filled, optional or not, with the way to 
   assert.match(svg, /<rect[^>]*fill="none" stroke="#a7a1bf"[^>]*\/>/, 'the Grelwood later: a grey square');
 });
 
+test('Una stands at the Tree of Souls: just in the Grelwood, her place is amber and named', () => {
+  const svg = waySvg(ways.G1_4, state('G1_4', { now: ['grelwood-talk-una'] }));
+  assert.match(svg, new RegExp(`<circle cx="42" cy="[\\d.]+" r="1.45" fill="#ffd27a"/>`), 'an amber place on the way');
+  assert.match(svg, /class="g-label g-now">Una</, 'named Una');
+  assert.match(svg, /<path[^>]*stroke="#ffd27a"/, 'the way to her from the entrance');
+  const after = waySvg(ways.G1_4, state('G1_4', { now: ['grelwood-waypoint'], done: ['grelwood-talk-una'], seen: 'grelwood-talk-una' }));
+  assert.match(after, />Waypoint</, 'talked to: the same place is the waypoint');
+});
+
 test('the mark follows its row: the Miller round and red while his row is open, the exit to town a square after', () => {
   const miller = waySvg(ways.G1_1, state('G1_1', { now: ['kill-bloated-miller'], done: ['talk-wounded-man'], seen: 'talk-wounded-man' }));
   assert.match(miller, new RegExp(`fill="${BOSS_COLOR}"[^>]*>Bloated Miller<`));
