@@ -43,13 +43,30 @@ struct State {
     read: HashMap<((i64, i64), u64), String>,
 }
 
-static STATE: Mutex<Option<State>> = Mutex::new(None);
+/// The store. In the app one for the process: the tracker sets the names, the map reader reads
+/// labels. In tests one for each test's thread (C6 of 2026-12-06): tests run in parallel, and
+/// the minimap's tests read labels (`choose`) while the store's own test had its names set,
+/// which then kept a second read (2 stored, 1 expected).
+fn store() -> &'static Mutex<Option<State>> {
+    #[cfg(not(test))]
+    {
+        static STATE: Mutex<Option<State>> = Mutex::new(None);
+        &STATE
+    }
+    #[cfg(test)]
+    {
+        thread_local! {
+            static STATE: &'static Mutex<Option<State>> = Box::leak(Box::new(Mutex::new(None)));
+        }
+        STATE.with(|state| *state)
+    }
+}
 
 /// The names the exits of the current zone can have (its connections' zone names); until
 /// this is called, or with an empty list, no label is read. To be called from the
 /// recorder's zone entry.
 pub fn set_label_candidates(names: Vec<String>) {
-    if let Ok(mut state) = STATE.lock() {
+    if let Ok(mut state) = store().lock() {
         let (rendered, generation) = state.take().map(|s| (s.rendered, s.generation + 1)).unwrap_or_default();
         *state = Some(State { names, generation, rendered, read: HashMap::new() });
     }
@@ -121,7 +138,7 @@ fn render(text: &str, px: f32) -> Mask {
 /// name's box (and about a character to its left and right) that lie within a pixel of the
 /// drawn name, R the share of the drawn name's pixels within a pixel of label pixels. `size` is the window's height / 2160.
 pub fn scores(image: &Image, icon: [f64; 2], size: f64, names: &[String]) -> Vec<(String, f64)> {
-    let mut state = STATE.lock().ok();
+    let mut state = store().lock().ok();
     let mut cache = state.as_mut().and_then(|s| s.as_mut()).map(|s| &mut s.rendered);
     // The label's neighbourhood as a text mask, and the mask grown by a pixel.
     let reach = (200.0 * size) as i64;
@@ -237,7 +254,7 @@ fn grow(mask: &[bool], w: usize, h: usize) -> Vec<bool> {
 pub fn read(image: &Image, icon: [f64; 2], size: f64) -> Option<String> {
     let key = (((icon[0] / 4.0).round() as i64, (icon[1] / 4.0).round() as i64), signature(image, icon, size));
     let (names, generation) = {
-        let state = STATE.lock().ok()?;
+        let state = store().lock().ok()?;
         let state = state.as_ref()?;
         if let Some(known) = state.read.get(&key) {
             return Some(known.clone());
@@ -256,7 +273,7 @@ pub fn read(image: &Image, icon: [f64; 2], size: f64) -> Option<String> {
 
 /// Keeps a name read under the candidate list `generation`, unless the list changed since.
 fn keep(key: ((i64, i64), u64), name: &str, generation: u64) {
-    if let Ok(mut state) = STATE.lock() {
+    if let Ok(mut state) = store().lock() {
         if let Some(state) = state.as_mut().filter(|s| s.generation == generation) {
             if state.read.len() >= 64 {
                 state.read.clear();
@@ -451,12 +468,27 @@ mod tests {
         out
     }
 
-    /// The only test that sets the shared list (the store is shared by every test).
+    /// C6 (2026-12-06): in tests each test's thread has its own store, so what another test
+    /// sets and reads (the minimap's tests read labels) does not reach this one's.
+    #[test]
+    fn another_tests_labels_do_not_reach_this_ones() {
+        let other = std::thread::spawn(|| {
+            let mud = fixture("labels-mudburrow.ppm");
+            set_label_candidates(clearfell());
+            let read = read(&mud, icons(&mud, "exit")[0], 1.0);
+            (read, store().lock().unwrap().as_ref().map_or(0, |s| s.read.len()))
+        });
+        assert_eq!(other.join().unwrap(), (Some("Mud Burrow".into()), 1));
+        assert!(store().lock().unwrap().is_none(), "nothing set or read here");
+    }
+
+    /// The only test that sets the list. The store is its thread's (`store`): no other test
+    /// reads into it meanwhile.
     #[test]
     fn the_store_keeps_what_was_drawn_and_only_names() {
         let mud = fixture("labels-mudburrow.ppm");
         let icon = icons(&mud, "exit")[0];
-        let stored = || STATE.lock().unwrap().as_ref().map_or(0, |s| s.read.len());
+        let stored = || store().lock().unwrap().as_ref().map_or(0, |s| s.read.len());
         // Nothing is read before candidates are set, or with none.
         set_label_candidates(vec![]);
         assert_eq!(read(&mud, icon, 1.0), None);
@@ -493,7 +525,7 @@ mod tests {
         assert_eq!(read(&first, [300.0, 100.0], 1.0).as_deref(), Some("The Grelwood"));
 
         // A read begun before a zone change is not kept after it.
-        let generation = STATE.lock().unwrap().as_ref().unwrap().generation;
+        let generation = store().lock().unwrap().as_ref().unwrap().generation;
         set_label_candidates(names(&["Clearfell", "The Red Vale", "The Grim Tangle", "Lost Catacombs"]));
         keep(((75, 25), 1), "The Grelwood", generation);
         assert_eq!(stored(), 0);
