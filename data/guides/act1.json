@@ -388,11 +388,13 @@
       "below": 14
      },
      {
-      "text": "Keep off his frost sigils: they freeze you.",
+      "text": "Each floor: go the opposite way; far end.",
       "src": [
-       "poevault"
-      ],
-      "kind": "boss"
+       "codex",
+       "poe2way",
+       "data",
+       "angormus"
+      ]
      }
     ]
    }

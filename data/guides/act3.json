@@ -280,9 +280,9 @@
   "G3_17": {
    "hints": {
     "kill-doryani": {
-     "text": "Bring lightning res; circle in phase two.",
-     "kind": "boss",
+     "text": "Two crossings, then to the middle.",
      "src": [
+      "angormus",
       "celteron"
      ]
     }

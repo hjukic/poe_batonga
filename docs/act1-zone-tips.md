@@ -521,7 +521,6 @@ The rule is in "How hints are written". Kept here so a line can be brought back:
 | G1_11 | kill-crowbell | Follow the blood trails. |
 | G1_11 | small-ritual | In the middle. |
 | G1_12 | kill-king-in-the-mists | Arena often opposite the entrance. |
-| G1_15 | kill-geonor | Each floor: go the opposite way; far end. |
 | G1_15 | kill-geonor | Roll behind his swings; keep him mid-arena. |
 | G1_town | general | A better weapon, if a vendor has one. |
 | G2_4_1 | kill-kabala | Snakes mean you are on her way. |
@@ -547,7 +546,7 @@ The rule is in "How hints are written". Kept here so a line can be brought back:
 
 ## Removed during polish (B2)
 
-Three rows keep two lines: `G1_6/enter-cemetery` (level target and Una skip), `G1_11/hunting-grounds-to-freythorn` (level target and locust route), and `G1_15/kill-geonor` (level target and frost safety). Zone lines remain separate.
+Three rows keep two lines: `G1_6/enter-cemetery` (level target and Una skip), `G1_11/hunting-grounds-to-freythorn` (level target and locust route), and `G1_15/kill-geonor` (level target and the route through the manor). Zone lines remain separate.
 
 | Zone | Step | Line |
 |---|---|---|
@@ -564,24 +563,26 @@ Three rows keep two lines: `G1_6/enter-cemetery` (level target and Una skip), `G
 | G1_15 | kill-candlemass | Or after Geonor, while his loot drops. |
 | G1_15 | kill-geonor | Floor three: past the table; else dead end. |
 | G2_4_3 | ignite-water-goddess | Walk to the far edge of her bed first. |
-| G2_7 | kill-zalmarath | Cross the middle bridge; stairs lead to him. |
 | G3_10 | chaos-trial-complete | Kill rares: they lower the timer. |
 | G3_6_2 | medium-soul-cores | Around the outside: the layout is fixed. |
 | G3_9 | kill-mektul | Keep out of the molten gold; kite him off it. |
 | G3_14 | kill-viper-napuatzi | Cross water whenever you can. |
-| G3_17 | kill-doryani | Two crossings, then to the middle. |
 | G4_5_1 | chapel-key | Only necromancers drop it. |
 | G4_5_2 | kill-the-prisoner | Hug the outside wall. |
-| G4_7 | kill-scourge-of-the-skies | Follow the counter-clockwise spiral to him. |
 | G4_3_2 | kill-diamora | Deepest section; statues line the way. |
 | G4_8b | kill-torvian | Hug the outside wall to him. |
 | G4_11_2 | kill-tavakai | Go uphill; a mid-zone checkpoint: wrong way. |
 | G4_11_2 | kill-tavakai | Stay on top of him; dodge phase two's shots. |
 | G4_10 | kill-benedictus | The exit is opposite the entrance. |
+| G1_15 | kill-geonor | Keep off his frost sigils: they freeze you. |
+| G2_7 | kill-zalmarath | Stand in his armpit; his cold ghosts freeze. |
+| G3_17 | kill-doryani | Bring lightning res; circle in phase two. |
+| G4_7 | kill-scourge-of-the-skies | Found him? Respawn to the shrine first. |
+| G4_5_1 | kill-forael | Pick life recovery from flasks. |
 
 ## Not confirmed for 0.5.5 (check in 1.0)
 
-- Boss lines from poevault (Asinia's bone cage, Geonor's frost sigils, the King in the Mists'
+- Boss lines from poevault (Asinia's bone cage, the King in the Mists'
   two curses): the page gives no version; the moves are old ones and may have changed.
 - Where-lines from maxroll-secrets (0.3.0): the workshop chest, the gallows by a checkpoint,
   Candlemass's psalm, Forgotten Riches' pillar switch.

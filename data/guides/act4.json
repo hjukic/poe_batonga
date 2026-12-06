@@ -77,13 +77,6 @@
       "celteron"
      ]
     },
-    "kill-forael": {
-     "text": "Pick life recovery from flasks.",
-     "kind": "tip",
-     "src": [
-      "angormus"
-     ]
-    },
     "enter-solitary-confinement": {
      "text": "From the chapel: hug the inner edge.",
      "src": [
@@ -123,9 +116,9 @@
      ]
     },
     "kill-scourge-of-the-skies": {
-     "text": "Found him? Respawn to the shrine first.",
-     "kind": "tip",
+     "text": "Follow the counter-clockwise spiral to him.",
      "src": [
+      "angormus",
       "celteron"
      ]
     }

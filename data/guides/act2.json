@@ -239,10 +239,9 @@
   "G2_7": {
    "hints": {
     "kill-zalmarath": {
-     "text": "Stand in his armpit; his cold ghosts freeze.",
-     "kind": "boss",
+     "text": "Cross the middle bridge; stairs lead to him.",
      "src": [
-      "celteron"
+      "angormus"
      ]
     }
    }
