@@ -1712,19 +1712,81 @@ pub fn init(app: &AppHandle) -> Tracker {
 
 // ---------- Log tailing ----------
 
+/// Where the game's log may be: `POE2_CLIENT_LOG` alone, when it is set. Else the log in each
+/// Steam folder the system may have, in every other Steam library those list (C3 of 2026-12-06:
+/// a game in another library was not found), and the standalone client's.
 fn candidate_logs() -> Vec<PathBuf> {
     if let Some(path) = std::env::var_os("POE2_CLIENT_LOG") {
         return vec![PathBuf::from(path)];
     }
-    let mut paths = Vec::new();
+    let mut steam = Vec::new();
     if let Some(home) = std::env::var_os("HOME") {
         let home = PathBuf::from(home);
-        for steam in [".local/share/Steam", ".steam/steam", ".var/app/com.valvesoftware.Steam/data/Steam"] {
-            paths.push(home.join(steam).join("steamapps/common/Path of Exile 2/logs/Client.txt"));
+        for root in [".local/share/Steam", ".steam/steam", ".var/app/com.valvesoftware.Steam/data/Steam"] {
+            steam.push(home.join(root));
         }
     }
-    paths.push(PathBuf::from(r"C:\Program Files (x86)\Steam\steamapps\common\Path of Exile 2\logs\Client.txt"));
+    steam.push(PathBuf::from(r"C:\Program Files (x86)\Steam"));
+    let mut paths = steam_logs(&steam);
     paths.push(PathBuf::from(r"C:\Program Files (x86)\Grinding Gear Games\Path of Exile 2\logs\Client.txt"));
+    paths
+}
+
+/// The game's log in each Steam folder of `steam`, then in each library their
+/// `steamapps/libraryfolders.vdf` lists. A library's log that is one of those already (the same
+/// file by another name: the vdf lists the Steam folder itself) is not listed again, so which
+/// name `find_log` takes for a file stays as it was.
+fn steam_logs(steam: &[PathBuf]) -> Vec<PathBuf> {
+    let log = |library: &Path| library.join("steamapps").join("common").join("Path of Exile 2").join("logs").join("Client.txt");
+    let same = |a: &Path, b: &Path| a == b || matches!((std::fs::canonicalize(a), std::fs::canonicalize(b)), (Ok(a), Ok(b)) if a == b);
+    let mut paths: Vec<PathBuf> = steam.iter().map(|root| log(root)).collect();
+    for root in steam {
+        let Ok(vdf) = std::fs::read_to_string(root.join("steamapps").join("libraryfolders.vdf")) else { continue };
+        for library in library_paths(&vdf) {
+            let path = log(Path::new(&library));
+            if !paths.iter().any(|known| same(known, &path)) {
+                paths.push(path);
+            }
+        }
+    }
+    paths
+}
+
+/// The folders a Steam `libraryfolders.vdf` lists: the value of each `"path"` key, Valve's
+/// escapes undone (a Windows path is written with `\\`). Keys and values are quoted strings,
+/// a block in braces is a value too, `//` starts a comment.
+fn library_paths(vdf: &str) -> Vec<String> {
+    let mut paths = Vec::new();
+    // The key read whose value comes next; None where a key comes next.
+    let mut key: Option<String> = None;
+    let mut chars = vdf.chars().peekable();
+    while let Some(c) = chars.next() {
+        match c {
+            '{' | '}' => key = None,
+            '"' => {
+                let mut text = String::new();
+                while let Some(c) = chars.next() {
+                    match c {
+                        '"' => break,
+                        '\\' => match chars.next() {
+                            Some('n') => text.push('\n'),
+                            Some('t') => text.push('\t'),
+                            Some(escaped) => text.push(escaped),
+                            None => {}
+                        },
+                        _ => text.push(c),
+                    }
+                }
+                match key.take() {
+                    None => key = Some(text),
+                    Some(name) if name.eq_ignore_ascii_case("path") => paths.push(text),
+                    Some(_) => {}
+                }
+            }
+            '/' if chars.peek() == Some(&'/') => while chars.next().is_some_and(|c| c != '\n') {},
+            _ => {}
+        }
+    }
     paths
 }
 
@@ -3833,6 +3895,64 @@ mod tests {
         follow_to_end(&mut tail, &mut inner);
         assert!(inner.in_zone);
         assert_eq!(area(&inner), "G1_8");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// C3 (2026-12-06): the log is looked for in every Steam library `libraryfolders.vdf` lists.
+    /// The parser on a Windows file with two libraries (backslashes escaped); a "path" that is
+    /// a value, a comment and the apps block are no library.
+    #[test]
+    fn every_steam_library_is_looked_in() {
+        let vdf = r#""libraryfolders"
+{
+	"0"
+	{
+		"path"		"C:\\Program Files (x86)\\Steam"
+		"label"		"path"
+		"contentid"		"4399920228650554735"
+		"apps"
+		{
+			"228980"		"1170219"
+		}
+	}
+	// "path" "C:\\Not\\A\\Library"
+	"1"
+	{
+		"path"		"D:\\Games\\SteamLibrary"
+		"label"		"Games \"two\""
+		"apps"
+		{
+			"2694490"		"154619927926"
+		}
+	}
+}
+"#;
+        assert_eq!(library_paths(vdf), [r"C:\Program Files (x86)\Steam", r"D:\Games\SteamLibrary"]);
+        assert!(library_paths("").is_empty());
+
+        // The Steam folder lists itself and a second library: that library's log is added
+        // after the folder's own, and the folder's own (by either name) is not listed again.
+        let dir = std::env::temp_dir().join(format!("batonga-steam-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let (steam, library) = (dir.join("Steam"), dir.join("SteamLibrary"));
+        let log = |at: &Path| at.join("steamapps").join("common").join("Path of Exile 2").join("logs").join("Client.txt");
+        for at in [&steam, &library] {
+            std::fs::create_dir_all(log(at).parent().unwrap()).unwrap();
+            std::fs::write(log(at), "").unwrap();
+        }
+        let escaped = |at: &Path| at.display().to_string().replace('\\', r"\\");
+        let listed = format!("\"libraryfolders\"\n{{\n\t\"0\"\n\t{{\n\t\t\"path\"\t\t\"{}\"\n\t}}\n\t\"1\"\n\t{{\n\t\t\"path\"\t\t\"{}\"\n\t}}\n}}\n", escaped(&steam), escaped(&library));
+        std::fs::write(steam.join("steamapps").join("libraryfolders.vdf"), listed).unwrap();
+        assert_eq!(steam_logs(&[steam.clone()]), [log(&steam), log(&library)]);
+        // A Steam folder known by two names (`~/.steam/steam` is a link to `~/.local/share/Steam`).
+        #[cfg(unix)]
+        {
+            let link = dir.join("steam-link");
+            std::os::unix::fs::symlink(&steam, &link).unwrap();
+            assert_eq!(steam_logs(&[steam.clone(), link.clone()]), [log(&steam), log(&link), log(&library)]);
+        }
+        // No libraryfolders.vdf: the folders' own logs, as before.
+        assert_eq!(steam_logs(&[library.clone()]), [log(&library)]);
         let _ = std::fs::remove_dir_all(&dir);
     }
 

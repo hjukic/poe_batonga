@@ -238,6 +238,13 @@ screen ──> minimap / bigmap ──> recorder ──> navigator ──> layou
 
 ## Following the log
 
+Where the log is looked for (`candidate_logs`; the newest of those there is taken):
+`POE2_CLIENT_LOG` alone when it is set; else `steamapps/common/Path of Exile 2/logs/Client.txt`
+in each Steam folder (Linux: `~/.local/share/Steam`, `~/.steam/steam`, Flatpak's; Windows:
+`C:\Program Files (x86)\Steam`), in every library those folders' `steamapps/libraryfolders.vdf`
+lists (C3, 2026-12-06; before, a game in another library, a second drive, was not found), and
+the standalone client's. A library that is a Steam folder already is not listed twice.
+
 `tracker::follow` reads `Client.txt` read-only, twice a second, from the offset saved in
 `progress.json` (on a first run from the latest game start), at most 4 MB a look (`Tail`).
 Each look compares the open file with the one at the path:
