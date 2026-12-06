@@ -451,6 +451,16 @@
      "from": 12
     }
    ]
+  },
+  "G1_3": {
+   "hints": {
+    "kill-devourer": {
+     "text": "Straight across from the entrance.",
+     "src": [
+      "data"
+     ]
+    }
+   }
   }
  }
 }

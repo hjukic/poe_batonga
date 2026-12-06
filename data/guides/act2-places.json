@@ -48,7 +48,15 @@
     },
     "G2_10_2": {
       "from": "G2_10_1",
-      "places": []
+      "places": [
+        {
+          "steps": [
+            "kill-rudja"
+          ],
+          "node": "bossman",
+          "note": "rooms/unique/bossman.arm: Rudja's arena (Metadata/Monsters/RudjaDreadEngineer ArenaCentre and BossRoomMinimapIcon, a checkpoint)."
+        }
+      ]
     },
     "G2_2": {
       "from": "G2_town",
@@ -119,7 +127,15 @@
     },
     "G2_5_2": {
       "from": "G2_5_1",
-      "places": []
+      "places": [
+        {
+          "steps": [
+            "kill-iktab-ekbab"
+          ],
+          "node": "boss",
+          "note": "rooms/unique/boss_01.arm: the arena (MastodonArena, the mastodon boss's entrance runes, BossTargetMarker, a checkpoint)."
+        }
+      ]
     },
     "G2_4_1": {
       "from": "G2_town",
@@ -208,6 +224,27 @@
           ],
           "node": "waypoint",
           "note": "landmark_waypoint_01.arm (waypoint): the waypoint and MedallionTitle, title card Offering to Amrit; the relics drop as SerpentMedallionDrop and HyenaMedallionDrop. The altar tag's room holds only pots and statues."
+        },
+        {
+          "steps": [
+            "valley-ancient-seals"
+          ],
+          "node": "shrine_1",
+          "note": "AncientSeal1Title stands in the room of shrine_1 (the title object stands in the room of its thing; \"Where a row's place is\" in docs/act1-zone-tips.md)."
+        },
+        {
+          "steps": [
+            "valley-ancient-seals"
+          ],
+          "node": "shrine_2",
+          "note": "AncientSeal2Title stands in the room of shrine_2 (the title object stands in the room of its thing; \"Where a row's place is\" in docs/act1-zone-tips.md)."
+        },
+        {
+          "steps": [
+            "valley-ancient-seals"
+          ],
+          "node": "shrine_3",
+          "note": "AncientSeal3Title stands in the room of shrine_3 (the title object stands in the room of its thing; \"Where a row's place is\" in docs/act1-zone-tips.md)."
         }
       ]
     },

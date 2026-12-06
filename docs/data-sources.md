@@ -233,8 +233,10 @@ another way (the text in another row of the same speaker, the row also spoken by
 - [Exile-UI](https://github.com/Lailloken/Exile-UI) Act-Decoder layouts: its
   [changelog](https://github.com/Lailloken/Exile-UI/blob/main/data/changelog.json)
   warns they are outdated for PoE 2.
-- Mobalytics campaign-layout guides (Act 1-3) and the PoE 2 wiki have layout
-  pictures; not imported yet.
+- Mobalytics campaign-layout guides: the text of Acts 1 to 4 is in the zone guides (source
+  `codex`; Acts 2 to 4 read in the browser on 2026-12-06, as the site refuses automated reads),
+  checked against the layout graphs ([act1-zone-tips](act1-zone-tips.md), "Straight across");
+  their pictures are not imported. The PoE 2 wiki has layout pictures; not imported.
 - [Qutm](https://github.com/Vyary/qutm) layout diagrams (0-1 icon positions, no walls):
   used for the first arrow, dropped 2026-11-12.
 

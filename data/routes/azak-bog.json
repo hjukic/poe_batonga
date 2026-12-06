@@ -13,11 +13,6 @@
       "evidence": "No log line known. Tick by hand."
     },
     {
-      "id": "directions-azak-bog",
-      "kind": "note",
-      "parts": [{ "text": "The boss arena is at the top", "style": "direction" }]
-    },
-    {
       "id": "kill-ignagduk",
       "kind": "objective",
       "screen": [{ "quest": "KillTheBogWitch", "past": "Kill Ignagduk" }],

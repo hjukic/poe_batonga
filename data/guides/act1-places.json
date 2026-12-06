@@ -45,7 +45,15 @@
     },
     "G1_3": {
       "from": "G1_2",
-      "places": []
+      "places": [
+        {
+          "steps": [
+            "kill-devourer"
+          ],
+          "node": "boss",
+          "note": "rooms/unique/boss.arm: the Mud Burrower's arena (Metadata/Monsters/MudBurrower Arena_Blocker, the boss room's minimap icon, BossTargetMarker)."
+        }
+      ]
     },
     "G1_4": {
       "from": "G1_2",

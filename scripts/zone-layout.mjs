@@ -143,6 +143,52 @@ export function heading(data, from, place) {
   return { word: words.join(' or '), words, spread, layouts };
 }
 
+/**
+ * Straight across the zone from the entrance (v0.1.156): in every layout (at least two), every
+ * node that stands for the place lies within 25° of the line from the entrance through the
+ * zone's middle (the mean of its nodes) and at least 0.45 of the way to the farthest node. It
+ * holds however the zone is turned or mirrored: Mobalytics' "opposite the entrance".
+ */
+export function across(data, from, place) {
+  let layouts = 0;
+  for (const layout of layoutsOf(data, from)) {
+    const here = nodesOf(layout, place).filter((i) => i !== layout.entrance);
+    if (!here.length) continue;
+    layouts++;
+    const n = layout.points.length;
+    const cx = layout.points.reduce((s, p) => s + p[0], 0) / n, cy = layout.points.reduce((s, p) => s + p[1], 0) / n;
+    const [ex, ey] = layout.points[layout.entrance];
+    const line = Math.atan2(cy - ey, cx - ex);
+    for (const i of here) {
+      const a = Math.atan2(layout.points[i][1] - ey, layout.points[i][0] - ex);
+      if (turn(a, line) > 25 * Math.PI / 180 + 1e-9 || layout.depth(i) < 0.45) return false;
+    }
+  }
+  return layouts >= 2;
+}
+
+/** The thirds of the whole map ("top", "bottom", "left", "right") a place lies in, in every
+ *  layout (at least two), on the map as drawn: where it is whichever way the player came in. */
+export function mapThirds(data, from, place) {
+  const keep = new Set(['top', 'bottom', 'left', 'right']);
+  let layouts = 0;
+  for (const layout of layoutsOf(data, from)) {
+    const here = nodesOf(layout, place).filter((i) => i !== layout.entrance);
+    if (!here.length) continue;
+    layouts++;
+    const xs = layout.points.map((p) => p[0]), ys = layout.points.map((p) => p[1]);
+    const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+    for (const i of here) {
+      const u = (layout.points[i][0] - x0) / (x1 - x0), v = (layout.points[i][1] - y0) / (y1 - y0);
+      if (v > 1 / 3) keep.delete('top');
+      if (v < 2 / 3) keep.delete('bottom');
+      if (u > 1 / 3) keep.delete('left');
+      if (u < 2 / 3) keep.delete('right');
+    }
+  }
+  return layouts >= 2 ? [...keep] : [];
+}
+
 /** The heading's octant counts for a place, per node: `right3 up-right1`, for the doc's tables. */
 export function directions(data, from, place) {
   const count = {};

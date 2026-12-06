@@ -4,7 +4,8 @@
  "sources": {
   "data": "The game's layout graphs and room files: what stands in which room of the zone, over every layout (scripts/zone-layout-stats.mjs; docs/act1-zone-tips.md, \"The way in Acts 2 to 4\").",
   "angormus": "Angormus (speedrunner), \"A TOP SPEEDRUNNER Explains Path of Exile 2 | Complete Campaign Guide\", YouTube tm2qTidRc2E, 2026-12-01 (0.5.5, Acts 1-4): zone by zone, read from its auto-captions.",
-  "celteron": "Celteron, \"PoE2 Campaign Route\" (celteron.github.io/poe2-campaign-route, github.com/Celteron/poe2-campaign-route; route 0.1.0, Acts 1-4, read 2026-12-04): a zone-by-zone route with each step's reward and short hints, written for 0.5 ahead of 1.0."
+  "celteron": "Celteron, \"PoE2 Campaign Route\" (celteron.github.io/poe2-campaign-route, github.com/Celteron/poe2-campaign-route; route 0.1.0, Acts 1-4, read 2026-12-04): a zone-by-zone route with each step's reward and short hints, written for 0.5 ahead of 1.0.",
+  "codex": "Mobalytics, Campaign Layout Guide: Act 2 (Lolcohol, Campaign Codex), updated 2026-05-23; read 2026-12-06 in the browser."
  },
  "zones": {
   "G2_1": {
@@ -77,9 +78,10 @@
   "G2_10_2": {
    "hints": {
     "kill-rudja": {
-     "text": "Bring fire resistance.",
-     "kind": "tip",
+     "text": "At the top of the map; bring fire resistance.",
      "src": [
+      "data",
+      "codex",
       "celteron"
      ]
     }
@@ -99,8 +101,10 @@
   "G2_2": {
    "hints": {
     "enter-halani-gates": {
-     "text": "Stairs: always up, toward the exit.",
+     "text": "Straight across; stairs always lead up.",
      "src": [
+      "data",
+      "codex",
       "angormus",
       "celteron"
      ]
@@ -114,6 +118,13 @@
      "kind": "tip",
      "src": [
       "celteron"
+     ]
+    },
+    "kill-jamanra-halani": {
+     "text": "Straight across: follow the bridges.",
+     "src": [
+      "data",
+      "codex"
      ]
     }
    },
@@ -158,8 +169,10 @@
   "G2_5_2": {
    "hints": {
     "kill-iktab-ekbab": {
-     "text": "Green fires light up as you pass: right path.",
+     "text": "Straight across; green fires mark the path.",
      "src": [
+      "data",
+      "codex",
       "angormus",
       "celteron"
      ]
@@ -192,9 +205,10 @@
   "G2_4_2": {
    "hints": {
     "enter-buried-shrines": {
-     "text": "Second half: hug the far wall to the exit.",
+     "text": "Straight across; exit tile shaped like wings.",
      "src": [
-      "angormus"
+      "data",
+      "codex"
      ]
     }
    }
@@ -207,6 +221,12 @@
      "src": [
       "angormus",
       "celteron"
+     ]
+    },
+    "down-to-heart-of-keth": {
+     "text": "Look for a crown-shaped tile past a bridge.",
+     "src": [
+      "codex"
      ]
     }
    },
@@ -233,6 +253,12 @@
      "src": [
       "data"
      ]
+    },
+    "valley-ancient-seals": {
+     "text": "Seals: left, up and up-right of the entrance.",
+     "src": [
+      "data"
+     ]
     }
    }
   },
@@ -256,16 +282,39 @@
      ]
     },
     "kill-vultures": {
-     "text": "Look for green, rotten ground.",
+     "text": "Straight across: green, rotten ground.",
      "src": [
+      "data",
       "angormus",
       "celteron"
+     ]
+    },
+    "enter-path-of-mourning": {
+     "text": "Straight across from the entrance.",
+     "src": [
+      "data",
+      "codex"
      ]
     }
    }
   },
   "G2_9_2": {
-   "hints": {}
+   "hints": {
+    "kill-tor-gul": {
+     "text": "Straight across from the entrance.",
+     "src": [
+      "data",
+      "codex"
+     ]
+    },
+    "sisters-of-garukhan": {
+     "text": "Get Tor Gul's checkpoint first: swarms spawn.",
+     "kind": "tip",
+     "src": [
+      "codex"
+     ]
+    }
+   }
   },
   "G2_12": {
    "hints": {

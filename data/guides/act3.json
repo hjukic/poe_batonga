@@ -4,16 +4,26 @@
  "sources": {
   "data": "The game's layout graphs: every possible layout of the zone, counted (scripts/zone-layout-stats.mjs).",
   "angormus": "Angormus (speedrunner), \"A TOP SPEEDRUNNER Explains Path of Exile 2 | Complete Campaign Guide\", YouTube tm2qTidRc2E, 2026-12-01 (0.5.5, Acts 1-4): zone by zone, read from its auto-captions.",
-  "celteron": "Celteron, \"PoE2 Campaign Route\" (celteron.github.io/poe2-campaign-route, github.com/Celteron/poe2-campaign-route; route 0.1.0, Acts 1-4, read 2026-12-04): a zone-by-zone route with each step's reward and short hints, written for 0.5 ahead of 1.0."
+  "celteron": "Celteron, \"PoE2 Campaign Route\" (celteron.github.io/poe2-campaign-route, github.com/Celteron/poe2-campaign-route; route 0.1.0, Acts 1-4, read 2026-12-04): a zone-by-zone route with each step's reward and short hints, written for 0.5 ahead of 1.0.",
+  "codex": "Mobalytics, Campaign Layout Guide: Act 3 (Lolcohol, Campaign Codex), updated 2026-05-23; read 2026-12-06 in the browser."
  },
  "zones": {
   "G3_1": {
    "hints": {
     "orok-campsite-basket": {
-     "text": "At the very edge; kill both rares first.",
+     "text": "Straight across, at the edge; kill both rares.",
      "src": [
+      "data",
+      "codex",
       "angormus",
       "celteron"
+     ]
+    },
+    "enter-ziggurat-encampment": {
+     "text": "Straight across from the entrance.",
+     "src": [
+      "data",
+      "codex"
      ]
     }
    }
@@ -323,6 +333,16 @@
      "text": "Lever first, then checkpoint back.",
      "src": [
       "celteron"
+     ]
+    }
+   }
+  },
+  "G3_7": {
+   "hints": {
+    "kill-ignagduk": {
+     "text": "Straight across from the entrance.",
+     "src": [
+      "data"
      ]
     }
    }

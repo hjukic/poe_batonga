@@ -99,7 +99,9 @@ Its states and their page checks: `scripts/panel-states.mjs`, run by `scripts/re
   town, the errands); kinds and conditions in `src/hints.ts`. Where a row's place lies the same
   way from the entrance in every layout of the zone, its line says so ("Up-left, behind a long
   hut with carts."; two neighbouring headings where one does not hold, "Up-left or up"; "Head
-  up-right from the entrance." where all the zone's places lie that way): on the map as drawn, over the places in `data/guides/act<N>-places.json`, by
+  up-right from the entrance." where all the zone's places lie that way; "Straight across" where
+  it lies on the line from the entrance through the zone's middle, `across`; "At the top of the
+  map", `mapThirds`): on the map as drawn, over the places in `data/guides/act<N>-places.json`, by
   `scripts/zone-layout.mjs` (`heading`), checked both ways by `scripts/directions.test.mjs`.
   Elsewhere a clue the player can see, from the guides (the river upstream, the glowing roots,
   the blood trails). The drawing of the way under the rows went in v0.1.152 (owner's choice,

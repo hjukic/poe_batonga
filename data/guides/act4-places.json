@@ -225,7 +225,14 @@
     },
     "G4_8b": {
       "from": "G4_town",
-      "places": []
+      "places": [
+        {
+          "steps": [
+            "enter-excavation"
+          ],
+          "node": "exit:G4_10"
+        }
+      ]
     },
     "G4_10": {
       "from": "G4_8b",

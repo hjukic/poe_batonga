@@ -1,5 +1,15 @@
 # Where we stopped — 2026-11-13
 
+> **v0.1.156 (2026-12-06): Mobalytics' Acts 2-4 layouts, checked** (owner: "can you use
+> browser and open those mobalytics layouts"). Read in the browser; their "opposite the
+> entrance" measured over every layout: 12 places lie straight across the zone from the entrance
+> whatever its turn (Halani Gates' Jamanra, Lost City exit, Bone Pits, Deshar, Spires' Tor Gul,
+> Sandswept Marsh exit and Orok Campsite, Azak Bog's Ignagduk, Singing Caverns' Diamora, Mud
+> Burrow...): "Straight across ..." with their visible clues. Rudja is at the top of the Mawdun
+> Mine's map; the Valley's seals lie left, up and up-right of the entrance. The Azak Bog note
+> "The boss arena is at the top" was wrong and is gone. To test: the Act 2 lines from the Mawdun
+> Mine on (the owner is in Act 2 now).
+
 > **v0.1.155 (2026-12-06): more directions from the layouts** (owner: "can you now review all
 > the zones and check if we can improve on layout guides"). Where no one direction holds in
 > every layout, two neighbouring ones may ("Up-left or up"): 25 places of 118 have a direction

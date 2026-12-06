@@ -167,9 +167,59 @@ the way." (`data`, Angormus, Celteron). The Jungle Ruins' exit to the Infested B
 0.19 of the zone's span from the Venom Crypts' in every layout (Celteron's "Close to the Venom
 Crypts' exit.", now also `data`); Aggorat's exit to the Black Chambers is next to the node
 tagged `sacrifice_river` in every layout (Celteron's red canal). The graphs' edge kinds are
-mostly tile joints (`woods_cliff`, `rooms`), not something the player sees. Mobalytics' layout
-guides for Acts 2 to 4 (`mobalytics.gg/poe-2/guides/campaign-layout-act-2` to `-4`) refuse
-automated reads (HTTP 403): not imported.
+mostly tile joints (`woods_cliff`, `rooms`), not something the player sees.
+
+### Straight across, and thirds of the map (v0.1.156)
+
+Mobalytics' layout guides for Acts 2 to 4 (source `codex` in act2.json to act4.json; read in the
+browser on 2026-12-06, owner: "can you use browser and open those mobalytics layouts") say of
+many zones that the boss or exit is "opposite the entrance". Measured: `across` in
+`scripts/zone-layout.mjs` holds when, in every layout, every node of the place lies within 25°
+of the line from the entrance through the zone's middle (the mean of its nodes) and at least
+0.45 of the way to the farthest node. It holds however the zone is turned or mirrored, so it
+holds where no compass word does. Said "Straight across" (Mobalytics' visible clue after it
+where one fits):
+
+| Zone | Place (row) | Widest off the line | Depth | Line |
+|---|---|---|---|---|
+| Mud Burrow | The Devourer | 6° | 0.81–1.00 | "Straight across from the entrance." |
+| Traitor's Passage | The Halani Gates | 18° | 0.73–1.00 | "Straight across; stairs always lead up." |
+| The Halani Gates | Jamanra | 13° | 0.61–0.78 | "Straight across: follow the bridges." |
+| The Lost City | Buried Shrines | 8° | 0.79–0.96 | "Straight across; exit tile shaped like wings." |
+| The Bone Pits | Iktab & Ekbab | 23° | 0.77–1.00 | "Straight across; green fires mark the path." |
+| Deshar | Vultures; Path of Mourning | 22°, 16° | 0.47–0.64, 0.60–0.84 | "Straight across: green, rotten ground."; "Straight across from the entrance." |
+| The Spires of Deshar | Tor Gul | 18° | 0.51–0.67 | "Straight across from the entrance." |
+| Sandswept Marsh | Ziggurat Encampment; Orok Campsite | 17°, 16° | 0.68–0.95, 0.74–1.00 | "Straight across from the entrance."; "Straight across, at the edge; kill both rares." |
+| The Azak Bog | Ignagduk | 10° | 0.80–0.92 | "Straight across from the entrance." |
+| Singing Caverns | Diamora | 22° | 0.46–0.82 | "Straight across; louder singing is closer." |
+
+Farmlands, the Infested Barrens, the Machinarium, Ngakanu and the Abandoned Prison have places
+straight across too; their compass lines already hold. `mapThirds`: a place in the same third
+of the whole map in every layout. Rudja is in the top third of the Mawdun Mine in all 4 layouts
+(Mobalytics: "keep moving upward"): "At the top of the map; bring fire resistance." Also from
+the graphs: the Valley of the Titans' three seal shrines lie left, up and up-right of the
+entrance, one each, in all 4 layouts ("Seals: left, up and up-right of the entrance."), and the
+Arastas exit to the Excavation up or up-right ("Up or up-right from the entrance."). New places
+for these, with the room files' proof in their notes: the Mud Burrow's `boss`, the Mawdun Mine's
+`bossman`, the Bone Pits' `boss`, the Valley's `shrine_1` to `shrine_3`, Arastas'
+`exit:G4_10`. Count Geonor is right of the Ogham Manor's entrance in all 16 layouts (`boss`,
+the Baron's arena), but the Manor has floors and the graph is drawn flat: not said.
+
+Mobalytics' clues taken without a measure: Buried Shrines' way down, "Look for a crown-shaped
+tile past a bridge."; the Spires, "Get Tor Gul's checkpoint first: swarms spawn." (the Sisters'
+shrine). The route's note "The boss arena is at the top" (Azak Bog, Domistae) is removed:
+Ignagduk is anywhere from 0.17 to 0.95 down the map; he is straight across.
+
+Mobalytics' claims the graphs do not back: the Temple of Chaos "always at the top" of the
+Chimeral Wetlands (0.00 to 0.85 down the map); Ignagduk "in the top right quadrant"; Silverfist
+"most often in the top third" (no third holds; "most often" is said by Mobalytics too). Not
+measurable from the graphs: which way a tile faces (Xyclucian's arena "always faces West", the
+Buried Shrines' boss tile "facing Northeast").
+
+`scripts/directions.test.mjs` checks every such line: a line that starts "Straight across" holds
+`across` for its place, "… of the map" a third, "Seals: left, up and up-right of the entrance"
+one word for each of the row's places and a place for each word; and a place that holds a
+heading or `across` has a line that says one that holds.
 
 Clues brought back with the directions, now that nothing else shows where these places are
 (B1 had taken them out as vague, "Removed during polish (B1)"): the Hunting Grounds' blood
