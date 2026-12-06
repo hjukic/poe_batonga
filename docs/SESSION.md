@@ -1,5 +1,12 @@
 # Where we stopped — 2026-11-13
 
+> **v0.1.145 (2026-12-06): the Red Vale's "Portal to town" waits for the Rust King** (owner: "i
+> red vale when i done quests it says quests completed, shouldnt it say travel to clearfell?").
+> The owner went to town 20 s after entering the Red Vale and came back: that trip ticked the
+> row, so the finished zone said "quests completed". The row now waits for the King to rise
+> (`obelisks-of-rust`, his logged line). Other zones' "Portal to town" rows still wait only for
+> the zone's entry: a quick town trip ticks them the same way.
+
 > **v0.1.144 (2026-12-06): no hiding during boss fights, no cauldron line** (owner: "the toggle
 > hide during boss fight can be removed we dont needs that"; "remove that infos about medium
 > flasks in areagne hut"). The setting and the hiding are gone; a boss fight is still followed

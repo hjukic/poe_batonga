@@ -32,8 +32,8 @@
       "kind": "objective",
       "alsoFrom": ["G1_4"],
       "parts": [{ "text": "Portal to town" }],
-      "trigger": { "type": "zoneEntered", "area": "G1_town", "after": "enter-red-vale" },
-      "evidence": "Zone-generation line, counted only once enter-red-vale is done (The Red Vale was entered): the log cannot see kill-rust-king, the step meant."
+      "trigger": { "type": "zoneEntered", "area": "G1_town", "after": "obelisks-of-rust" },
+      "evidence": "Zone-generation line, counted only once obelisks-of-rust is done (the Rust King has risen; his line is logged): a trip to town before that is not the way on (the owner's Red Vale of 2026-12-06: to town 20 s after entering, the row was ticked and the finished zone said \"quests completed\"). The log cannot see kill-rust-king, the step meant; the player may leave before he is quiet for 30 s."
     }
   ]
 }

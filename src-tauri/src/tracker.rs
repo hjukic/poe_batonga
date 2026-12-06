@@ -3665,9 +3665,11 @@ mod tests {
         enter_zone(&routes, &mut progress, "G1_town");
         enter_zone(&routes, &mut progress, "G1_2");
         assert_eq!(town.current_visit(&progress), 6);
-        for area in ["G1_4", "G1_5", "G1_town"] {
+        for area in ["G1_4", "G1_5"] {
             enter_zone(&routes, &mut progress, area);
         }
+        say(&routes, &mut progress, "Ghostly Voice", "This is our land. We stand united!");
+        enter_zone(&routes, &mut progress, "G1_town");
         assert_eq!(town.current_visit(&progress), 1);
         // A zone left once: one visit.
         let riverbank = routes.iter().find(|r| r.zone.id == "G1_1").unwrap();
@@ -4696,7 +4698,14 @@ mod tests {
     /// The planned entries before the first entry of `area` from `from` on.
     fn planned_up_to(inner: &mut Inner, area: &str, from: usize) {
         let stop = from + PLANNED[from..].iter().position(|a| *a == area).unwrap();
-        play(inner, &PLANNED[..stop].iter().map(|a| enter(a)).collect::<Vec<_>>());
+        // In the Red Vale the Rust King rises: its portal row waits for that.
+        let lines = PLANNED[..stop].iter().flat_map(|a| [Some(enter(a)), (*a == "G1_5").then(rust_king_rises)]).flatten();
+        play(inner, &lines.collect::<Vec<_>>());
+    }
+
+    /// The Rust King rising at the third obelisk: the line that ticks `obelisks-of-rust`.
+    fn rust_king_rises() -> String {
+        npc("Ghostly Voice", "This is our land. We stand united!")
     }
 
     /// The start of Act 1, as planned, up to the first Grelwood entry.
@@ -4767,6 +4776,7 @@ mod tests {
             let mut inner = playing();
             to_the_grelwood(&mut inner);
             shows(&mut inner, "G1_5", &["obelisks-of-rust", "kill-rust-king", "red-vale-portal-town"], &[]);
+            play(&mut inner, &[rust_king_rises()]);
             shows(&mut inner, "G1_town", &["renly-runed-spikes", "town-to-grelwood"], &["renly-support-gem", "renly-runed-spikes", "town-to-grelwood"]);
             shows(&mut inner, "G1_4", &SEALS, &[]);
             if grab_with_the_seals {
@@ -4806,6 +4816,7 @@ mod tests {
         shows(&mut inner, "G1_4", &GRELWOOD_FIRST, &GRELWOOD_FIRST_ALL);
         assert!(!inner.progress.completed.contains_key("town-to-grelwood"));
         shows(&mut inner, "G1_5", &["obelisks-of-rust", "kill-rust-king", "red-vale-portal-town"], &[]);
+        play(&mut inner, &[rust_king_rises()]);
         shows(&mut inner, "G1_town", &["renly-runed-spikes", "town-to-grelwood"], &["renly-support-gem", "renly-runed-spikes", "town-to-grelwood"]);
     }
 
@@ -5203,10 +5214,28 @@ mod tests {
         // The Grelwood's seals visit brings Areagne along while she lives.
         let mut inner = playing();
         to_the_grelwood(&mut inner);
-        play(&mut inner, &[enter("G1_5"), enter("G1_town"), enter("G1_4")]);
+        play(&mut inner, &[enter("G1_5"), rust_king_rises(), enter("G1_town"), enter("G1_4")]);
         assert_eq!(rows(&inner, false), ["kill-areagne", "runic-seals", "grelwood-portal-town"]);
         toggle(&inner.routes.clone(), &mut inner.progress, "kill-areagne").unwrap();
         assert_eq!(rows(&inner, false), ["runic-seals", "grelwood-portal-town"]);
+    }
+
+    /// The owner's Red Vale of 2026-12-06: to town 20 s after entering and back. That trip is not
+    /// the way on: "Portal to town" stays open until the Rust King has risen, and the town entry
+    /// after that ticks it, so the finished zone lists it instead of "quests completed".
+    #[test]
+    fn a_trip_to_town_before_the_rust_king_rises_leaves_the_red_vales_portal_row_open() {
+        let mut inner = playing();
+        to_the_grelwood(&mut inner);
+        play(&mut inner, &[enter("G1_5"), enter("G1_town"), enter("G1_5")]);
+        assert!(!inner.progress.completed.contains_key("red-vale-portal-town"));
+        assert_eq!(rows(&inner, false), ["obelisks-of-rust", "kill-rust-king", "red-vale-portal-town"]);
+        play(&mut inner, &[npc("Ghostly Voice", "This is our land. We stand united!")]);
+        toggle(&inner.routes.clone(), &mut inner.progress, "kill-rust-king").unwrap();
+        let open: Vec<String> = inner.view().steps.iter().filter(|s| s.visit == inner.view().visit && s.state != "done").map(|s| s.id.clone()).collect();
+        assert_eq!(open, ["red-vale-portal-town"], "the finished zone still says where to go");
+        play(&mut inner, &[enter("G1_town")]);
+        assert_eq!(inner.progress.completed["red-vale-portal-town"].source, "log");
     }
 
     /// Council round 2 (Opus's replays). Act 4: Kingsmarch reached from Journey's End is the

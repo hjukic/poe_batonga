@@ -60,7 +60,9 @@ later one, other than the earlier's, or the earlier would never tick
 (`no_log_event_ticks_two_steps_of_one_list`, which also covers two lists of one zone). How visits and `until` work:
 [architecture](architecture.md), "Visits". Five return steps (`red-vale-portal-town`, `town-to-grelwood`,
 `grelwood-portal-town`, `apex-portal-town`, `molten-portal-town`) had an `after` naming a step
-the log cannot tick; they now name the nearest earlier step it can.
+the log cannot tick; they now name the nearest earlier step it can. The Red Vale's portal row
+waits for the Rust King to rise (`obelisks-of-rust`), not only for the zone's entry: a trip to
+town before that is not the way on (owner, 2026-12-06).
 
 ## How a trigger works
 
