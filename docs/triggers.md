@@ -44,7 +44,8 @@ line, when it comes, makes it a logged kill. The same source marks a row whose q
 game's quest tracker (above); such a tick starts no fight, and ends one only for the boss's
 own kill row. While "Optional content" is off, an optional boss
 (Kedge Bay's Doran, Traitor's Passage's Balbala) starts no fight: its row is not listed, so it
-neither hides the panel nor becomes "probably done"; its kill line still ticks it.
+does not become "probably done"; its kill line still ticks it. A fight no longer hides the
+overlay (owner, 2026-12-06: "the toggle hide during boss fight can be removed").
 
 Each row the panel gets says whether the app can tick it by itself in this run
 (`tracked`): a log trigger, a boss kill (its fight starts when the boss speaks) and, while

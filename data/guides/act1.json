@@ -94,16 +94,6 @@
      ],
      "kind": "tip",
      "until": "enter-red-vale"
-    },
-    {
-     "text": "The cauldron in Areagne's hut: medium flasks.",
-     "kind": "tip",
-     "until": "enter-red-vale",
-     "src": [
-      "maxroll-secrets",
-      "maxroll-ls",
-      "angormus"
-     ]
     }
    ]
   },

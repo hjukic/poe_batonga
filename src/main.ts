@@ -203,7 +203,6 @@ document.querySelector<HTMLElement>('#app')!.innerHTML = `
     <hr />
     <!-- Only where the app can tell whether the game is on screen (Status.watchesGame). -->
     <label class="row" id="auto-hide-row" hidden><span>Hide when game is off screen</span><input id="auto-hide" type="checkbox" checked /></label>
-    <label class="row"><span>Hide during boss fights</span><input id="fight-hide" type="checkbox" checked /></label>
     <hr />
     <form id="character-form" class="character-form">
       <label for="character-name">Character</label>
@@ -904,10 +903,6 @@ const sendCompassEnabled = () => {
   void invoke('set_compass_enabled', { enabled: compassEnabled.checked }).catch(console.error);
 };
 compassEnabled.addEventListener('change', () => { keep('compass-enabled', compassEnabled.checked); sendCompassEnabled(); });
-const fightHide = $<HTMLInputElement>('#fight-hide');
-fightHide.checked = stored('fight-hide', true);
-const sendFightHide = () => isTauri() && void invoke('set_fight_hide', { enabled: fightHide.checked }).catch(console.error);
-fightHide.addEventListener('change', () => { keep('fight-hide', fightHide.checked); sendFightHide(); });
 const mapPreview = $<HTMLInputElement>('#map-preview');
 mapPreview.checked = stored('map-preview', false);
 const zoneGuide = $<HTMLInputElement>('#zone-guide-enabled');
@@ -1272,7 +1267,6 @@ async function start() {
     await step('tracker_state', async () => renderTracker(await invoke<TrackerView>('tracker_state')));
     sendCompassOptional();
     sendAutoHide();
-    sendFightHide();
     sendCompassEnabled();
     fitWindow();
   } catch (error) {

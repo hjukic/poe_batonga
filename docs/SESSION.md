@@ -1,5 +1,11 @@
 # Where we stopped — 2026-11-13
 
+> **v0.1.144 (2026-12-06): no hiding during boss fights, no cauldron line** (owner: "the toggle
+> hide during boss fight can be removed we dont needs that"; "remove that infos about medium
+> flasks in areagne hut"). The setting and the hiding are gone; a boss fight is still followed
+> for its "probably done" tick. The Grelwood's line "The cauldron in Areagne's hut: medium
+> flasks." is gone.
+
 > **v0.1.143 (2026-12-06): the Grelwood's places on a diamond** (owner: "with that diamon setup
 > in grelwood i meant arent the points of interest in kind of diamond layout?"). v0.1.142 drew
 > the zone's edge, which was not meant: now the four places are the diamond, as the layout files

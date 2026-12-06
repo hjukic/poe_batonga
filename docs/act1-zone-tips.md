@@ -31,8 +31,8 @@ read in a second, mid-run: a few words, the one thing that matters.
   text ... its a noise"): how often a pattern holds is kept in the table below, not in
   the hint. Digits only on level lines ("Level 7 first.") and town errands.
 - No rewards for what you do anyway ("Kill Beira", not "+10% cold res"). What a place
-  gives may be said where it is the point of the line (Areagne's cauldron, the Red Vale's
-  weapon racks).
+  gives may be said where it is the point of the line (the Red Vale's weapon racks).
+  Areagne's cauldron (medium flasks) is not said: the owner had it removed on 2026-12-06.
 - Side content is an optional row of the checklist; its reason stays on the row (the
   reward on the right), the hint says only where it is.
 - No lists, no numbered tips, no tooltips on rows or hints.
@@ -335,7 +335,7 @@ Taken in v0.1.124:
   Candlemass after Geonor, while his loot drops.
 - The row "Talk to Una" at the Tree of Souls is gone: he portals out after the seals and
   talks to her in town (`town-una-roots`); the seals row says so.
-- Confirmed (source added): the Red Vale upstream, the weapon racks, Areagne's cauldron,
+- Confirmed (source added): the Red Vale upstream, the weapon racks, Areagne's cauldron (removed 2026-12-06),
   Una's song skipped, Lachlann near the entrance (removed), the Memorial Gate respawn, checkpoint
   travel (removed), the Hunting Grounds' edges, blood trails and signposts, the Executioner's wall, the
   Manor's floors, level 14 for Geonor.

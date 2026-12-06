@@ -282,8 +282,8 @@ test("hints follow contract 3's rows", () => {
   assert.equal(guide.zones.G1_4.general[0].until, 'enter-red-vale', 'the "exit first" trick ends with the first visit');
   // Lines that must not show at the wrong moment (review of 2026-11-13).
   assert.ok(lines('G1_7', 'kill-lachlann').some((t) => /comes later/.test(t)), 'the ring line says the Hooded One comes later');
-  assert.ok(!lines('G1_4', 'kill-areagne').some((t) => /cauldron/.test(t)), 'the cauldron line outlives the kill row');
-  assert.ok(guide.zones.G1_4.general.some((h) => /cauldron/.test(h.text) && h.until === 'enter-red-vale'));
+  // Owner, 2026-12-06: "remove that infos about medium flasks in areagne hut".
+  assert.ok(![...guide.zones.G1_4.general, ...Object.values(guide.zones.G1_4.hints ?? {}).flat()].some((h) => /cauldron|flask/i.test(h.text)), 'no cauldron line');
   assert.ok(!(guide.zones.G1_6.general ?? []).some((h) => /Una/.test(h.text)), "no Una line on the Grim Tangle's waypoint grab");
   assert.ok(lines('G1_6', 'enter-cemetery').some((t) => /Una/.test(t)));
 });

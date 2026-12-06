@@ -683,7 +683,6 @@ fn watch(app: tauri::AppHandle, mut column: impl Column) {
             if inner.screen_watch() != character {
                 return;
             }
-            let fighting = inner.fight.is_some();
             let mut changed = false;
             for c in &confirmed {
                 changed |= inner.apply_screen(&c.quest, &c.orders, &c.evidence, c.watched, c.gone);
@@ -695,11 +694,6 @@ fn watch(app: tauri::AppHandle, mut column: impl Column) {
             inner.sync_navigation(&app);
             let _ = app.emit("tracker-state", inner.view());
             inner.settle_fight();
-            let now = inner.fight.is_some();
-            drop(inner);
-            if now != fighting {
-                crate::set_fight(&app, now);
-            }
         });
     }
 }

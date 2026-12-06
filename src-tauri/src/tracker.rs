@@ -1239,7 +1239,7 @@ fn zone_since_start(text: &str) -> bool {
     after.contains("Generating level ") || last.is_none()
 }
 
-/// A boss fight under way: the overlay stays out of the way until it is over. It starts
+/// A boss fight under way, for the kill it may tick "likely" (`settle_fight`). It starts
 /// when a boss of the zone whose kill step is open speaks (live lines only), and ends
 /// when that step is ticked, the player dies or changes zone, or the boss has said
 /// nothing for `FIGHT_QUIET` (bosses bark every few seconds while they fight; one that
@@ -1310,7 +1310,7 @@ pub const LIKELY: &str = "likely";
 /// boss is not dead. True when a row opened again.
 ///
 /// With `skip_optional` ("Optional content" off) an optional boss starts no fight: its row is
-/// not listed, so it neither hides the panel nor is ticked "likely" (Kedge Bay's Doran). Its kill
+/// not listed, so it is not ticked "likely" (Kedge Bay's Doran). Its kill
 /// line, when it has one, still ticks it (`apply`).
 pub fn hear_boss(routes: &[Route], progress: &mut Progress, fight: &mut Option<Fight>, skip_optional: bool, speaker: &str, text: &str) -> bool {
     let area = progress.current_area.clone().unwrap_or_default();
@@ -2268,7 +2268,6 @@ fn process(app: &AppHandle, path: &str, file: (Option<u64>, u64), bytes: &[u8], 
     let recorder = app.state::<crate::layout::Recorder>();
     let tracker = app.state::<Tracker>();
     let mut inner = crate::relock(&tracker.0);
-    let fighting = inner.fight.is_some();
     let was_in_zone = inner.in_zone;
     let mut changed = inner.progress.log_path.as_deref() != Some(path);
     let running = crate::game::running() == Some(true);
@@ -2314,12 +2313,8 @@ fn process(app: &AppHandle, path: &str, file: (Option<u64>, u64), bytes: &[u8], 
         inner.save();
         let _ = app.emit("tracker-state", inner.view());
     }
-    let now = inner.fight.is_some();
     let in_zone = inner.in_zone;
     drop(inner);
-    if now != fighting {
-        crate::set_fight(app, now);
-    }
     if in_zone != was_in_zone {
         let _ = app.emit("in-zone", in_zone);
     }
@@ -2349,7 +2344,6 @@ fn set_in_zone(app: &AppHandle, in_zone: bool) {
     }
     drop(inner);
     if !changed && !profile_changed { return; }
-    if !in_zone { crate::set_fight(app, false); }
     let _ = app.emit("in-zone", in_zone);
 }
 
@@ -2368,11 +2362,7 @@ fn tick_map_kills(app: &AppHandle) {
     inner.sync_navigation(app);
     inner.save();
     let _ = app.emit("tracker-state", inner.view());
-    let fight_over = inner.settle_fight();
-    drop(inner);
-    if fight_over {
-        crate::set_fight(app, false);
-    }
+    inner.settle_fight();
 }
 
 /// Between log lines: ends a fight whose boss has gone quiet.
@@ -2380,15 +2370,11 @@ fn settle_quiet_fight(app: &AppHandle) {
     let tracker = app.state::<Tracker>();
     let mut inner = crate::relock(&tracker.0);
     let before = inner.progress.completed.len();
-    let ended = inner.settle_fight();
+    inner.settle_fight();
     if inner.progress.completed.len() != before {
         inner.sync_navigation(app);
         inner.save();
         let _ = app.emit("tracker-state", inner.view());
-    }
-    drop(inner);
-    if ended {
-        crate::set_fight(app, false);
     }
 }
 
@@ -4571,7 +4557,7 @@ mod tests {
     }
 
     /// F9: with "Optional content" off an optional boss (Kedge Bay's Doran) starts no fight, so
-    /// it neither hides the panel nor is ticked "probably done"; on, it does as before. Its kill
+    /// it is not ticked "probably done"; on, it is as before. Its kill
     /// line still ticks its row.
     #[test]
     fn an_optional_boss_starts_no_fight_while_optional_rows_are_off() {

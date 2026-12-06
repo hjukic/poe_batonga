@@ -23,8 +23,8 @@ over the game that says what to do in the zone you are in.
   selection and creation screens and from the log; until then it says "Character not known
   yet" and holds the ticks for it. Settings → Character sets it by hand.
 
-The overlay hides during a boss fight and, on Hyprland, while the game is closed or its
-workspace is not shown (both settings). Problems are said under the top bar ("Game log not
+On Hyprland the overlay hides while the game is closed or its workspace is not shown (a
+setting). Problems are said under the top bar ("Game log not
 found", "Quest tracker not read", "Progress not saved"). The radar (a compass needle from the
 minimap and the big map) is parked: `RADAR` in `src-tauri/src/main.rs` is off, and its
 settings are hidden ([PLAN.md](PLAN.md)).

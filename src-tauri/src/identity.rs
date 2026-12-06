@@ -377,7 +377,6 @@ pub fn identity_observed(app: AppHandle, epoch: u64, seq: u64, result: ScreenRes
     drop(inner);
     if returned_to_menu {
         let _ = app.emit("in-zone", false);
-        crate::set_fight(&app, false);
     }
     Ok(())
 }
