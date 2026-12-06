@@ -36,12 +36,6 @@
   },
   "G1_2": {
    "hints": {
-    "enter-mud-burrow": {
-     "text": "By the waypoint.",
-     "src": [
-      "codex"
-     ]
-    },
     "abandoned-stash": {
      "text": "Campsite: the side away from the waypoint.",
      "src": [
@@ -172,23 +166,13 @@
   },
   "G1_7": {
    "hints": {
-    "ancient-ruins": [
-     {
-      "text": "By a checkpoint.",
-      "src": [
-       "codex",
-       "maxroll",
-       "maxroll-secrets"
-      ]
-     },
-     {
-      "text": "Use a Transmutation Orb on the ring at once.",
-      "kind": "tip",
-      "src": [
-       "celteron"
-      ]
-     }
-    ],
+    "ancient-ruins": {
+     "text": "Use a Transmutation Orb on the ring at once.",
+     "kind": "tip",
+     "src": [
+      "celteron"
+     ]
+    },
     "enter-mausoleum": [
      {
       "text": "Level 7 first.",
@@ -242,15 +226,6 @@
    },
    "general": [
     {
-     "text": "Click the waypoint at the entrance.",
-     "kind": "tip",
-     "until": "enter-mausoleum",
-     "src": [
-      "angormus",
-      "celteron"
-     ]
-    },
-    {
      "text": "Hug the wall to find all three gates.",
      "src": [
       "celteron"
@@ -260,22 +235,14 @@
   },
   "G1_8": {
    "hints": {
-    "kill-draven": [
-     {
-      "text": "Opposite corner, past the wheel tile.",
-      "src": [
-       "codex",
-       "angormus",
-       "celteron"
-      ]
-     },
-     {
-      "text": "Big ribs mark his arena.",
-      "src": [
-       "celteron"
-      ]
-     }
-    ],
+    "kill-draven": {
+     "text": "Opposite corner, past the wheel tile.",
+     "src": [
+      "codex",
+      "angormus",
+      "celteron"
+     ]
+    },
     "forgotten-riches": {
      "text": "By a checkpoint; switch on a pillar nearby.",
      "src": [
@@ -323,15 +290,6 @@
    "hints": {
     "kill-crowbell": [
      {
-      "text": "Follow the blood trails.",
-      "src": [
-       "codex",
-       "poe2way",
-       "angormus",
-       "celteron"
-      ]
-     },
-     {
       "text": "Roll when he leaps: the slam can one-shot.",
       "src": [
        "domistae",
@@ -347,12 +305,6 @@
       ]
      }
     ],
-    "small-ritual": {
-     "text": "In the middle.",
-     "src": [
-      "codex"
-     ]
-    },
     "hunting-grounds-to-freythorn": [
      {
       "text": "Level 8 first.",
@@ -401,23 +353,14 @@
       "celteron"
      ]
     },
-    "kill-king-in-the-mists": [
-     {
-      "text": "Arena often opposite the entrance.",
-      "src": [
-       "codex",
-       "data"
-      ]
-     },
-     {
-      "text": "Meditation: stand still. Dance: keep moving.",
-      "src": [
-       "poevault",
-       "domistae"
-      ],
-      "kind": "boss"
-     }
-    ]
+    "kill-king-in-the-mists": {
+     "text": "Meditation: stand still. Dance: keep moving.",
+     "src": [
+      "poevault",
+      "domistae"
+     ],
+     "kind": "boss"
+    }
    }
   },
   "G1_13_1": {
@@ -540,15 +483,6 @@
       "below": 14
      },
      {
-      "text": "Each floor: go the opposite way; far end.",
-      "src": [
-       "codex",
-       "poe2way",
-       "data",
-       "angormus"
-      ]
-     },
-     {
       "text": "Floor three: past the table; else dead end.",
       "src": [
        "angormus"
@@ -560,13 +494,6 @@
        "poevault"
       ],
       "kind": "boss"
-     },
-     {
-      "text": "Roll behind his swings; keep him mid-arena.",
-      "kind": "boss",
-      "src": [
-       "celteron"
-      ]
      }
     ]
    }
@@ -584,29 +511,9 @@
      "until": "town-to-grim-tangle"
     },
     {
-     "text": "A better weapon, if a vendor has one.",
-     "src": [
-      "gtd"
-     ],
-     "kind": "tip",
-     "after": "enter-clearfell",
-     "until": "town-to-grim-tangle"
-    },
-    {
      "text": "Level 10: the next weapon base from a vendor.",
      "src": [
       "gtd"
-     ],
-     "kind": "tip",
-     "after": "town-to-grim-tangle",
-     "until": "town-to-hunting-grounds",
-     "below": 12
-    },
-    {
-     "text": "Level 10: greater flasks from Una, if needed.",
-     "src": [
-      "maxroll-ls",
-      "celteron"
      ],
      "kind": "tip",
      "after": "town-to-grim-tangle",

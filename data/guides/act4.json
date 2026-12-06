@@ -86,22 +86,13 @@
       ]
      }
     ],
-    "kill-forael": [
-     {
-      "text": "Hug the outside wall to the chapel door.",
-      "src": [
-       "angormus",
-       "celteron"
-      ]
-     },
-     {
-      "text": "Pick life recovery from flasks.",
-      "kind": "tip",
-      "src": [
-       "angormus"
-      ]
-     }
-    ],
+    "kill-forael": {
+     "text": "Pick life recovery from flasks.",
+     "kind": "tip",
+     "src": [
+      "angormus"
+     ]
+    },
     "enter-solitary-confinement": {
      "text": "From the chapel: hug the inner edge.",
      "src": [
@@ -155,13 +146,6 @@
       "src": [
        "angormus",
        "celteron"
-      ]
-     },
-     {
-      "text": "Stay behind him.",
-      "kind": "boss",
-      "src": [
-       "angormus"
       ]
      },
      {
@@ -238,13 +222,6 @@
   },
   "G4_3_2": {
    "hints": {
-    "beckoning-clam": {
-     "text": "Hug the outside wall.",
-     "src": [
-      "angormus",
-      "celteron"
-     ]
-    },
     "kill-diamora": [
      {
       "text": "Follow her singing: louder is closer.",
@@ -360,15 +337,7 @@
    ]
   },
   "G4_11_1b": {
-   "hints": {
-    "enter-heart-of-the-tribe": {
-     "text": "Hug the outside wall.",
-     "src": [
-      "angormus",
-      "celteron"
-     ]
-    }
-   }
+   "hints": {}
   },
   "G4_11_2": {
    "hints": {

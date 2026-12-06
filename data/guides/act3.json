@@ -8,22 +8,8 @@
  "zones": {
   "G3_1": {
    "hints": {
-    "kill-rootdredge": {
-     "text": "Through the middle of the zone.",
-     "src": [
-      "angormus",
-      "celteron"
-     ]
-    },
     "orok-campsite-basket": {
      "text": "At the very edge; kill both rares first.",
-     "src": [
-      "angormus",
-      "celteron"
-     ]
-    },
-    "enter-ziggurat-encampment": {
-     "text": "Along the edge, often over a bridge.",
      "src": [
       "angormus",
       "celteron"
@@ -219,15 +205,7 @@
    }
   },
   "G3_8": {
-   "hints": {
-    "molten-vault-wp": {
-     "text": "Bottom path, straight out; up when forced.",
-     "src": [
-      "angormus",
-      "celteron"
-     ]
-    }
-   }
+   "hints": {}
   },
   "G3_9": {
    "hints": {
@@ -320,33 +298,18 @@
      "src": [
       "angormus"
      ]
-    },
-    "sacrificial-heart": {
-     "text": "Only Vaal Goliaths drop it.",
-     "kind": "tip",
-     "src": [
-      "celteron"
-     ]
     }
    }
   },
   "G3_16": {
    "hints": {
-    "enter-black-chambers": [
-     {
-      "text": "After the altar: checkpoint back to the exit.",
-      "kind": "tip",
-      "src": [
-       "angormus"
-      ]
-     },
-     {
-      "text": "Follow the red canal.",
-      "src": [
-       "celteron"
-      ]
-     }
-    ]
+    "enter-black-chambers": {
+     "text": "After the altar: checkpoint back to the exit.",
+     "kind": "tip",
+     "src": [
+      "angormus"
+     ]
+    }
    }
   },
   "G3_17": {

@@ -510,6 +510,36 @@ The rule is in "How hints are written". Kept here so a line can be brought back:
 | G1_7 | enter-tomb | Halfway in, on the other side wall. | On the opposite side wall. |
 | G4_7 | kill-scourge-of-the-skies | Keep moving behind him: dodge his slam. | Stay behind him. |
 
+## Removed during polish (B1)
+
+| Zone | Step | Line |
+|---|---|---|
+| G1_2 | enter-mud-burrow | By the waypoint. |
+| G1_7 | ancient-ruins | By a checkpoint. |
+| G1_7 | general | Click the waypoint at the entrance. |
+| G1_8 | kill-draven | Big ribs mark his arena. |
+| G1_11 | kill-crowbell | Follow the blood trails. |
+| G1_11 | small-ritual | In the middle. |
+| G1_12 | kill-king-in-the-mists | Arena often opposite the entrance. |
+| G1_15 | kill-geonor | Each floor: go the opposite way; far end. |
+| G1_15 | kill-geonor | Roll behind his swings; keep him mid-arena. |
+| G1_town | general | A better weapon, if a vendor has one. |
+| G1_town | general | Level 10: greater flasks from Una, if needed. |
+| G2_4_1 | kill-kabala | Snakes mean you are on her way. |
+| G2_4_1 | kill-kabala | Along a wall, rarely in the middle. |
+| G2_8 | kill-vultures | Hug the edge: pull them one at a time. |
+| G2_8 | the-unremembered | Hug the walls. |
+| G2_9_2 | kill-tor-gul | Hug the wall. |
+| G3_1 | kill-rootdredge | Through the middle of the zone. |
+| G3_1 | enter-ziggurat-encampment | Along the edge, often over a bridge. |
+| G3_8 | molten-vault-wp | Bottom path, straight out; up when forced. |
+| G3_14 | sacrificial-heart | Only Vaal Goliaths drop it. |
+| G3_16 | enter-black-chambers | Follow the red canal. |
+| G4_5_1 | kill-forael | Hug the outside wall to the chapel door. |
+| G4_7 | kill-scourge-of-the-skies | Stay behind him. |
+| G4_3_2 | beckoning-clam | Hug the outside wall. |
+| G4_11_1b | enter-heart-of-the-tribe | Hug the outside wall. |
+
 ## Not confirmed for 0.5.5 (check in 1.0)
 
 - Boss lines from poevault (Asinia's bone cage, Geonor's frost sigils, the King in the Mists'
