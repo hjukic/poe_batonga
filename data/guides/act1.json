@@ -109,22 +109,12 @@
   },
   "G1_5": {
    "hints": {
-    "obelisks-of-rust": [
-     {
-      "text": "Open weapon racks on the way: better weapons.",
-      "src": [
-       "gtd",
-       "angormus"
-      ],
-      "kind": "tip"
-     },
-     {
-      "text": "Obelisks hum off-screen: follow the sound.",
-      "src": [
-       "celteron"
-      ]
-     }
-    ]
+    "obelisks-of-rust": {
+     "text": "Obelisks hum off-screen: follow the sound.",
+     "src": [
+      "celteron"
+     ]
+    }
    }
   },
   "G1_6": {
@@ -137,13 +127,6 @@
       ],
       "kind": "level",
       "below": 5
-     },
-     {
-      "text": "Follow the caskets.",
-      "src": [
-       "data",
-       "codex"
-      ]
      },
      {
       "text": "Talk to Una, then respawn: skips her song.",
@@ -173,23 +156,14 @@
       "celteron"
      ]
     },
-    "enter-mausoleum": [
-     {
-      "text": "Level 7 first.",
-      "src": [
-       "gtd"
-      ],
-      "kind": "level",
-      "below": 7
-     },
-     {
-      "text": "On a side wall.",
-      "src": [
-       "data",
-       "codex"
-      ]
-     }
-    ],
+    "enter-mausoleum": {
+     "text": "Level 7 first.",
+     "src": [
+      "gtd"
+     ],
+     "kind": "level",
+     "below": 7
+    },
     "enter-tomb": {
      "text": "On the opposite side wall.",
      "src": [
@@ -207,22 +181,13 @@
      ],
      "kind": "tip"
     },
-    "kill-lachlann": [
-     {
-      "text": "Skips a long cutscene; Hooded One comes later.",
-      "src": [
-       "gtd"
-      ],
-      "kind": "tip"
-     },
-     {
-      "text": "Stand between him and the arena's centre.",
-      "kind": "boss",
-      "src": [
-       "celteron"
-      ]
-     }
-    ]
+    "kill-lachlann": {
+     "text": "Skips a long cutscene; Hooded One comes later.",
+     "src": [
+      "gtd"
+     ],
+     "kind": "tip"
+    }
    },
    "general": [
     {
@@ -254,57 +219,32 @@
   },
   "G1_9": {
    "hints": {
-    "haunted-treasure": [
-     {
-      "text": "At the junction: check both sides.",
-      "src": [
-       "angormus"
-      ]
-     },
-     {
-      "text": "Kill the ghost before you open it.",
-      "kind": "tip",
-      "src": [
-       "celteron"
-      ]
-     }
-    ],
-    "kill-asinia": [
-     {
-      "text": "Through the middle, far side.",
-      "src": [
-       "codex"
-      ]
-     },
-     {
-      "text": "Caged in bone? Break one wall to get out.",
-      "src": [
-       "poevault"
-      ],
-      "kind": "boss"
-     }
-    ]
+    "haunted-treasure": {
+     "text": "Kill the ghost before you open it.",
+     "kind": "tip",
+     "src": [
+      "celteron"
+     ]
+    },
+    "kill-asinia": {
+     "text": "Caged in bone? Break one wall to get out.",
+     "src": [
+      "poevault"
+     ],
+     "kind": "boss"
+    }
    }
   },
   "G1_11": {
    "hints": {
-    "kill-crowbell": [
-     {
-      "text": "Roll when he leaps: the slam can one-shot.",
-      "src": [
-       "domistae",
-       "poevault"
-      ],
-      "kind": "boss"
-     },
-     {
-      "text": "Stun him into the bell: a shorter bell phase.",
-      "kind": "boss",
-      "src": [
-       "celteron"
-      ]
-     }
-    ],
+    "kill-crowbell": {
+     "text": "Roll when he leaps: the slam can one-shot.",
+     "src": [
+      "domistae",
+      "poevault"
+     ],
+     "kind": "boss"
+    },
     "hunting-grounds-to-freythorn": [
      {
       "text": "Level 8 first.",
@@ -399,79 +339,44 @@
      ],
      "kind": "tip"
     },
-    "blacksmiths-chest": [
-     {
-      "text": "In the workshop with the smithing tools.",
-      "src": [
-       "maxroll-secrets"
-      ]
-     },
-     {
-      "text": "Keep the orb and rune for your next weapon.",
-      "kind": "tip",
-      "src": [
-       "celteron"
-      ]
-     }
-    ]
+    "blacksmiths-chest": {
+     "text": "Keep the orb and rune for your next weapon.",
+     "kind": "tip",
+     "src": [
+      "celteron"
+     ]
+    }
    }
   },
   "G1_14": {
    "hints": {
-    "enter-ogham-manor": [
-     {
-      "text": "Level 13 first.",
-      "src": [
-       "gtd"
-      ],
-      "kind": "level",
-      "below": 13
-     },
-     {
-      "text": "Follow the U round.",
-      "src": [
-       "codex",
-       "data"
-      ]
-     }
-    ],
-    "gallows-secret": [
-     {
-      "text": "Midway, by a checkpoint: up to the hanged man.",
-      "src": [
-       "maxroll-secrets",
-       "codex"
-      ]
-     },
-     {
-      "text": "Click the rope from below.",
-      "kind": "tip",
-      "src": [
-       "celteron"
-      ]
-     }
-    ]
+    "enter-ogham-manor": {
+     "text": "Level 13 first.",
+     "src": [
+      "gtd"
+     ],
+     "kind": "level",
+     "below": 13
+    },
+    "gallows-secret": {
+     "text": "Click the rope from below.",
+     "kind": "tip",
+     "src": [
+      "celteron"
+     ]
+    }
    }
   },
   "G1_15": {
    "hints": {
-    "kill-candlemass": [
-     {
-      "text": "First floor, far wall: read the Psalm.",
-      "src": [
-       "codex",
-       "maxroll-secrets",
-       "celteron"
-      ]
-     },
-     {
-      "text": "Or after Geonor, while his loot drops.",
-      "src": [
-       "angormus"
-      ],
-      "kind": "tip"
-     }
-    ],
+    "kill-candlemass": {
+     "text": "First floor, far wall: read the Psalm.",
+     "src": [
+      "codex",
+      "maxroll-secrets",
+      "celteron"
+     ]
+    },
     "kill-geonor": [
      {
       "text": "Level 14 first.",
@@ -481,12 +386,6 @@
       ],
       "kind": "level",
       "below": 14
-     },
-     {
-      "text": "Floor three: past the table; else dead end.",
-      "src": [
-       "angormus"
-      ]
      },
      {
       "text": "Keep off his frost sigils: they freeze you.",
@@ -514,6 +413,17 @@
      "text": "Level 10: the next weapon base from a vendor.",
      "src": [
       "gtd"
+     ],
+     "kind": "tip",
+     "after": "town-to-grim-tangle",
+     "until": "town-to-hunting-grounds",
+     "below": 12
+    },
+    {
+     "text": "Level 10: Una sells greater flasks.",
+     "src": [
+      "maxroll-ls",
+      "celteron"
      ],
      "kind": "tip",
      "after": "town-to-grim-tangle",

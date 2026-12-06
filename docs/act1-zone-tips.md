@@ -524,7 +524,6 @@ The rule is in "How hints are written". Kept here so a line can be brought back:
 | G1_15 | kill-geonor | Each floor: go the opposite way; far end. |
 | G1_15 | kill-geonor | Roll behind his swings; keep him mid-arena. |
 | G1_town | general | A better weapon, if a vendor has one. |
-| G1_town | general | Level 10: greater flasks from Una, if needed. |
 | G2_4_1 | kill-kabala | Snakes mean you are on her way. |
 | G2_4_1 | kill-kabala | Along a wall, rarely in the middle. |
 | G2_8 | kill-vultures | Hug the edge: pull them one at a time. |
@@ -539,6 +538,46 @@ The rule is in "How hints are written". Kept here so a line can be brought back:
 | G4_7 | kill-scourge-of-the-skies | Stay behind him. |
 | G4_3_2 | beckoning-clam | Hug the outside wall. |
 | G4_11_1b | enter-heart-of-the-tribe | Hug the outside wall. |
+
+**Shortened during polish (B1)**
+
+| Zone | Step | Was | Is |
+|---|---|---|---|
+| G1_town | general | Level 10: greater flasks from Una, if needed. | Level 10: Una sells greater flasks. |
+
+## Removed during polish (B2)
+
+Three rows keep two lines: `G1_6/enter-cemetery` (level target and Una skip), `G1_11/hunting-grounds-to-freythorn` (level target and locust route), and `G1_15/kill-geonor` (level target and frost safety). Zone lines remain separate.
+
+| Zone | Step | Line |
+|---|---|---|
+| G1_5 | obelisks-of-rust | Open weapon racks on the way: better weapons. |
+| G1_6 | enter-cemetery | Follow the caskets. |
+| G1_7 | enter-mausoleum | On a side wall. |
+| G1_7 | kill-lachlann | Stand between him and the arena's centre. |
+| G1_9 | haunted-treasure | At the junction: check both sides. |
+| G1_9 | kill-asinia | Through the middle, far side. |
+| G1_11 | kill-crowbell | Stun him into the bell: a shorter bell phase. |
+| G1_13_2 | blacksmiths-chest | In the workshop with the smithing tools. |
+| G1_14 | enter-ogham-manor | Follow the U round. |
+| G1_14 | gallows-secret | Midway, by a checkpoint: up to the hanged man. |
+| G1_15 | kill-candlemass | Or after Geonor, while his loot drops. |
+| G1_15 | kill-geonor | Floor three: past the table; else dead end. |
+| G2_4_3 | ignite-water-goddess | Walk to the far edge of her bed first. |
+| G2_7 | kill-zalmarath | Cross the middle bridge; stairs lead to him. |
+| G3_10 | chaos-trial-complete | Kill rares: they lower the timer. |
+| G3_6_2 | medium-soul-cores | Around the outside: the layout is fixed. |
+| G3_9 | kill-mektul | Keep out of the molten gold; kite him off it. |
+| G3_14 | kill-viper-napuatzi | Cross water whenever you can. |
+| G3_17 | kill-doryani | Two crossings, then to the middle. |
+| G4_5_1 | chapel-key | Only necromancers drop it. |
+| G4_5_2 | kill-the-prisoner | Hug the outside wall. |
+| G4_7 | kill-scourge-of-the-skies | Follow the counter-clockwise spiral to him. |
+| G4_3_2 | kill-diamora | Deepest section; statues line the way. |
+| G4_8b | kill-torvian | Hug the outside wall to him. |
+| G4_11_2 | kill-tavakai | Go uphill; a mid-zone checkpoint: wrong way. |
+| G4_11_2 | kill-tavakai | Stay on top of him; dodge phase two's shots. |
+| G4_10 | kill-benedictus | The exit is opposite the entrance. |
 
 ## Not confirmed for 0.5.5 (check in 1.0)
 

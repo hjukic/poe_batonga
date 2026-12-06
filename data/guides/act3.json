@@ -154,22 +154,13 @@
   },
   "G3_10": {
    "hints": {
-    "chaos-trial-complete": [
-     {
-      "text": "Kill rares: they lower the timer.",
-      "kind": "tip",
-      "src": [
-       "celteron"
-      ]
-     },
-     {
-      "text": "Click the altar before you leave.",
-      "kind": "tip",
-      "src": [
-       "celteron"
-      ]
-     }
-    ]
+    "chaos-trial-complete": {
+     "text": "Click the altar before you leave.",
+     "kind": "tip",
+     "src": [
+      "celteron"
+     ]
+    }
    }
   },
   "G3_6_1": {
@@ -186,22 +177,14 @@
   },
   "G3_6_2": {
    "hints": {
-    "medium-soul-cores": [
-     {
-      "text": "Around the outside: the layout is fixed.",
-      "src": [
-       "angormus"
-      ]
-     },
-     {
-      "text": "No core? Respawn at checkpoint: they move.",
-      "kind": "tip",
-      "src": [
-       "angormus",
-       "celteron"
-      ]
-     }
-    ]
+    "medium-soul-cores": {
+     "text": "No core? Respawn at checkpoint: they move.",
+     "kind": "tip",
+     "src": [
+      "angormus",
+      "celteron"
+     ]
+    }
    }
   },
   "G3_8": {
@@ -209,22 +192,12 @@
   },
   "G3_9": {
    "hints": {
-    "kill-mektul": [
-     {
-      "text": "Frost cores get you past the lava.",
-      "src": [
-       "angormus"
-      ]
-     },
-     {
-      "text": "Keep out of the molten gold; kite him off it.",
-      "kind": "boss",
-      "src": [
-       "angormus",
-       "celteron"
-      ]
-     }
-    ]
+    "kill-mektul": {
+     "text": "Frost cores get you past the lava.",
+     "src": [
+      "angormus"
+     ]
+    }
    },
    "general": [
     {
@@ -277,20 +250,12 @@
       "celteron"
      ]
     },
-    "kill-viper-napuatzi": [
-     {
-      "text": "Cross water whenever you can.",
-      "src": [
-       "angormus"
-      ]
-     },
-     {
-      "text": "Road splits: take the right, else down.",
-      "src": [
-       "celteron"
-      ]
-     }
-    ],
+    "kill-viper-napuatzi": {
+     "text": "Road splits: take the right, else down.",
+     "src": [
+      "celteron"
+     ]
+    },
     "enter-aggorat": {
      "text": "Level 39 first.",
      "kind": "level",
@@ -314,22 +279,13 @@
   },
   "G3_17": {
    "hints": {
-    "kill-doryani": [
-     {
-      "text": "Two crossings, then to the middle.",
-      "src": [
-       "angormus",
-       "celteron"
-      ]
-     },
-     {
-      "text": "Bring lightning res; circle in phase two.",
-      "kind": "boss",
-      "src": [
-       "celteron"
-      ]
-     }
-    ]
+    "kill-doryani": {
+     "text": "Bring lightning res; circle in phase two.",
+     "kind": "boss",
+     "src": [
+      "celteron"
+     ]
+    }
    }
   },
   "G3_2_2": {
