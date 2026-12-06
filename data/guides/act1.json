@@ -9,7 +9,7 @@
   "aoeah": "AOEAH, PoE 2 0.5 Campaign Speedrun & Fast Leveling Route Guide, 2026-05-22.",
   "domistae": "Domistae poe2-leveling, poe2_act1_guide.html at f682e2b (0.5.5): the route files' source; its boss notes.",
   "poevault": "poe-vault.com, Act 1 Boss Guide: each boss's attacks and phases (no date or version given; read 2026-11-13).",
-  "gtd": "GuyThatDies, \"I Spent One Month Making This Campaign Guide\", YouTube UdIsZHbhXOY, 2026-04-23 (0.5): the fastest route, zone by zone.",
+  "gtd": "GuyThatDies, \"I Spent One Month Making This Campaign Guide\", YouTube UdIsZHbhXOY, 2026-04-23 (0.5): the fastest route, zone by zone. And GuyThatDies on Mobalytics, \"How To: Campaign EXP\" (recommended level per zone, Acts 1-4) and \"How To Complete Act 1\" / \"Act 2\", updated 2026-12-01 (0.5); read 2026-12-06 in the browser.",
   "maxroll-ls": "ZiggyD, \"The Comprehensive League Start Leveling Guide\", Maxroll, for 0.5.5, updated 2026-09-08: gear and flask checkpoints by level.",
   "maxroll-secrets": "ZiggyD, \"Act 1 Campaign Secrets Guide\", Maxroll, updated 2025-08-27 (0.3.0): where each Act 1 secret is.",
   "angormus": "Angormus (speedrunner), \"A TOP SPEEDRUNNER Explains Path of Exile 2 | Complete Campaign Guide\", YouTube tm2qTidRc2E, 2026-12-01 (0.5.5, Acts 1-4): zone by zone, read from its auto-captions.",
@@ -358,12 +358,12 @@
   "G1_14": {
    "hints": {
     "enter-ogham-manor": {
-     "text": "Level 13 first.",
+     "text": "Level 12 first.",
      "src": [
       "gtd"
      ],
      "kind": "level",
-     "below": 13
+     "below": 12
     },
     "gallows-secret": {
      "text": "Click the rope from below.",

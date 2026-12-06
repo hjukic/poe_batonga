@@ -5,17 +5,36 @@
   "data": "The game's layout graphs: every possible layout of the zone, counted (scripts/zone-layout-stats.mjs).",
   "angormus": "Angormus (speedrunner), \"A TOP SPEEDRUNNER Explains Path of Exile 2 | Complete Campaign Guide\", YouTube tm2qTidRc2E, 2026-12-01 (0.5.5, Acts 1-4): zone by zone, read from its auto-captions.",
   "celteron": "Celteron, \"PoE2 Campaign Route\" (celteron.github.io/poe2-campaign-route, github.com/Celteron/poe2-campaign-route; route 0.1.0, Acts 1-4, read 2026-12-04): a zone-by-zone route with each step's reward and short hints, written for 0.5 ahead of 1.0.",
-  "codex": "Mobalytics, Campaign Layout Guide: Act 4 (Lolcohol, Campaign Codex), updated 2025-12-08; read 2026-12-06 in the browser."
+  "codex": "Mobalytics, Campaign Layout Guide: Act 4 (Lolcohol, Campaign Codex), updated 2025-12-08; read 2026-12-06 in the browser.",
+  "gtd": "GuyThatDies on Mobalytics, \"How To: Campaign EXP\" (recommended level per zone, Acts 1-4) and \"How To Complete Act 1\" / \"Act 2\", updated 2026-12-01 (0.5); read 2026-12-06 in the browser."
  },
  "zones": {
   "G4_town": {
    "hints": {
-    "sail-arastas": {
-     "text": "First talk to the Hooded One and Makoru.",
-     "kind": "tip",
+    "sail-arastas": [
+     {
+      "text": "Level 46 first.",
+      "kind": "level",
+      "below": 46,
+      "src": [
+       "gtd"
+      ]
+     },
+     {
+      "text": "First talk to the Hooded One and Makoru.",
+      "kind": "tip",
+      "src": [
+       "angormus",
+       "celteron"
+      ]
+     }
+    ],
+    "sail-ngakanu": {
+     "text": "Level 47 first.",
+     "kind": "level",
+     "below": 47,
      "src": [
-      "angormus",
-      "celteron"
+      "gtd"
      ]
     }
    },

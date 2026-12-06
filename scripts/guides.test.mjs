@@ -93,12 +93,23 @@ test('the guide text keeps the mechanical text rules', () => {
 });
 
 // Acts 2-4 (data/guides/act2.json to act4.json, from Angormus): the same rules as Act 1, and
-// their level targets (docs/act1-zone-tips.md, "Acts 2-4 from Angormus").
+// their level targets (docs/act1-zone-tips.md, "Acts 2-4 from Angormus" and "Level targets
+// from GuyThatDies"), in file order.
 const later = await Promise.all([2, 3, 4].map(async (n) => JSON.parse(await readFile(new URL(`data/guides/act${n}.json`, root), 'utf8'))));
 const LATER_LEVELS = [
   ['G2_town', 'travel-dreadnought', 28],
+  ['G2_town', 'travel-valley-titans', 22],
+  ['G2_town', 'travel-deshar', 24],
+  ['G2_4_2', 'enter-buried-shrines', 21],
+  ['G2_6', 'enter-titan-grotto', 23],
+  ['G2_8', 'enter-path-of-mourning', 25],
+  ['G3_town', 'enter-jungle-ruins', 29],
+  ['G3_3', 'enter-infested-barrens', 30],
+  ['G3_2_1', 'enter-chimeral-wetlands', 31],
   ['G3_10_Airlock', 'enter-trial-of-chaos', 32],
   ['G3_14', 'enter-aggorat', 39],
+  ['G4_town', 'sail-arastas', 46],
+  ['G4_town', 'sail-ngakanu', 47],
 ];
 
 test('the Acts 2-4 guide files keep the same rules', () => {
@@ -163,13 +174,14 @@ test('a planted id violation of each kind is caught', () => {
   assert.match(idProblems({ sources: {}, zones: { G9_9: { hints: {} } } }, zones).join(), /G9_9: no route file/);
 });
 
-// GTD-video's Act 1 level targets (the benchmark, kind 3). Level 10 ("the next weapon base in
-// town") is a town errand that names its level, shown under it too, pinned with the errands.
+// GTD-video's Act 1 level targets (the benchmark, kind 3); Ogham Manor from his EXP guide
+// (2026-12-01). Level 10 ("the next weapon base in town") is a town errand that names its
+// level, shown under it too, pinned with the errands.
 const LEVEL_TARGETS = [
   ['G1_6', 'enter-cemetery', 5],
   ['G1_7', 'enter-mausoleum', 7],
   ['G1_11', 'hunting-grounds-to-freythorn', 8],
-  ['G1_14', 'enter-ogham-manor', 13],
+  ['G1_14', 'enter-ogham-manor', 12],
   ['G1_15', 'kill-geonor', 14],
 ];
 

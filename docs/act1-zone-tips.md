@@ -87,7 +87,7 @@ Freythorn, 13 before Ogham Manor, 14 before Geonor; 10 is the town's weapon base
 
 | Key | Source | Date / version |
 |---|---|---|
-| gtd | GuyThatDies, *I Spent One Month Making This Campaign Guide* (YouTube `UdIsZHbhXOY`): the fastest route, zone by zone; level targets, the Miller's corner (removed), the Red Vale's weapon racks, the ring left, per-trip errands. Read through the council's benchmark summary. | 2026-04-23, 0.5 |
+| gtd | GuyThatDies, *I Spent One Month Making This Campaign Guide* (YouTube `UdIsZHbhXOY`): the fastest route, zone by zone; level targets, the Miller's corner (removed), the Red Vale's weapon racks, the ring left, per-trip errands. Read through the council's benchmark summary. Since 2026-12-06 also his Mobalytics guides *How To: Campaign EXP* and *How To Complete Act 1* / *Act 2*; see "Level targets from GuyThatDies" below. | 2026-04-23, 0.5; Mobalytics updated 2026-12-01 |
 | angormus | Angormus (speedrunner), *A TOP SPEEDRUNNER Explains Path of Exile 2 \| Complete Campaign Guide* (YouTube `tm2qTidRc2E`, 3:44 h, Acts 1–4, played as a Warrior). Act 1 read in full from its auto-captions (2026-12-04), then Acts 2–4 the same day; see "From Angormus" and "Acts 2–4 from Angormus" below. | 2026-12-01, 0.5.5 |
 | celteron | Celteron, *PoE2 Campaign Route* (celteron.github.io/poe2-campaign-route; text source on GitHub, MIT). Acts 1–4, each step with its reward and hints, for league starts and later runs. Read in full 2026-12-04; see "From Celteron" below. | route 0.1.0, 0.5 |
 | maxroll-ls | ZiggyD, *The Comprehensive League Start Leveling Guide* (Maxroll): gear and flask checkpoints by level (medium flasks from Areagne's cauldron, greater at 10 from Una, a cold-resistance ring for the Count). | 0.5.5, updated 2026-09-08 |
@@ -524,6 +524,49 @@ either order); league-mechanic rewards per zone (Expedition, delve, abyss: they 
 the league); the Excavation's sections by clock direction (the captions are unclear);
 Kaimana's and the pearl amulet's trips; skipping Alva in Jiquani's Sanctum (her row stays).
 
+## Level targets from GuyThatDies (2026-12-06)
+
+The owner asked to review the sources and look for newer speedrunner guides, then said "pls
+apply". GuyThatDies' Mobalytics guides (*How To: Campaign EXP*, *How To Complete Act 1* and
+*Act 2*, all updated 2026-12-01) were read in the browser; they are the newest source. His EXP
+guide gives the level to be close to when entering each zone; taken where he says the level
+matters, as "Level N first." (shown only while under N) on the row that enters the zone, first
+on its row (v0.1.157):
+
+| Zone entered | Row | Level |
+|---|---|---|
+| Ogham Manor | `G1_14/enter-ogham-manor` | 12 (was 13, from his April video) |
+| Buried Shrines | `G2_4_2/enter-buried-shrines` | 21 |
+| Valley of the Titans | `G2_town/travel-valley-titans` | 22 |
+| The Titan Grotto | `G2_6/enter-titan-grotto` | 23 |
+| Deshar | `G2_town/travel-deshar` | 24 |
+| Path of Mourning | `G2_8/enter-path-of-mourning` | 25 |
+| Jungle Ruins ("reach 29 in the Sandswept Marsh") | `G3_town/enter-jungle-ruins` | 29 |
+| Infested Barrens ("30 after the Jungle Ruins and the Venom Crypts") | `G3_3/enter-infested-barrens` | 30 |
+| Chimeral Wetlands ("31 by completing the Infested Barrens") | `G3_2_1/enter-chimeral-wetlands` | 31 |
+| Arastas | `G4_town/sail-arastas` | 46 |
+| Ngakanu | `G4_town/sail-ngakanu` | 47 |
+
+Not taken: Act 2's first half ("very difficult to have problems with EXP" there), the Spires
+(25, as the Path of Mourning before it), the Dreadnought (26; Celteron's 28 before it stays: his
+guide wants 28.5 by Jamanra), Act 4's islands (40 to 44 in his island order; the six islands
+are all zone level 46, so the order decides, and the route's order is not his), the half levels
+(rounded down where a line stands, so 28.5 is the existing 28).
+
+The Azak Bog (zone level 40) is his XP farm: clear the open area with the fire-resistance and
+rarity buff, respawn at the checkpoint, clear it again. A zone line "XP farm: clear the buff
+area, respawn, repeat." shows while the character is under 35: his penalty threshold from
+level 32 is 5 levels, and he farms there "until you're back within the EXP penalty threshold".
+
+Ways from his guides: Mawdun Quarry "Only take bridges that start at a checkpoint." (replaces
+Celteron's "After bridges: cross open areas diagonally."); Deshar's exit "Straight across;
+follow the brick path." (his brick path added to the measured line).
+
+Where he disagrees with a line kept (for the owner to settle in play): Rathbreaker, "head in
+the direction [the spears] point", where the line says the way the thrown spears came from
+(Angormus, Celteron); the Relic Altar's charm, 30% increased charm charges gained, where the
+line says charges over duration (Angormus).
+
 ## From Celteron (2026-12-04)
 
 The owner liked Celteron's route ("i like the style of that it also says about skill gems,
@@ -668,7 +711,7 @@ The rule is in "How hints are written". Kept here so a line can be brought back:
 
 ## Removed during polish (B2)
 
-Three rows keep two lines: `G1_6/enter-cemetery` (level target and Una skip), `G1_11/hunting-grounds-to-freythorn` (level target and locust route), and `G1_15/kill-geonor` (level target and the route through the manor). Zone lines remain separate.
+Three rows keep two lines: `G1_6/enter-cemetery` (level target and Una skip), `G1_11/hunting-grounds-to-freythorn` (level target and locust route), and `G1_15/kill-geonor` (level target and the route through the manor). Zone lines remain separate. Since v0.1.157 six rows of Acts 2–4 also keep a level target over their way line ("Level targets from GuyThatDies"; `scripts/guide-line-limits.test.mjs`).
 
 | Zone | Step | Line |
 |---|---|---|

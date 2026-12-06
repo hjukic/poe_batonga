@@ -5,7 +5,8 @@
   "data": "The game's layout graphs: every possible layout of the zone, counted (scripts/zone-layout-stats.mjs).",
   "angormus": "Angormus (speedrunner), \"A TOP SPEEDRUNNER Explains Path of Exile 2 | Complete Campaign Guide\", YouTube tm2qTidRc2E, 2026-12-01 (0.5.5, Acts 1-4): zone by zone, read from its auto-captions.",
   "celteron": "Celteron, \"PoE2 Campaign Route\" (celteron.github.io/poe2-campaign-route, github.com/Celteron/poe2-campaign-route; route 0.1.0, Acts 1-4, read 2026-12-04): a zone-by-zone route with each step's reward and short hints, written for 0.5 ahead of 1.0.",
-  "codex": "Mobalytics, Campaign Layout Guide: Act 3 (Lolcohol, Campaign Codex), updated 2026-05-23; read 2026-12-06 in the browser."
+  "codex": "Mobalytics, Campaign Layout Guide: Act 3 (Lolcohol, Campaign Codex), updated 2026-05-23; read 2026-12-06 in the browser.",
+  "gtd": "GuyThatDies on Mobalytics, \"How To: Campaign EXP\" (recommended level per zone, Acts 1-4) and \"How To Complete Act 1\" / \"Act 2\", updated 2026-12-01 (0.5); read 2026-12-06 in the browser."
  },
  "zones": {
   "G3_1": {
@@ -66,6 +67,14 @@
      "src": [
       "celteron"
      ]
+    },
+    "enter-jungle-ruins": {
+     "text": "Level 29 first.",
+     "kind": "level",
+     "below": 29,
+     "src": [
+      "gtd"
+     ]
     }
    }
   },
@@ -100,13 +109,23 @@
       "celteron"
      ]
     },
-    "enter-infested-barrens": {
-     "text": "Close to the Venom Crypts' exit.",
-     "src": [
-      "celteron",
-      "data"
-     ]
-    }
+    "enter-infested-barrens": [
+     {
+      "text": "Level 30 first.",
+      "kind": "level",
+      "below": 30,
+      "src": [
+       "gtd"
+      ]
+     },
+     {
+      "text": "Close to the Venom Crypts' exit.",
+      "src": [
+       "celteron",
+       "data"
+      ]
+     }
+    ]
    }
   },
   "G3_2_1": {
@@ -118,14 +137,24 @@
       "angormus"
      ]
     },
-    "enter-chimeral-wetlands": {
-     "text": "Left or up-left, where sand turns to jungle.",
-     "src": [
-      "data",
-      "angormus",
-      "celteron"
-     ]
-    }
+    "enter-chimeral-wetlands": [
+     {
+      "text": "Level 31 first.",
+      "kind": "level",
+      "below": 31,
+      "src": [
+       "gtd"
+      ]
+     },
+     {
+      "text": "Left or up-left, where sand turns to jungle.",
+      "src": [
+       "data",
+       "angormus",
+       "celteron"
+      ]
+     }
+    ]
    }
   },
   "G3_5": {
@@ -345,7 +374,17 @@
       "data"
      ]
     }
-   }
+   },
+   "general": [
+    {
+     "text": "XP farm: clear the buff area, respawn, repeat.",
+     "kind": "tip",
+     "below": 35,
+     "src": [
+      "gtd"
+     ]
+    }
+   ]
   }
  }
 }

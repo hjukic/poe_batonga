@@ -5,7 +5,8 @@
   "data": "The game's layout graphs and room files: what stands in which room of the zone, over every layout (scripts/zone-layout-stats.mjs; docs/act1-zone-tips.md, \"The way in Acts 2 to 4\").",
   "angormus": "Angormus (speedrunner), \"A TOP SPEEDRUNNER Explains Path of Exile 2 | Complete Campaign Guide\", YouTube tm2qTidRc2E, 2026-12-01 (0.5.5, Acts 1-4): zone by zone, read from its auto-captions.",
   "celteron": "Celteron, \"PoE2 Campaign Route\" (celteron.github.io/poe2-campaign-route, github.com/Celteron/poe2-campaign-route; route 0.1.0, Acts 1-4, read 2026-12-04): a zone-by-zone route with each step's reward and short hints, written for 0.5 ahead of 1.0.",
-  "codex": "Mobalytics, Campaign Layout Guide: Act 2 (Lolcohol, Campaign Codex), updated 2026-05-23; read 2026-12-06 in the browser."
+  "codex": "Mobalytics, Campaign Layout Guide: Act 2 (Lolcohol, Campaign Codex), updated 2026-05-23; read 2026-12-06 in the browser.",
+  "gtd": "GuyThatDies on Mobalytics, \"How To: Campaign EXP\" (recommended level per zone, Acts 1-4) and \"How To Complete Act 1\" / \"Act 2\", updated 2026-12-01 (0.5); read 2026-12-06 in the browser."
  },
  "zones": {
   "G2_1": {
@@ -46,6 +47,22 @@
      "src": [
       "celteron"
      ]
+    },
+    "travel-valley-titans": {
+     "text": "Level 22 first.",
+     "kind": "level",
+     "below": 22,
+     "src": [
+      "gtd"
+     ]
+    },
+    "travel-deshar": {
+     "text": "Level 24 first.",
+     "kind": "level",
+     "below": 24,
+     "src": [
+      "gtd"
+     ]
     }
    },
    "general": [
@@ -68,9 +85,9 @@
      ]
     },
     "enter-mawdun-mine": {
-     "text": "After bridges: cross open areas diagonally.",
+     "text": "Only take bridges that start at a checkpoint.",
      "src": [
-      "celteron"
+      "gtd"
      ]
     }
    }
@@ -204,13 +221,23 @@
   },
   "G2_4_2": {
    "hints": {
-    "enter-buried-shrines": {
-     "text": "Straight across; exit tile shaped like wings.",
-     "src": [
-      "data",
-      "codex"
-     ]
-    }
+    "enter-buried-shrines": [
+     {
+      "text": "Level 21 first.",
+      "kind": "level",
+      "below": 21,
+      "src": [
+       "gtd"
+      ]
+     },
+     {
+      "text": "Straight across; exit tile shaped like wings.",
+      "src": [
+       "data",
+       "codex"
+      ]
+     }
+    ]
    }
   },
   "G2_4_3": {
@@ -248,12 +275,22 @@
       "angormus"
      ]
     },
-    "enter-titan-grotto": {
-     "text": "The door is where you came in.",
-     "src": [
-      "data"
-     ]
-    },
+    "enter-titan-grotto": [
+     {
+      "text": "Level 23 first.",
+      "kind": "level",
+      "below": 23,
+      "src": [
+       "gtd"
+      ]
+     },
+     {
+      "text": "The door is where you came in.",
+      "src": [
+       "data"
+      ]
+     }
+    ],
     "valley-ancient-seals": {
      "text": "Seals: left, up and up-right of the entrance.",
      "src": [
@@ -289,13 +326,24 @@
       "celteron"
      ]
     },
-    "enter-path-of-mourning": {
-     "text": "Straight across from the entrance.",
-     "src": [
-      "data",
-      "codex"
-     ]
-    }
+    "enter-path-of-mourning": [
+     {
+      "text": "Level 25 first.",
+      "kind": "level",
+      "below": 25,
+      "src": [
+       "gtd"
+      ]
+     },
+     {
+      "text": "Straight across; follow the brick path.",
+      "src": [
+       "data",
+       "codex",
+       "gtd"
+      ]
+     }
+    ]
    }
   },
   "G2_9_2": {

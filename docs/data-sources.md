@@ -237,6 +237,10 @@ another way (the text in another row of the same speaker, the row also spoken by
   `codex`; Acts 2 to 4 read in the browser on 2026-12-06, as the site refuses automated reads),
   checked against the layout graphs ([act1-zone-tips](act1-zone-tips.md), "Straight across");
   their pictures are not imported. The PoE 2 wiki has layout pictures; not imported.
+- GuyThatDies' Mobalytics guides (*How To: Campaign EXP*, *How To Complete Act 1* and *Act 2*,
+  updated 2026-12-01; read in the browser on 2026-12-06): level targets and two ways in the zone
+  guides (source `gtd`; [act1-zone-tips](act1-zone-tips.md), "Level targets from
+  GuyThatDies"). His Act 3 and Act 4 walkthroughs are not out yet.
 - [Qutm](https://github.com/Vyary/qutm) layout diagrams (0-1 icon positions, no walls):
   used for the first arrow, dropped 2026-11-12.
 

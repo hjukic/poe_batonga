@@ -1,5 +1,15 @@
 # Where we stopped — 2026-11-13
 
+> **v0.1.157 (2026-12-06): level targets from GuyThatDies** (owner, after a review of the
+> sources: "pls apply"). His Mobalytics EXP guide (2026-12-01) is the newest source: "Level N
+> first." on the rows entering the Buried Shrines (21), Valley of the Titans (22), Titan Grotto
+> (23), Deshar (24), Path of Mourning (25), Jungle Ruins (29), Infested Barrens (30), Chimeral
+> Wetlands (31), Arastas (46) and Ngakanu (47); Ogham Manor 12 (was 13). The Azak Bog's XP farm
+> shows while under 35. Mawdun Quarry: "Only take bridges that start at a checkpoint."; Deshar:
+> "Straight across; follow the brick path." Left for the owner to settle in play: Rathbreaker's
+> spears (point to him, or came from him?) and the Relic Altar's charm choice. To test: the
+> level lines hide once the level is reached.
+
 > **v0.1.156 (2026-12-06): Mobalytics' Acts 2-4 layouts, checked** (owner: "can you use
 > browser and open those mobalytics layouts"). Read in the browser; their "opposite the
 > entrance" measured over every layout: 12 places lie straight across the zone from the entrance

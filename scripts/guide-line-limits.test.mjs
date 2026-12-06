@@ -6,6 +6,13 @@ const twoLineExceptions = new Set([
   'G1_6/enter-cemetery',
   'G1_11/hunting-grounds-to-freythorn',
   'G1_15/kill-geonor',
+  // GuyThatDies' level targets (2026-12-01) on rows that already had a way line.
+  'G2_4_2/enter-buried-shrines',
+  'G2_6/enter-titan-grotto',
+  'G2_8/enter-path-of-mourning',
+  'G3_3/enter-infested-barrens',
+  'G3_2_1/enter-chimeral-wetlands',
+  'G4_town/sail-arastas',
 ]);
 
 for (let act = 1; act <= 4; act++) {
