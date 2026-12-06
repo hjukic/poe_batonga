@@ -459,6 +459,10 @@ The rewards show his icons, one per kind before the name, in the kind's colour
 currency, a lasting boon, a town upgrade, rare gear, a quest item). The kind is read from the
 reward's own words; `scripts/rewards.test.mjs` fails on a reward with no icon.
 
+On 2026-12-06, the 233 objective rows without a reward were checked against the installed game's
+`QuestRewards` and `QuestRewardOffers` tables. Those tables tie offers to quests, not exact route
+steps; a row names a reward only when a guide places it at that step.
+
 ## Removed 2026-12-04
 
 The rule is in "How hints are written". Kept here so a line can be brought back: zone, step
