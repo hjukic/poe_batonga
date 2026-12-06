@@ -23,9 +23,10 @@ demo checklist and layout.
 
 ## Controls
 
-Two windows: the panel (zone, checklist, recognised layout) and the compass around the
-character (parked: shown only with "Compass (parked)" on). **Ctrl+Space** shows and hides
-both (settings: another shortcut). The lock button: locked, clicks pass through to the game
+One window: the panel (zone, checklist, recognised layout). The compass around the character
+is parked with the radar (`RADAR` in `main.rs`): its window is not made; with the radar on it
+is a second window, shown only with "Compass (parked)" on. **Ctrl+Space** shows and hides them
+(settings: another shortcut). The lock button: locked, clicks pass through to the game
 except on the lock and the first line of each row a click may change (open, "probably done",
 ticked by hand); unlocked, the gear appears left of the lock, the top bar drags the panel (on a
 layer surface its place is kept for the next start), and Settings holds "Update and restart"

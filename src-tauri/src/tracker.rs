@@ -1499,7 +1499,12 @@ impl Inner {
         changed
     }
 
+    /// Gives the layout recorder the checklist's targets, bosses and ticks, for the radar's
+    /// drawing and the compass. Parked (`RADAR` off), nothing is worked out (C1 of 2026-12-06).
     pub fn sync_navigation(&self, app: &AppHandle) {
+        if !crate::RADAR {
+            return;
+        }
         let completed = self.routes.iter().flat_map(|r| &r.steps)
             .filter(|s| self.progress.completed.contains_key(&s.id))
             .filter_map(|s| s.navigation_target.as_ref())
@@ -1538,9 +1543,6 @@ impl Inner {
                 }))
             })
             .collect();
-        if !crate::RADAR {
-            return;
-        }
         let recorder = app.state::<crate::layout::Recorder>();
         recorder.set_bosses(bosses);
         recorder.set_targets(targets);

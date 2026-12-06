@@ -32,6 +32,7 @@
       },
       {
         "label": "compass",
+        "create": false,
         "title": "Batonga · Compass",
         "url": "compass.html",
         "width": 460,

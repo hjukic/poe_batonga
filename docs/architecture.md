@@ -12,7 +12,7 @@ data files compiled in from `data/`. It never reads game memory and never sends 
 
 | File | What it does |
 | --- | --- |
-| `main.rs` | The windows (the panel, the compass), settings, the show/hide shortcut, the lock, hiding while the game is off screen or during a boss fight, the page's commands |
+| `main.rs` | The windows (the panel; the compass, made only while the radar runs: `RADAR`, `tauri.conf.json` has it `"create": false`), settings, the show/hide shortcut, the lock, hiding while the game is off screen or during a boss fight, the page's commands |
 | `layer_shell.rs` | Wayland (Hyprland): the overlay as a layer surface above a fullscreen game, clicks passing through outside the buttons and rows |
 | `restart.rs` | The restart button: pull, rebuild, run the new build |
 | `bundle.rs`, `build.rs` | The checklists (`data/routes/`) and layout graphs (`data/layouts/ggg/`) compiled in |
@@ -78,7 +78,8 @@ Tests: `tracker.rs`, the Act 1 replays (S1–S8) and `no_log_event_ticks_two_ste
 
 - `main.ts`: the panel: the zone, the checklist, the recognised layout under it, settings,
   the optional map preview.
-- `compass.ts`: the compass window around the character (parked: off unless switched on).
+- `compass.ts`: the compass window around the character (parked with the radar: the window is
+  not made, so this page does not load).
 
 ### The panel (`main.ts`, `checklist.ts`)
 
