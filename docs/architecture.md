@@ -200,6 +200,8 @@ Its states and their page checks: `scripts/panel-states.mjs`, run by `scripts/re
   Hide when game is off screen (only where `Status.watchesGame`), Hide during boss fights; the
   character (the field, "Use character", the previous-progress option, "Always show character
   name"); Reset progress, Update and restart, Quit. No tooltip explains how the app works.
+  The open Settings menu is opaque and hangs under the problem lines (`placeSettings` in
+  `main.ts`); Update and restart closes it, its progress shows in the panel.
 - **The level** (`levelState`, `headerLevel`): one chip next to the lock, the zone's level
   ("lvl 4": the level the game logged, `areaLevel`; the route's number only without it),
   coloured by the character's level against it (owner, 2026-12-05: "instead of area and you,
