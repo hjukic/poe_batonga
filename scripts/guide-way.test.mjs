@@ -7,7 +7,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import ts from 'typescript';
-import { ON_THE_WAY, measure, layoutsOf, readWays } from './zone-layout.mjs';
+import { ON_THE_WAY, matcher, measure, layoutsOf, readWays } from './zone-layout.mjs';
 import { sheetViews } from './way-sheet.mjs';
 
 const load = async (path) => {
@@ -81,6 +81,40 @@ test('the Cemetery: the player comes in at the arena gate, and the arena lies st
     assert.ok([Math.min(...xs), Math.max(...xs)].includes(arena.x) || [Math.min(...ys), Math.max(...ys)].includes(arena.y), `layout ${k}: the arena at the map's edge`);
   }
   assert.equal(ways.G1_7.stops.find((stop) => stop.steps.includes('kill-lachlann')).depth, 0, 'drawn at the gate');
+});
+
+test('a zone drawn square fills a square in every layout, its far side across from where you come in', async () => {
+  const square = Object.entries(ways).filter(([, way]) => way.square);
+  assert.ok(square.length, 'the Grelwood at least');
+  for (const [zone, way] of square) {
+    const data = await graph(zone);
+    const layouts = layoutsOf(data, way.from);
+    assert.equal(layouts.length, data.topologies.length, `${zone}: every layout has the entrance`);
+    const isFar = matcher(measured[zone].far);
+    for (const [k, layout] of layouts.entries()) {
+      const xs = layout.nodes.map((node) => node.x), ys = layout.nodes.map((node) => node.y);
+      const aspect = (Math.max(...xs) - Math.min(...xs)) / (Math.max(...ys) - Math.min(...ys));
+      assert.ok(aspect > 0.8 && aspect < 1.25, `${zone} layout ${k}: ${aspect.toFixed(2)} times as wide as high`);
+      const far = layout.nodes.map((_, i) => i).filter((i) => isFar(layout.nodes[i], layout, i));
+      assert.ok(far.length && far.every((i) => layout.depth(i) >= 0.6), `${zone} layout ${k}: the far side at least 0.6 of the way across`);
+    }
+  }
+});
+
+test('a square zone is drawn round its way as a diamond, from where you come in to its far side; no other zone', () => {
+  const svg = waySvg(ways.G1_4, state('G1_4', { now: ['grelwood-talk-una'] }));
+  const outline = svg.match(/<path class="g-outline" d="M([\d.]+) ([\d.]+) L([\d.]+) ([\d.]+) L([\d.]+) ([\d.]+) L([\d.]+) ([\d.]+) Z"[^>]*mask=/);
+  assert.ok(outline, 'a diamond, stopping short of the marks');
+  const [bottomX, bottomY, rightX, rightY, topX, topY, leftX, leftY] = outline.slice(1).map(Number);
+  const triangle = Number(svg.match(/<path d="M42 ([\d.]+) L/)[1]) + 2.2;
+  assert.ok(bottomX === 42 && Math.abs(bottomY - triangle) < 1, 'its bottom corner where you come in');
+  const redVale = svg.match(/<rect x="40.6" y="([\d.]+)"/);
+  assert.ok(topX === 42 && Math.abs(topY - (Number(redVale[1]) + 1.4)) < 0.01, 'its top corner at the far side (the Red Vale)');
+  assert.ok(rightY === leftY && rightX - 42 === 42 - leftX && leftX >= 0 && rightX <= 100, 'even, inside the drawing');
+  assert.ok((rightX - leftX) / (bottomY - topY) > 1.6, 'about as wide as the game\'s map draws a square');
+  for (const zone of Object.keys(ways).filter((id) => !ways[id].square)) {
+    assert.ok(!waySvg(ways[zone], state(zone)).includes('g-outline'), `${zone}: no outline`);
+  }
 });
 
 test('every place names rows of its zone, each row at most one place; every row the route sends to a tag or exit has its place', () => {

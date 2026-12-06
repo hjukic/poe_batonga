@@ -1,5 +1,17 @@
 # Where we stopped — 2026-11-13
 
+> **v0.1.142 (2026-12-06): the Grelwood's square, and a controller's character** (owner: "yes
+> show the diamond ring in the drawing, also make it be able to read on controller or make it on
+> regular intervals or something"). The Grelwood's drawing has its edge round the way: a faint
+> diamond from where you come in to the Red Vale, as the game's map shows the square the zone
+> fills in all 12 layouts (only the Grelwood; the data's `square`). The character screens are
+> also looked at once a second while the game is in front in the menus (never in a zone), on
+> Windows and Linux: the name a controller highlights enters with the next zone. Limit: a
+> highlight moved and started within that second enters with the name before; the log's first
+> level-up or death corrects it. **Test:** log out to the character screen with the controller
+> and start another character; Settings should say "Recognized <name>; waiting for zone entry"
+> while you choose, and the panel show that character after the load.
+
 > **v0.1.141 (2026-12-06): from the owner's play session** (owner: "i started playing, pls
 > check how it goes and fix any app issues"; a Monk in the Grelwood, with a controller). After a
 > death the drawing no longer puts the player at the zone's entrance: back at a checkpoint,

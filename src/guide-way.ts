@@ -25,7 +25,9 @@ export interface Stop {
   side?: 'other';
 }
 type Kind = 'exit' | 'place';
-export interface Way { from: string | null; entrance: string; stops: Stop[] }
+/** `square`: the zone fills a square in every layout, where you come in and its far side on
+ *  opposite sides (the Grelwood): drawn round the way as the game's map shows it, a diamond. */
+export interface Way { from: string | null; entrance: string; stops: Stop[]; square?: boolean }
 /** The rows on show (`current`: listed in this visit), to do now, done, the style of the
  *  name a row names (a boss, a character); the row the player was last seen at in this stay
  *  (`TrackerView.lastSeen`) and whether that was a tick by hand, not the game
@@ -61,6 +63,9 @@ const heights = (way: Way) => {
 const GAP = 4.8;
 /** Two marks on the line no closer than this, so neither covers the other. */
 const MARKS = 3.6;
+/** Half the width of a square zone's diamond: the game's map draws a square about 1.85 times as
+ *  wide as high. */
+const SQUARE = 32;
 
 type Status = 'now' | 'later' | 'done';
 type Side = 'way' | 'right' | 'left';
@@ -159,6 +164,13 @@ export function waySvg(way: Way, state: WayState): string {
   // The lines stop short of the places (a mask), so a hollow mark stays hollow over any ground.
   const holes = all.map((p) => `<circle cx="${end(p)}" cy="${p.dotY}" r="${p.status === 'done' ? 0 : 1.9}" fill="#000"/>`).join('');
   parts.push(`<defs><mask id="g-way-holes" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="#fff"/>${holes}</mask></defs>`);
+  // A square zone's edge, fainter than the way: a diamond from where you come in, at its bottom
+  // corner, to the far side, at its top.
+  if (way.square) {
+    const far = yOf(Math.max(0, ...way.stops.map((stop) => stop.depth)));
+    const mid = (ORIGIN + far) / 2;
+    parts.push(`<path class="g-outline" d="M${SPINE} ${ORIGIN} L${SPINE + SQUARE} ${mid} L${SPINE} ${far} L${SPINE - SQUARE} ${mid} Z" stroke="${TEXT}" stroke-opacity="0.16" stroke-width="0.5" stroke-linejoin="round" fill="none" mask="url(#g-way-holes)"/>`);
+  }
   const base = [`M${SPINE} ${ORIGIN} V${top}`, ...all.filter((p) => p.side !== 'way').map(branch)];
   parts.push(`<path d="${base.join(' ')}" stroke="${TEXT}" stroke-opacity="0.3" stroke-width="0.5" stroke-linejoin="round" stroke-linecap="round" fill="none" mask="url(#g-way-holes)"/>`);
   // The way to the rows to do now, from where you are (unknown: none).

@@ -114,6 +114,8 @@ pub struct Recognition {
     pub pending: Option<Candidate>,
     pub pending_from_history: bool,
     pub note: String,
+    /// The newest look whose name was taken (`newest_look`).
+    pub looked: u64,
 }
 
 impl Recognition {
@@ -145,12 +147,38 @@ impl Recognition {
         self.epoch
     }
 
+    /// A look at the screen with no input (once a second in the menus, `native::looks`): for
+    /// the newest input. Where that input was not read (none yet, or a session began since),
+    /// what waits for zone entry starts empty. The note stays: a look changes nothing yet.
+    #[cfg_attr(not(any(target_os = "windows", target_os = "linux")), allow(dead_code))]
+    pub fn look(&mut self, seq: u64) -> u64 {
+        if self.seq != seq {
+            self.seq = seq;
+            self.activation_parent = None;
+            self.submitted = false;
+            self.pending = None;
+            self.pending_from_history = false;
+        }
+        self.epoch
+    }
+
+    /// Whether look `number` is newer than every look read before: the page hands reads back
+    /// in no promised order. Taken as the newest when it is.
+    pub fn newest_look(&mut self, number: u64) -> bool {
+        if number <= self.looked { return false; }
+        self.looked = number;
+        true
+    }
+
     /// Takes a menu frame's read as the name waiting for zone entry. The
     /// activation's own frame may show a fading highlight or a hover tooltip:
     /// without a name of its own it keeps the read of the input directly
     /// before it (`begin` cleared anything older). False when it kept it.
-    pub fn observe(&mut self, read: Option<Candidate>, from_history: bool, preceding_frame: bool) -> bool {
+    /// A look's name enters with the next zone entry, as after Play: a controller starts the
+    /// game with no input seen (a look without a name is not observed: `identity_observed`).
+    pub fn observe(&mut self, read: Option<Candidate>, from_history: bool, preceding_frame: bool, look: bool) -> bool {
         if read.is_none() && !preceding_frame && self.submitted && self.pending.is_some() { return false; }
+        self.submitted |= look && read.is_some();
         self.pending = read;
         self.pending_from_history = from_history;
         true
@@ -256,8 +284,18 @@ fn remember_complete(characters: &mut crate::characters::Characters, known: Know
     true
 }
 
+/// Whether the read of look `number` (`named`: it read a name) is taken. A look without a name
+/// says nothing (the login, the loading after Play, a name a tooltip or the fade hides): what
+/// was read before it stands, also when its read comes back first. An older look's name never
+/// replaces a newer one's. And the log, which names who plays for certain, is not overruled by
+/// a look read before the zone was entered.
+fn takes_look(identity: &mut Recognition, characters: &crate::characters::Characters, number: u64, named: bool) -> bool {
+    named && characters.active_source.as_deref() != Some("log") && identity.newest_look(number)
+}
+
+/// `look`: a look's number, for the frame of a look, not of an input (`native::looks`).
 #[tauri::command]
-pub fn identity_observed(app: AppHandle, epoch: u64, seq: u64, result: ScreenResult, learned: Vec<KnownCharacter>, dry_run: bool) -> Result<(), String> {
+pub fn identity_observed(app: AppHandle, epoch: u64, seq: u64, result: ScreenResult, learned: Vec<KnownCharacter>, dry_run: bool, look: Option<u64>) -> Result<(), String> {
     trace(if dry_run {"reference-result"} else {"screen-result"}, serde_json::json!({"epoch":epoch,"seq":seq,"result":result}));
     if dry_run { return Ok(()); } // Diagnostic references never select/save profiles.
     let tracker = app.state::<crate::tracker::Tracker>();
@@ -266,9 +304,27 @@ pub fn identity_observed(app: AppHandle, epoch: u64, seq: u64, result: ScreenRes
         trace("result-rejected", serde_json::json!({"epoch":epoch,"seq":seq,"currentEpoch":inner.identity.epoch,"currentSeq":inner.identity.seq,"latest":latest_input()}));
         return Ok(());
     }
-    let preceding_frame = seq != inner.identity.seq;
     let menu = matches!(result.screen.as_str(), "creation" | "selection");
-    let returned_to_menu = menu && inner.identity.captured_in_zone && inner.in_zone;
+    let read = if menu && result.status == "candidate" {
+        // The league is no condition: it changes every few months and the game
+        // cuts long ones short. The screen code checks that this is a character row.
+        result.candidate.filter(|c| valid_name(&c.name)).map(|mut c| {
+            c.league = c.league.filter(|l| !l.trim().is_empty());
+            c
+        })
+    } else { None };
+    if let Some(number) = look {
+        let crate::tracker::Inner { identity, characters, .. } = &mut *inner;
+        if !takes_look(identity, characters, number, read.is_some()) {
+            trace("look-dropped", serde_json::json!({"look":number,"looked":inner.identity.looked,"named":read.is_some()}));
+            return Ok(());
+        }
+    }
+    let look = look.is_some();
+    let preceding_frame = seq != inner.identity.seq;
+    // A look is taken in the menus only: it never returns from a zone.
+    let returned_to_menu = !look && menu && inner.identity.captured_in_zone && inner.in_zone;
+    let shown = (inner.identity.note.clone(), inner.characters.active.clone());
     if returned_to_menu {
         let submitted = inner.identity.submitted;
         inner.identity.invalidate();
@@ -294,16 +350,8 @@ pub fn identity_observed(app: AppHandle, epoch: u64, seq: u64, result: ScreenRes
         for known in learned.into_iter().filter(|k| valid_name(&k.name) && k.source == "complete-screen-read") {
             changed |= remember_complete(&mut inner.characters, known);
         }
-        let read = if result.status == "candidate" {
-            // The league is no condition: it changes every few months and the game
-            // cuts long ones short. The screen code checks that this is a character row.
-            result.candidate.filter(|c| valid_name(&c.name)).map(|mut c| {
-                c.league = c.league.filter(|l| !l.trim().is_empty());
-                c
-            })
-        } else { None };
         let from_history = result.resolution.as_deref().is_some_and(|r| r.starts_with("history-prefix"));
-        if !inner.identity.observe(read, from_history, preceding_frame) {
+        if !inner.identity.observe(read, from_history, preceding_frame, look) {
             trace("activation-kept-preceding", serde_json::json!({"seq":seq,"status":result.status,"reason":result.reason}));
         }
         inner.identity.note = match &inner.identity.pending {
@@ -321,7 +369,10 @@ pub fn identity_observed(app: AppHandle, epoch: u64, seq: u64, result: ScreenRes
             inner.identity.note = "Waiting for the character creation or selection screen".into();
         }
     }
-    let _ = app.emit("tracker-state", inner.view());
+    // A look that changed nothing shown leaves the panel be: it comes every second.
+    if !look || (inner.identity.note.clone(), inner.characters.active.clone()) != shown {
+        let _ = app.emit("tracker-state", inner.view());
+    }
     trace("binding-state", serde_json::json!({"epoch":inner.identity.epoch,"seq":inner.identity.seq,"inZone":inner.in_zone,"submitted":inner.identity.submitted,"pending":inner.identity.pending,"active":inner.characters.active}));
     drop(inner);
     if returned_to_menu {
@@ -395,17 +446,17 @@ mod tests {
         let hero = || Some(Candidate { name: "Hero".into(), league: Some("League".into()) });
         let mut state = Recognition::default();
         state.begin(1, false, false);
-        assert!(state.observe(hero(), true, false));
+        assert!(state.observe(hero(), true, false, false));
         state.begin(2, false, true); // Play, or the row's second click
-        assert!(!state.observe(None, false, false), "ambiguous frame: no selected row");
+        assert!(!state.observe(None, false, false, false), "ambiguous frame: no selected row");
         assert_eq!(state.pending.as_ref().map(|c| c.name.as_str()), Some("Hero"));
         assert!(state.pending_from_history);
         let other = Candidate { name: "Other".into(), league: Some("League".into()) };
-        assert!(state.observe(Some(other), false, false), "a readable activation frame wins");
+        assert!(state.observe(Some(other), false, false, false), "a readable activation frame wins");
         assert_eq!(state.pending.as_ref().map(|c| c.name.as_str()), Some("Other"));
         state.begin(3, false, false);
         state.pending = hero();
-        assert!(state.observe(None, false, false), "a selection click without a name clears it");
+        assert!(state.observe(None, false, false, false), "a selection click without a name clears it");
         assert!(state.pending.is_none());
     }
 
@@ -461,6 +512,47 @@ mod tests {
         assert_eq!(inner.characters.active.as_deref(), Some("New_Hero"));
         assert_eq!(inner.characters.known.len(), 1, "a creation name is remembered only after entry");
         assert!(!bind_at(&mut inner, 2), "the candidate is consumed once");
+    }
+
+    #[test]
+    fn a_look_reads_what_a_controller_highlights_and_it_enters_with_the_next_zone() {
+        let hero = |name: &str| Some(Candidate { name: name.into(), league: None });
+        let mut inner = tracker();
+        // Inputs 1 to 5 were read in an earlier session; the game started anew (the log).
+        inner.identity.begin(5, false, false);
+        inner.identity.pending = hero("Old_Hero");
+        inner.identity.invalidate();
+        let epoch = inner.identity.look(5);
+        assert!(inner.identity.accepts(epoch, 5, 5), "its frame counts while no newer input came");
+        assert!(inner.identity.pending.is_none() && !inner.identity.submitted, "a new session starts empty");
+        assert!(inner.identity.observe(hero("Pad_Hero"), false, false, true));
+        assert!(inner.identity.submitted, "no Play is seen with a controller: the next zone entry takes it");
+        inner.identity.look(5);
+        assert!(inner.identity.observe(hero("Other_Hero"), false, false, true), "the highlight moved");
+        inner.identity.look(5);
+        assert_eq!(inner.identity.pending.as_ref().map(|c| c.name.as_str()), Some("Other_Hero"), "a look for the same input keeps the read");
+        inner.in_zone = true;
+        assert!(bind_at(&mut inner, 5));
+        assert_eq!(inner.characters.active.as_deref(), Some("Other_Hero"));
+        // Reads come back in no promised order: an older look's name never replaces a newer
+        // one's, and a look without a name (the loading after Play, a tooltip) drops none.
+        let chars = crate::characters::Characters::default();
+        let mut state = Recognition::default();
+        assert!(!takes_look(&mut state, &chars, 2, false), "look 2, the loading screen, back first");
+        assert!(takes_look(&mut state, &chars, 1, true), "look 1's name still counts");
+        assert!(!takes_look(&mut state, &chars, 3, false), "a tooltip over the name");
+        assert!(takes_look(&mut state, &chars, 5, true));
+        assert!(!takes_look(&mut state, &chars, 4, true), "look 4's name back after look 5's");
+        assert!(!takes_look(&mut state, &chars, 5, true), "each look once");
+        state.invalidate();
+        assert!(!takes_look(&mut state, &chars, 5, true), "the numbers run on across sessions");
+        let named = crate::characters::Characters { active: Some("Log_Hero".into()), active_source: Some("log".into()), ..Default::default() };
+        assert!(!takes_look(&mut state, &named, 6, true), "the log named who plays: a late look does not overrule it");
+        // With a mouse, a click is newer than any look and starts over.
+        inner.identity.look(6);
+        inner.identity.observe(hero("Pad_Hero"), false, false, true);
+        inner.identity.begin(7, false, false);
+        assert!(inner.identity.pending.is_none() && !inner.identity.submitted, "a click starts over");
     }
 
     #[test]

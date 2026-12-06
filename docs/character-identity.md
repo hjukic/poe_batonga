@@ -599,8 +599,9 @@ of finding F5, a new character with another's ticks).
 ## Linux screen recognition (v0.1.120): PaddleOCR's models, in process
 
 Linux reads the creation and selection screens again, under Hyprland, as Windows does: one
-screenshot per real input, the same recognizer (`src/character-screen.mjs`), the same binding
-at zone entry. `src-tauri/src/identity_linux.rs` watches the input and `identity_ocr.rs` reads.
+screenshot per real input (and one a second in the menus since v0.1.142, below), the same
+recognizer (`src/character-screen.mjs`), the same binding at zone entry.
+`src-tauri/src/identity_linux.rs` watches the input and `identity_ocr.rs` reads.
 
 - **Input:** non-consuming Hyprland binds while the player is in the menus (left click,
   Enter, the keys that edit a name), sent as `custom>>batonga-…` events on Hyprland's event
@@ -661,3 +662,35 @@ refused (v0.1.113: `eval`), Play was missed (v0.1.116: Create and Delete are eno
 gold small-caps names read unstably whatever the preparation. Removed in v0.1.117 (owner:
 "remove that linux tesseract"); read again with these models in v0.1.120 (owner: "build it
 for linux then").
+
+## Looks in the menus: a controller's choice (v0.1.142, Windows and Linux)
+
+A controller's buttons reach the game alone: no click or key the app sees, so with one the
+screens were never read and the last character stayed chosen until the log named the new one
+(the owner's play on 2026-12-06: "make it be able to read on controller or make it on regular
+intervals"). Now the screen is also looked at once a second while the game runs, is in front
+and the player is not in a zone (`identity_native.rs`, `looks`); never in a zone.
+
+- A look is no input. It belongs to the newest input (no new seq), so it supersedes no frame
+  and is dropped while a frame waits to be read, or once a zone was entered; it never replaces
+  an input's capture. Each captured look has a number (`LOOKS`): the page hands reads back in no
+  promised order, and an older look's name never replaces a newer one's (`takes_look`).
+- A look without a name says nothing: the login, the loading after Play, a name a tooltip or
+  the fade hides. The name read before it stands, also when its read comes back first.
+- The log wins: once a level-up or death has named who plays (since the last login), a look's
+  read is dropped, also one captured before the zone entry that arrives after it.
+- After three looks in a row that cannot capture or read, a look comes every 30 s, and every
+  second again as soon as a read works (a look's or an input's); inputs still read at once.
+- A look's name waits for the next zone entry as a name read before Play does
+  (`Recognition::observe` marks it submitted): with a controller no Play is seen.
+- A look after a new session (`invalidate`) starts empty; a real input starts over as before.
+  The note in Settings changes only with what was read; the panel is sent again only then.
+- The limit: a highlight moved and started within the second between two looks enters with the
+  name read before it. The first level-up or death in the log names the right one.
+- Cost: in the menus the models read about one frame a second, on one thread at the lowest
+  priority (Linux); in a zone nothing.
+- Test: `a_look_reads_what_a_controller_highlights_and_it_enters_with_the_next_zone`.
+- Review: GPT Sol (high), two rechecks: reads coming back out of order (a loading screen's or a
+  hidden name's dropping the name before it), a late look overruling the log, a single failed
+  look pausing the looks; all fixed. Declined: making a look's bind provisional until the log confirms it (a new panel
+  state; the gap above is the only case it covers).

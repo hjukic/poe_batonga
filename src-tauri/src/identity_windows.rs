@@ -141,7 +141,7 @@ pub fn reference_probe(app: AppHandle) {
             let image = crate::minimap::parse_ppm(&std::fs::read(path).map_err(|e|e.to_string())?)?;
             let (full,focused) = engine.frames(&image)?;
             super::trace("reference-emitted", shared::frame_summary(&full));
-            app.emit("identity-frame", Batch {epoch:0,seq:0,full,focused,known:vec![],dry_run:true,click:None}).map_err(|e|e.to_string())
+            app.emit("identity-frame", Batch {epoch:0,seq:0,full,focused,known:vec![],dry_run:true,click:None,look:None}).map_err(|e|e.to_string())
         })();
         if let Err(error) = result {super::trace("reference-failed",serde_json::json!({"error":error}));}
     });
@@ -274,6 +274,6 @@ mod tests {
                 assert_eq!(name(&new_focused).unwrap().text,original.text,"crop OCR must agree after masking");
             }
         }
-        println!("{}", serde_json::to_string(&Batch { epoch: 0, seq: 0, full, focused, known: vec![],dry_run:true,click:None }).unwrap());
+        println!("{}", serde_json::to_string(&Batch { epoch: 0, seq: 0, full, focused, known: vec![],dry_run:true,click:None,look:None }).unwrap());
     }
 }

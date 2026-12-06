@@ -41,6 +41,7 @@
   "G1_4": {
    "from": "G1_2",
    "entrance": "From Clearfell",
+   "square": true,
    "stops": [
      {"steps": ["grelwood-talk-una", "grelwood-waypoint"], "label": {"grelwood-talk-una": "Una", "grelwood-waypoint": "Waypoint"}, "depth": 0.25, "way": true, "node": "soultree", "note": "Una stands at the Tree of Souls: tree_of_souls.arm, the room of the node tagged soultree, holds UnaTreeSummon and UnaTreeSummonKneeling with the waypoint (WetForest_Waypoint_01) and the Hooded One; no other room of the Grelwood (metadata/terrain/gallows/act1/1_4/rooms) names her."},
      {"steps": ["kill-areagne"], "label": "Areagne", "depth": 0.46, "way": true, "node": "witch_hut"},

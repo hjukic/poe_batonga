@@ -1,5 +1,6 @@
 //! What Windows and Linux share in reading the character screens: one screenshot per real
-//! user input (no timers that read the screen, no injected input), a small queue of frames
+//! user input, and one a second while the game is in front and in its menus (`looks`: a
+//! controller's buttons reach the game alone); no injected input. A small queue of frames
 //! for OCR, and the frames handed to the shared recognizer (`src/character-screen.mjs`).
 //! Each platform brings how it observes input, how it finds the game in front and its OCR.
 use std::collections::VecDeque;
@@ -20,9 +21,21 @@ pub(super) const NO_CLICK: u64 = u64::MAX;
 /// Seq of the latest input that starts the game (Play/Continue, a row double-click).
 static LAST_ACTIVATION: AtomicU64 = AtomicU64::new(0);
 
+/// How often the screen is looked at in the menus with no input (`looks`).
+const LOOK_EVERY: Duration = Duration::from_millis(1000);
+/// Looks that could not capture or read, in a row: from `LOOK_TRIES` on, a look comes every
+/// `LOOK_RETRY`. A read that works, of a look or an input, starts the count again.
+static LOOK_FAILURES: AtomicU64 = AtomicU64::new(0);
+const LOOK_TRIES: u64 = 3;
+const LOOK_RETRY: Duration = Duration::from_secs(30);
+/// The looks taken, in order: a look's number in `Batch`, so an older read never replaces a
+/// newer one (`Recognition::newest_look`).
+static LOOKS: AtomicU64 = AtomicU64::new(0);
+
 /// `click`: a row double-click's point (fractions of the client area): the row it enters.
+/// `look`: no input, a look at the screen for the newest one (`looks`).
 #[derive(Clone, Copy)]
-pub(super) struct Trigger { seq: u64, delay: u64, activation: bool, focus_click: bool, click: Option<[f64; 2]> }
+pub(super) struct Trigger { seq: u64, delay: u64, activation: bool, focus_click: bool, click: Option<[f64; 2]>, look: bool }
 pub fn latest_input() -> u64 { SEQ.load(Ordering::SeqCst) }
 /// The newest input that may still supersede an OCR frame. An activation does
 /// not: the frame just before it holds the name that is entering the game.
@@ -55,7 +68,26 @@ pub(super) fn request(delay: u64, activation: bool, focus_click: bool, click: Op
     // Before the worker sees it: the selection frame just before an activation
     // must not count as superseded (see `superseding_input`).
     if activation { LAST_ACTIVATION.store(seq, Ordering::SeqCst); }
-    if let Some(sender) = REQUESTS.get() { let _ = sender.try_send(Trigger { seq, delay, activation, focus_click, click }); }
+    if let Some(sender) = REQUESTS.get() { let _ = sender.try_send(Trigger { seq, delay, activation, focus_click, click, look: false }); }
+}
+
+/// Looks at the screen once a second while the game runs in front and the player is in its
+/// menus: a controller starts and changes characters with no input this app sees, so the
+/// highlighted name is read on its own. A look is no input: it supersedes nothing, and what it
+/// reads enters the game with the next zone entry (`Recognition::observe`).
+fn looks(foreground: fn() -> bool) {
+    let mut tried: Option<std::time::Instant> = None;
+    loop {
+        std::thread::sleep(LOOK_EVERY);
+        // Failing: the next look in `LOOK_RETRY`, or at once when a read works again.
+        let failing = LOOK_FAILURES.load(Ordering::SeqCst) >= LOOK_TRIES;
+        if failing && tried.is_some_and(|at| at.elapsed() < LOOK_RETRY) { continue; }
+        if IN_ZONE.load(Ordering::SeqCst) || crate::game::running() != Some(true) || !foreground() { continue; }
+        if let Some(sender) = REQUESTS.get() {
+            let _ = sender.try_send(Trigger { seq: latest_input(), delay: 0, activation: false, focus_click: false, click: None, look: true });
+            tried = Some(std::time::Instant::now());
+        }
+    }
 }
 
 pub(super) fn pack_point(x: i32, y: i32) -> u64 { ((x as u32 as u64) << 32) | y as u32 as u64 }
@@ -92,10 +124,12 @@ pub(super) fn click_request(at: Option<(f64, f64)>, double: bool) {
         at.filter(|_| double).map(|(fx, fy)| [fx, fy]));
 }
 
+/// Says `message` in Settings; the panel is sent again only when it is new.
 pub(super) fn report(app: &AppHandle, message: &str) {
     super::trace("status", serde_json::json!({"message":message}));
     let tracker = app.state::<crate::tracker::Tracker>();
     let mut inner = crate::relock(&tracker.0);
+    if inner.identity.note == message { return; }
     inner.identity.note = message.into();
     let _ = app.emit("tracker-state", inner.view());
 }
@@ -111,8 +145,9 @@ pub(super) struct Line { pub text: String, pub words: Vec<Word>, pub style: Opti
 pub(super) struct Frame { pub width: usize, pub height: usize, pub lines: Vec<Line> }
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub(super) struct Batch { pub epoch: u64, pub seq: u64, pub full: Frame, pub focused: Frame, pub known: Vec<super::KnownCharacter>, pub dry_run: bool, pub click: Option<[f64; 2]> }
-struct Job { epoch: u64, seq: u64, image: Image, click: Option<[f64; 2]> }
+pub(super) struct Batch { pub epoch: u64, pub seq: u64, pub full: Frame, pub focused: Frame, pub known: Vec<super::KnownCharacter>, pub dry_run: bool, pub click: Option<[f64; 2]>, pub look: Option<u64> }
+/// `look`: a look's number (`LOOKS`); none for an input's frame.
+struct Job { epoch: u64, seq: u64, image: Image, click: Option<[f64; 2]>, look: Option<u64> }
 
 pub(super) fn frame_summary(frame: &Frame) -> serde_json::Value { frame_summary_in(frame, false) }
 
@@ -237,6 +272,7 @@ pub(super) fn run(app: AppHandle, reader: &dyn Reader, foreground: fn() -> bool,
     let queue = pending.clone();
     let capture_app = app.clone();
     std::thread::spawn(move || capture_loop(capture_app, receiver, queue, foreground, capture));
+    std::thread::spawn(move || looks(foreground));
     loop {
         let job = {
             let (lock, wake) = &*pending;
@@ -253,6 +289,7 @@ pub(super) fn run(app: AppHandle, reader: &dyn Reader, foreground: fn() -> bool,
         let started = std::time::Instant::now();
         match reader.frames(&job.image) {
             Ok((full, focused)) => {
+                LOOK_FAILURES.store(0, Ordering::SeqCst);
                 let full_summary = frame_summary(&full);
                 let menu = full_summary["fields"].as_array().is_some_and(|f| !f.is_empty());
                 super::trace("ocr-result",serde_json::json!({"epoch":job.epoch,"seq":job.seq,"elapsedMs":started.elapsed().as_millis(),"full":full_summary,"focused":frame_summary_in(&focused, menu)}));
@@ -263,10 +300,11 @@ pub(super) fn run(app: AppHandle, reader: &dyn Reader, foreground: fn() -> bool,
                 }
                 let known = inner.characters.known.clone();
                 drop(inner);
-                let emitted = app.emit("identity-frame", Batch { epoch: job.epoch, seq: job.seq, full, focused, known, dry_run:false, click: job.click });
+                let emitted = app.emit("identity-frame", Batch { epoch: job.epoch, seq: job.seq, full, focused, known, dry_run:false, click: job.click, look: job.look });
                 super::trace("frame-emitted",serde_json::json!({"seq":job.seq,"error":emitted.err().map(|e|e.to_string())}));
             }
             Err(error) => {
+                if job.look.is_some() { LOOK_FAILURES.fetch_add(1, Ordering::SeqCst); }
                 eprintln!("Character OCR: {error}");
                 super::trace("ocr-failed",serde_json::json!({"seq":job.seq,"error":error}));
                 report(&app, "Character could not be read; uncover the name or choose it in settings");
@@ -282,6 +320,8 @@ fn capture_loop(app: AppHandle, receiver: Receiver<Trigger>, queue: Arc<(Mutex<V
     // double-click, or a quick Play) is captured first: the game is
     // already loading by the time the activation's own frame exists.
     let take = |current: &mut Trigger, newer: Trigger, carry: &mut Option<Trigger>| -> bool {
+        // A look never replaces an input's capture: it looks for that input, or an older one.
+        if newer.look && !current.look { return false; }
         if newer.activation && !current.activation && newer.seq == current.seq + 1 {
             *carry = Some(newer); true
         } else { *current = newer; false }
@@ -303,16 +343,22 @@ fn capture_loop(app: AppHandle, receiver: Receiver<Trigger>, queue: Arc<(Mutex<V
                 std::thread::sleep(Duration::from_millis(5));
             }
         }
+        // A look waits while a frame waits to be read: the next one comes in a second.
+        if trigger.look && !crate::relock(&queue.0).is_empty() { continue; }
+        // Nor in a zone entered since it was sent: no frame of play is read.
+        if trigger.look && IN_ZONE.load(Ordering::SeqCst) { continue; }
         let in_front = foreground();
-        super::trace("input",serde_json::json!({"seq":trigger.seq,"latest":latest_input(),"activation":trigger.activation,"focusClick":trigger.focus_click,"click":trigger.click,"delayMs":trigger.delay,"foreground":in_front,"inZone":IN_ZONE.load(Ordering::SeqCst),"bound":BOUND.load(Ordering::SeqCst)}));
-        if trigger.seq != (if trigger.activation { latest_input() } else { superseding_input() }) || !in_front { continue; }
+        if !trigger.look { super::trace("input",serde_json::json!({"seq":trigger.seq,"latest":latest_input(),"activation":trigger.activation,"focusClick":trigger.focus_click,"click":trigger.click,"delayMs":trigger.delay,"foreground":in_front,"inZone":IN_ZONE.load(Ordering::SeqCst),"bound":BOUND.load(Ordering::SeqCst)})); }
+        if trigger.seq != (if trigger.activation || trigger.look { latest_input() } else { superseding_input() }) || !in_front { continue; }
         let epoch = {
             let tracker = app.state::<crate::tracker::Tracker>();
             let mut inner = crate::relock(&tracker.0);
-            let in_zone = inner.in_zone;
-            let epoch = inner.identity.begin(trigger.seq, in_zone, trigger.activation);
-            let _ = app.emit("tracker-state", inner.view());
-            epoch
+            if trigger.look { inner.identity.look(trigger.seq) } else {
+                let in_zone = inner.in_zone;
+                let epoch = inner.identity.begin(trigger.seq, in_zone, trigger.activation);
+                let _ = app.emit("tracker-state", inner.view());
+                epoch
+            }
         };
         match capture() {
             Ok(image) => {
@@ -320,13 +366,15 @@ fn capture_loop(app: AppHandle, receiver: Receiver<Trigger>, queue: Arc<(Mutex<V
                 super::trace("captured",serde_json::json!({"epoch":epoch,"seq":trigger.seq,"width":image.width,"height":image.height,"nonblackFraction":nonblack as f64/(image.width*image.height).max(1) as f64}));
                 let (lock, wake) = &*queue;
                 let mut jobs = crate::relock(lock);
-                if !trigger.activation { jobs.clear(); }
+                if !trigger.activation && !trigger.look { jobs.clear(); }
                 // Keep a final edit's frame while Continue begins to fade.
-                jobs.push_back(Job { epoch, seq: trigger.seq, image, click: trigger.click });
+                let look = trigger.look.then(|| LOOKS.fetch_add(1, Ordering::SeqCst) + 1);
+                jobs.push_back(Job { epoch, seq: trigger.seq, image, click: trigger.click, look });
                 while jobs.len() > 2 { jobs.pop_front(); }
                 wake.notify_one();
             }
             Err(error) => {
+                if trigger.look { LOOK_FAILURES.fetch_add(1, Ordering::SeqCst); }
                 super::trace("capture-failed",serde_json::json!({"seq":trigger.seq,"error":error}));
                 report(&app,&format!("Character screen capture paused: {error}"));
             }

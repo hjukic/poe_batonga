@@ -279,7 +279,9 @@ bundled models (`docs/character-identity.md`, "Linux screen recognition"), on on
 the lowest CPU priority, about 1 s a read. While the game runs and the player is in the menus, the app adds Hyprland
 binds that do not take the input from the game (`bindn`): a left click, Enter and the
 keys that edit a name send `custom>>batonga-…` to Hyprland's event socket, and each
-such input takes one screenshot of the game window, as Windows does with its hooks. In
+such input takes one screenshot of the game window, as Windows does with its hooks. With
+the game in front in the menus it also takes one a second, so a controller's choice is read
+too (v0.1.142, `docs/character-identity.md`, "Looks in the menus"). In
 a zone the binds are removed. They are removed on quit too; after a crash they stay
 until Hyprland reloads (they only send an event nobody reads). Caveat: removing them
 also removes any bind of your own on plain left click, Enter, KP_Enter, a letter,
