@@ -8,6 +8,7 @@ import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import ts from 'typescript';
 import { ON_THE_WAY, measure, layoutsOf, readWays } from './zone-layout.mjs';
+import { sheetViews } from './way-sheet.mjs';
 
 const load = async (path) => {
   const source = await readFile(new URL(path, import.meta.url), 'utf8');
@@ -18,9 +19,11 @@ const { waySvg, wayDrawable, youAt, BOSS_COLOR, NPC_COLOR } = await load('../src
 const { files, zones: ways, measure: measured } = readWays();
 const css = await readFile(new URL('../src/style.css', import.meta.url), 'utf8');
 const routes = {};
+const routeFiles = {};
 for (const name of await readdir(new URL('../data/routes/', import.meta.url))) {
   const route = JSON.parse(await readFile(new URL(`../data/routes/${name}`, import.meta.url), 'utf8'));
   routes[route.zone.id] = route.steps;
+  routeFiles[route.zone.id] = route;
 }
 const graph = async (zone) => JSON.parse(await readFile(new URL(`../data/layouts/ggg/${zone}.json`, import.meta.url), 'utf8'));
 
@@ -218,8 +221,10 @@ test('drawn where two places have rows on show, done or not, so it stays the who
   assert.equal(wayDrawable(ways.G1_8, state('G1_8')), true);
 });
 
-// Every zone in many states: each row now in turn, rows done with the player at each place, back
-// through each door, optional rows hidden.
+// Every zone in many states: each row now in turn, rows done with the player at each place
+// (seen by the game and ticked by hand), back through each door, optional rows hidden; each row
+// ticked by hand alone, out of order, with the next rows now; and every view the way sheets draw
+// (scripts/way-sheet.mjs).
 function* states(zone) {
   const way = ways[zone];
   const steps = way.stops.flatMap((stop) => stop.steps);
@@ -227,23 +232,45 @@ function* states(zone) {
   for (const current of [steps, [...required]]) {
     for (let k = 0; k <= steps.length; k++) {
       const done = steps.slice(0, k);
-      const now = steps.slice(k, k + 2);
-      yield state(zone, { current, done, now });
-      if (k) yield state(zone, { current, done, now, seen: steps[k - 1] });
-      for (const stop of way.stops.filter((s) => s.door)) yield state(zone, { current, done, now, cameFrom: stop.door });
+      for (const now of [steps.slice(k, k + 1), steps.slice(k, k + 2)]) {
+        yield state(zone, { current, done, now });
+        if (k) yield state(zone, { current, done, now, seen: steps[k - 1] });
+        if (k) yield state(zone, { current, done, now, seen: steps[k - 1], byHand: true });
+        for (const stop of way.stops.filter((s) => s.door)) yield state(zone, { current, done, now, cameFrom: stop.door });
+      }
     }
+    for (const ticked of current) yield state(zone, { current, done: [ticked], now: current.filter((id) => id !== ticked).slice(0, 2), seen: ticked, byHand: true });
   }
+  for (const [, view] of sheetViews(way, routeFiles[zone])) yield view;
 }
 const EM_PER_CHAR = 0.56;
 const fontSize = Number(css.match(/\.guide-way \.g-label \{[^}]*font-size: (\d+(?:\.\d+)?)px/)[1]);
+// A label's ink: caps and ascenders 0.75 em over the baseline, descenders 0.25 under. Its line:
+// 1.25 em, the pitch of the panel's 12 px lines (15 px); two names closer than that read as one
+// block (Rootdredge over Hanging Tree, the council's review of 2026-12-05).
 const labels = (svg) => [...svg.matchAll(/<text x="([\d.]+)" y="([\d.]+)" text-anchor="(start|end|middle)"[^>]*class="([^"]*)"[^>]*>([^<]*)<\/text>/g)]
   .map(([, x, y, anchor, cls, text]) => {
     const width = text.replace(/&\w+;/g, '_').length * EM_PER_CHAR * fontSize * (cls.includes('g-now') ? 1.05 : 1);
     const left = anchor === 'start' ? Number(x) : anchor === 'end' ? Number(x) - width : Number(x) - width / 2;
-    return { text, left, right: left + width, top: Number(y) - 0.75 * fontSize, bottom: Number(y) + 0.25 * fontSize };
+    return {
+      text, left, right: left + width, top: Number(y) - 0.75 * fontSize, bottom: Number(y) + 0.25 * fontSize,
+      lineTop: Number(y) - 0.95 * fontSize, lineBottom: Number(y) + 0.3 * fontSize,
+    };
   });
+/** Every mark's box: places (a ring or a disc, a square), done dots and the triangle. */
+const markBoxes = (svg) => {
+  const body = svg.replace(/<defs>.*<\/defs>/, '');
+  const boxes = [
+    ...[...body.matchAll(/<circle cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)"/g)].map(([, x, y, r]) => ({ x: Number(x), y: Number(y), r: Number(r) })),
+    ...[...body.matchAll(/<rect x="([\d.]+)" y="([\d.]+)" width="2.8"/g)].map(([, x, y]) => ({ x: Number(x) + 1.4, y: Number(y) + 1.4, r: 1.4 })),
+  ].map(({ x, y, r }) => ({ left: x - r, right: x + r, top: y - r, bottom: y + r, what: `the mark at ${x} ${y}` }));
+  const you = triangle(svg);
+  if (you) boxes.push({ left: you.x - 1.9, right: you.x + 1.9, top: you.top, bottom: you.bottom, what: 'the triangle' });
+  return boxes;
+};
+const meets = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 
-test('labels are at least 11 px on screen, in the panel\'s font, inside the drawing, and no two overlap in any zone and state', () => {
+test('labels are at least 11 px on screen, in the panel\'s font, inside the drawing, a line apart and off every mark, in any zone and state the panel and the sheets draw', () => {
   const width = Number(css.match(/\.guide-drawing svg \{[^}]*width: (\d+(?:\.\d+)?)px/)[1]);
   assert.ok((fontSize * width) / 100 >= 11, `${((fontSize * width) / 100).toFixed(1)} px`);
   const rule = css.match(/\.guide-way \.g-label \{[^}]*\}/)[0];
@@ -266,8 +293,10 @@ test('labels are at least 11 px on screen, in the panel\'s font, inside the draw
       for (let i = 0; i < boxes.length; i++) {
         for (let j = i + 1; j < boxes.length; j++) {
           const [a, b] = [boxes[i], boxes[j]];
-          assert.ok(!(a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom), `${zone}: "${a.text}" and "${b.text}" overlap`);
+          const lines = { left: a.left, right: a.right, top: a.lineTop, bottom: a.lineBottom };
+          assert.ok(!meets(lines, { left: b.left, right: b.right, top: b.lineTop, bottom: b.lineBottom }), `${zone}: "${a.text}" and "${b.text}" less than a line apart`);
         }
+        for (const m of markBoxes(svg)) assert.ok(!meets(boxes[i], m), `${zone}: "${boxes[i].text}" over ${m.what}`);
       }
     }
   }

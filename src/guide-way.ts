@@ -56,7 +56,9 @@ const heights = (way: Way) => {
   const far = Math.max(0, ...way.stops.map((stop) => stop.depth));
   return (depth: number) => 39 - (far > 0 ? depth / far : depth) * 33;
 };
-const GAP = 4.4;
+/** Two names on one side at least a line apart: 1.25 em, the pitch of the panel's 12 px lines
+ *  (15 px), so a stack of names reads as lines, not as one block. */
+const GAP = 4.8;
 /** Two marks on the line no closer than this, so neither covers the other. */
 const MARKS = 3.6;
 
