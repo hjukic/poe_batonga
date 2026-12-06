@@ -342,7 +342,8 @@ Each look compares the open file with the one at the path:
 ## What it writes
 
 In the app's data folder (on Linux `~/.local/share/com.poebatonga.overlaytest/`):
-`settings.json`, `progress.json` and `step-observations.jsonl` (the tracker), `layouts/`
+`settings.json`, `progress.json` and `step-observations.jsonl` (the tracker; the dialogue
+before each hand tick, its newest 0.5 to 1 MB, read only by hand: `triggers.md`), `layouts/`
 (recordings, navigator memory, flight recordings, `layout-history.jsonl`) and `samples/`
 (a few captures as PPM, for checking the reader).
 

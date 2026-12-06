@@ -1618,11 +1618,7 @@ impl Inner {
             .collect();
         let at = self.progress.completed.get(id).map(|c| c.at.clone()).unwrap_or_default();
         let entry = serde_json::json!({ "step": id, "area": self.progress.current_area, "at": at, "lines": lines });
-        let result = std::fs::OpenOptions::new().create(true).append(true).open(&path).and_then(|mut file| {
-            use std::io::Write;
-            writeln!(file, "{entry}")
-        });
-        if let Err(error) = result {
+        if let Err(error) = append_bounded(&path, &entry.to_string(), OBSERVATIONS_MAX) {
             eprintln!("Tracker: could not note the tick: {error}");
         }
     }
@@ -1650,6 +1646,29 @@ impl Inner {
         }
         was != self.problems.not_saved.get()
     }
+}
+
+/// How large `step-observations.jsonl` may grow (C2 of 2026-12-06: it only grew). An entry is
+/// about half a kilobyte, so this holds some two thousand hand ticks.
+const OBSERVATIONS_MAX: u64 = 1024 * 1024;
+
+/// Appends `line` to the file at `path`. Once the file is over `max` bytes it keeps only its
+/// newest whole lines, up to half of `max` (so it is not rewritten at every append after),
+/// written through a temporary file (`write_through_temp`). The line just added is always kept.
+fn append_bounded(path: &Path, line: &str, max: u64) -> std::io::Result<()> {
+    use std::io::Write;
+    let mut file = std::fs::OpenOptions::new().create(true).append(true).open(path)?;
+    writeln!(file, "{line}")?;
+    if file.metadata()?.len() <= max {
+        return Ok(());
+    }
+    drop(file);
+    let bytes = std::fs::read(path)?;
+    let from = bytes.len().saturating_sub((max / 2) as usize).max(1);
+    // The first line that starts at or after `from`; at the latest, the one just added.
+    let newest = bytes[..bytes.len() - 1].iter().rposition(|&b| b == b'\n').map_or(0, |n| n + 1);
+    let start = bytes[from - 1..].iter().position(|&b| b == b'\n').map_or(newest, |n| (from + n).min(newest));
+    crate::write_through_temp(path, &bytes[start..])
 }
 
 pub struct Tracker(pub Mutex<Inner>);
@@ -3814,6 +3833,48 @@ mod tests {
         follow_to_end(&mut tail, &mut inner);
         assert!(inner.in_zone);
         assert_eq!(area(&inner), "G1_8");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// C2 (2026-12-06): `step-observations.jsonl` is bounded. A file over `OBSERVATIONS_MAX`
+    /// keeps its newest whole lines, in order, the one just added among them; a file under it
+    /// only has the line added; a line longer than half the bound is still kept.
+    #[test]
+    fn the_observations_keep_their_newest_lines_within_the_bound() {
+        let dir = std::env::temp_dir().join(format!("batonga-observations-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("step-observations.jsonl");
+        // Entries of different lengths, about half a kilobyte, as the app writes them.
+        let entry = |n: usize| format!(r#"{{"step":"step-{n}","area":"G1_1","lines":["{}"]}}"#, "x".repeat(400 + n % 7 * 30));
+        let mut all: Vec<String> = Vec::new();
+        let mut old = String::new();
+        while old.len() as u64 <= OBSERVATIONS_MAX {
+            all.push(entry(all.len()));
+            old += &format!("{}\n", all.last().unwrap());
+        }
+        std::fs::write(&path, &old).unwrap();
+        all.push(entry(all.len()));
+        append_bounded(&path, all.last().unwrap(), OBSERVATIONS_MAX).unwrap();
+        let kept = std::fs::read_to_string(&path).unwrap();
+        assert!(kept.len() as u64 <= OBSERVATIONS_MAX / 2, "{} bytes kept", kept.len());
+        assert!(kept.len() as u64 > OBSERVATIONS_MAX / 2 - 1000, "all the newest that fit: {} bytes", kept.len());
+        let lines: Vec<&str> = kept.lines().collect();
+        assert_eq!(lines, all[all.len() - lines.len()..], "whole lines, the newest, in order");
+        assert!(kept.ends_with('\n') && !dir.join("step-observations.jsonl.tmp").exists());
+
+        // Under the bound: the line is only added.
+        all.push(entry(all.len()));
+        append_bounded(&path, all.last().unwrap(), OBSERVATIONS_MAX).unwrap();
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), format!("{kept}{}\n", all.last().unwrap()));
+
+        // A line longer than half the bound: kept alone. No file yet: made.
+        let long = "y".repeat(3000);
+        append_bounded(&path, &long, 4096).unwrap();
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), format!("{long}\n"));
+        std::fs::remove_file(&path).unwrap();
+        append_bounded(&path, "first", 4096).unwrap();
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "first\n");
         let _ = std::fs::remove_dir_all(&dir);
     }
 
