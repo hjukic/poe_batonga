@@ -1,5 +1,13 @@
 # Where we stopped — 2026-11-13
 
+> **v0.1.159 (2026-12-07): talisman, rune, Pounce and Una's song** (owner: "add tips about
+> talisman, rune, pounce over farmlands blockage", "add that una skip, i like it more than
+> respawn"). Renly (first visit): "Renly's talisman: wolf form between fights." Blacksmith's
+> chest: "Orb sockets your weapon; Renly: Storm Rune." Ogham Farmlands zone line: "Road
+> blocked? Pounce over it with a talisman." Grim Tangle: "Una sings: stand by the checkpoint,
+> go early." (replaces the respawn skip). The build-neutral rule now has these as the owner's
+> exceptions. To test: the four lines in a new Act 1 run.
+
 > **v0.1.158 (2026-12-07): GuyThatDies' Act 1 video** (owner: "can we learn from this and
 > further improve our guides?", YouTube -Nfyn3U_HYI). The Grim Tangle's Rotten Druid (Ervig) is
 > never on the way to the exit in any layout: "Off the exit path; his room has a checkpoint."

@@ -38,7 +38,9 @@ read in a second, mid-run: a few words, the one thing that matters.
   reward on the right), the hint says only where it is.
 - No lists, no numbered tips, no tooltips on rows or hints.
 - Build-neutral: where to stand, what to dodge, what the place gives; no skill or gem
-  advice (the fastest guide plays a grenade Mercenary; its gem moves stay out).
+  advice (the fastest guide plays a grenade Mercenary; its gem moves stay out). Except the
+  owner's picks (2026-12-07: "add tips about talisman, rune, pounce over farmlands
+  blockage"): Renly's talisman, the Storm Rune, Pounce over the Farmlands blockage.
 - Fewer, better lines: a boss gets a line only where one move saves a death; most get
   none.
 - No basic or vague lines (owner, 2026-12-04: "we dont need that realy basic explanations like
@@ -583,12 +585,24 @@ Mobalytics Act 1 guide. Taken in v0.1.158:
 - **Confirmed (source added):** the Haunted Treasure's ghost killed first, Freythorn's trails
   from a finished ritual to the next, the Hunting Grounds' edges.
 
-Not taken: the talisman and wolf form between fights, the Lesser Storm Rune, Pounce over the
-Farmlands blockage (build and gem advice); not identifying magic items (a general habit); the
-Executioner's three one-shot attacks (no one move); Geonor's pause at half life and Raise
-Shield, and the Miller's one-shot punch (their rows have their one line); walking through the
-Grim Tangle's roots during Una's song (the respawn skip stays); the Frostblood Ritual to find
-Beira (not checked that it shows before you reach her).
+Taken next, at the owner's word (v0.1.159: "add tips about talisman, rune, pounce over
+farmlands blockage", "add that una skip, i like it more than respawn"):
+
+| Row | Line | Was |
+|---|---|---|
+| `G1_town/talk-renly` | Renly's talisman: wolf form between fights. | (none) |
+| `G1_13_2/blacksmiths-chest` | Orb sockets your weapon; Renly: Storm Rune. | Keep the orb and rune for your next weapon. |
+| `G1_13_1` zone line | Road blocked? Pounce over it with a talisman. | (none) |
+| `G1_6/enter-cemetery` | Una sings: stand by the checkpoint, go early. | Talk to Una, then respawn: skips her song. |
+
+The Storm Rune is his "Lesser Storm Rune ... the most damage on your weapon" for the Blank Rune
+Renly swaps; Pounce needs a spare level 3 skill gem and the talisman's Strength and
+Intelligence (no digits outside level lines, so the line names only the talisman).
+
+Not taken: not identifying magic items (a general habit); the Executioner's three one-shot
+attacks (no one move); Geonor's pause at half life and Raise Shield, and the Miller's one-shot
+punch (their rows have their one line); the Frostblood Ritual to find Beira (not checked that
+it shows before you reach her).
 
 ## From Celteron (2026-12-04)
 

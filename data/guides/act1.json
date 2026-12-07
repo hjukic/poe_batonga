@@ -119,13 +119,10 @@
       "below": 5
      },
      {
-      "text": "Talk to Una, then respawn: skips her song.",
+      "text": "Una sings: stand by the checkpoint, go early.",
       "kind": "tip",
       "src": [
-       "codex",
-       "poe2way",
-       "angormus",
-       "celteron"
+       "gtd"
       ]
      }
     ],
@@ -325,7 +322,16 @@
       "data"
      ]
     }
-   }
+   },
+   "general": [
+    {
+     "text": "Road blocked? Pounce over it with a talisman.",
+     "kind": "tip",
+     "src": [
+      "gtd"
+     ]
+    }
+   ]
   },
   "G1_13_2": {
    "hints": {
@@ -352,10 +358,11 @@
      "kind": "tip"
     },
     "blacksmiths-chest": {
-     "text": "Keep the orb and rune for your next weapon.",
+     "text": "Orb sockets your weapon; Renly: Storm Rune.",
      "kind": "tip",
      "src": [
-      "celteron"
+      "celteron",
+      "gtd"
      ]
     }
    }
@@ -415,6 +422,13 @@
    "hints": {
     "finn-charm": {
      "text": "Take the Sapphire Charm: Geonor's cold beams.",
+     "kind": "tip",
+     "src": [
+      "gtd"
+     ]
+    },
+    "talk-renly": {
+     "text": "Renly's talisman: wolf form between fights.",
      "kind": "tip",
      "src": [
       "gtd"
