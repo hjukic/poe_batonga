@@ -74,6 +74,24 @@
      "src": [
       "celteron"
      ]
+    },
+    {
+     "text": "Shambrin: speed boots; craft a weapon at 16.",
+     "kind": "tip",
+     "after": "travel-mawdun-quarry",
+     "until": "travel-traitors-passage",
+     "src": [
+      "gtd"
+     ]
+    },
+    {
+     "text": "Buy grand life and mana flasks.",
+     "kind": "tip",
+     "after": "travel-traitors-passage",
+     "until": "travel-mastodon-badlands",
+     "src": [
+      "gtd"
+     ]
     }
    ]
   },
@@ -213,7 +231,16 @@
       "gtd"
      ]
     }
-   }
+   },
+   "general": [
+    {
+     "text": "Kill Iktab first: the loot drops sooner.",
+     "kind": "boss",
+     "src": [
+      "gtd"
+     ]
+    }
+   ]
   },
   "G2_4_1": {
    "hints": {
@@ -413,7 +440,16 @@
       "celteron"
      ]
     }
-   }
+   },
+   "general": [
+    {
+     "text": "Pounce across the bridges to save time.",
+     "kind": "tip",
+     "src": [
+      "gtd"
+     ]
+    }
+   ]
   }
  }
 }

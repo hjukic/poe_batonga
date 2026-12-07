@@ -1,5 +1,11 @@
 # Where we stopped — 2026-11-13
 
+> **v0.1.161 (2026-12-07): GuyThatDies' Act 2 gear tips** (owner: "add the gear tips too").
+> Caravan after the Mawdun Mine: "Shambrin: speed boots; craft a weapon at 16."; after the
+> Halani Gates: "Buy grand life and mana flasks." Path of Mourning: "Pounce across the bridges
+> to save time." Bone Pits: "Kill Iktab first: the loot drops sooner." To test: each town line
+> shows on its visit only.
+
 > **v0.1.160 (2026-12-07): GuyThatDies' Act 2 video** (owner: "then check this and improve if
 > possible", YouTube KKwo1IPKgAU; captions refused, his written Act 2 guide used). Balbala:
 > "Follow the trail of papers to her." Halani Gates: "Pounce over gates; else respawn: Asala

@@ -627,10 +627,21 @@ the Badlands, hyenas for the relic, the raider camp's support gem.
 Checked and not taken: the Sisters of Garukhan "in line with the entrance": in the graphs 3 of
 4 layouts have them within 12° of the line from the entrance through the zone, the fourth 54°
 off (all early, a fifth to a third of the way), so not a line that holds in every layout. Not
-taken either: vendor checks (Shambrin's boots with movement speed, a weapon crafted at 16, grand
-flasks after the Halani Gates), the Lightless Passage's Well of Souls waypoint (not in the
-route), Pounce over the Path of Mourning's bridges, Iktab killed first, the Titan Grotto's
-giant sword (a Lesser Iron Rune; no row), Keth "the way the entrance faces" ("usually").
+taken either: the Lightless Passage's Well of Souls waypoint (not in the route), the Titan
+Grotto's giant sword (a Lesser Iron Rune; no row), Keth "the way the entrance faces"
+("usually").
+
+Then, at the owner's word ("add the gear tips too", v0.1.161):
+
+| Where | Line | Shown |
+|---|---|---|
+| `G2_town` errand | Shambrin: speed boots; craft a weapon at 16. | the visit after the Mawdun Mine (after `travel-mawdun-quarry`, until `travel-traitors-passage`) |
+| `G2_town` errand | Buy grand life and mana flasks. | the visit after the Halani Gates (after `travel-traitors-passage`, until `travel-mastodon-badlands`) |
+| `G2_9_1` zone line | Pounce across the bridges to save time. | always |
+| `G2_5_2` zone line | Kill Iktab first: the loot drops sooner. | always (`boss`) |
+
+Each Act 2 visit shows at most two town lines with the identify line. Digits are allowed in
+the errands of every town now, not only Act 1's (`scripts/guides.test.mjs`).
 Still open for the owner: the Relic Altar's charm (he takes increased charm charges gained;
 the line says charges over duration) and Rathbreaker's spears.
 

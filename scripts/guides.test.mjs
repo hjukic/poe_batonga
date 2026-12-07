@@ -46,7 +46,7 @@ export function textProblems(file) {
     // The owner, 2026-12-04: a vague place is no help. The cheap part of that rule.
     if (/halfway in/i.test(h.text)) out.push(`${at}: "halfway in" gives nothing to act on`);
     if (COUNT.test(h.text)) out.push(`${at}: an "N of M" count`);
-    const errand = zone === TOWN && where === 'general';
+    const errand = zone.endsWith('_town') && where === 'general';
     if (/\d/.test(h.text) && kind !== 'level' && !errand) out.push(`${at}: a number outside a level line or an errand`);
     if (!KINDS.has(kind)) out.push(`${at}: unknown kind "${kind}"`);
     if (kind === 'level') {
