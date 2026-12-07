@@ -97,12 +97,13 @@ test('the guide text keeps the mechanical text rules', () => {
 // from GuyThatDies"), in file order.
 const later = await Promise.all([2, 3, 4].map(async (n) => JSON.parse(await readFile(new URL(`data/guides/act${n}.json`, root), 'utf8'))));
 const LATER_LEVELS = [
-  ['G2_town', 'travel-dreadnought', 28],
+  ['G2_town', 'travel-dreadnought', 26],
   ['G2_town', 'travel-valley-titans', 22],
   ['G2_town', 'travel-deshar', 24],
   ['G2_4_2', 'enter-buried-shrines', 21],
   ['G2_6', 'enter-titan-grotto', 23],
   ['G2_8', 'enter-path-of-mourning', 25],
+  ['G2_12', 'kill-jamanra-abomination', 28],
   ['G3_town', 'enter-jungle-ruins', 29],
   ['G3_3', 'enter-infested-barrens', 30],
   ['G3_2_1', 'enter-chimeral-wetlands', 31],

@@ -1,5 +1,13 @@
 # Where we stopped — 2026-11-13
 
+> **v0.1.160 (2026-12-07): GuyThatDies' Act 2 video** (owner: "then check this and improve if
+> possible", YouTube KKwo1IPKgAU; captions refused, his written Act 2 guide used). Balbala:
+> "Follow the trail of papers to her." Halani Gates: "Pounce over gates; else respawn: Asala
+> comes." Buried Shrines, while under 22: "XP: both bridges hold magic packs." Dreadnought:
+> "Level 26 first." before travelling (was 28), "Level 28 first." on Jamanra (level in the
+> Dreadnought). The Sisters "in line with the entrance" holds in 3 of 4 layouts: not taken. To
+> test: the Dreadnought level lines at the end of Act 2.
+
 > **v0.1.159 (2026-12-07): talisman, rune, Pounce and Una's song** (owner: "add tips about
 > talisman, rune, pounce over farmlands blockage", "add that una skip, i like it more than
 > respawn"). Renly (first visit): "Renly's talisman: wolf form between fights." Blacksmith's

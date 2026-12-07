@@ -26,7 +26,8 @@
      "until": "enter-ardura-caravan",
      "src": [
       "angormus",
-      "celteron"
+      "celteron",
+      "gtd"
      ]
     }
    ]
@@ -37,15 +38,16 @@
      "text": "Before Keth: then Kabala gives a better gem.",
      "kind": "tip",
      "src": [
-      "angormus"
+      "angormus",
+      "gtd"
      ]
     },
     "travel-dreadnought": {
-     "text": "Level 28 first.",
+     "text": "Level 26 first.",
      "kind": "level",
-     "below": 28,
+     "below": 26,
      "src": [
-      "celteron"
+      "gtd"
      ]
     },
     "travel-valley-titans": {
@@ -110,7 +112,8 @@
      "until": "kill-rudja",
      "src": [
       "angormus",
-      "celteron"
+      "celteron",
+      "gtd"
      ]
     }
    ]
@@ -125,16 +128,23 @@
       "angormus",
       "celteron"
      ]
+    },
+    "kill-balbala": {
+     "text": "Follow the trail of papers to her.",
+     "src": [
+      "gtd"
+     ]
     }
    }
   },
   "G2_3": {
    "hints": {
     "summon-asala-gates": {
-     "text": "Respawn at the gate's checkpoint: Asala comes.",
+     "text": "Pounce over gates; else respawn: Asala comes.",
      "kind": "tip",
      "src": [
-      "celteron"
+      "celteron",
+      "gtd"
      ]
     },
     "kill-jamanra-halani": {
@@ -178,7 +188,8 @@
      "text": "Hug the outside wall: you pass everything.",
      "src": [
       "angormus",
-      "celteron"
+      "celteron",
+      "gtd"
      ]
     }
    ]
@@ -198,7 +209,8 @@
      "text": "Only hyenas drop it; don't respawn meanwhile.",
      "kind": "tip",
      "src": [
-      "celteron"
+      "celteron",
+      "gtd"
      ]
     }
    }
@@ -262,6 +274,14 @@
      "text": "Hug the outside wall: you pass everything.",
      "src": [
       "angormus"
+     ]
+    },
+    {
+     "text": "XP: both bridges hold magic packs.",
+     "kind": "tip",
+     "below": 22,
+     "src": [
+      "gtd"
      ]
     }
    ]
@@ -371,6 +391,15 @@
      "kind": "tip",
      "src": [
       "angormus",
+      "celteron"
+     ]
+    },
+    "kill-jamanra-abomination": {
+     "text": "Level 28 first.",
+     "kind": "level",
+     "below": 28,
+     "src": [
+      "gtd",
       "celteron"
      ]
     }

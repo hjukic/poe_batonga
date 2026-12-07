@@ -89,7 +89,7 @@ Freythorn, 13 before Ogham Manor, 14 before Geonor; 10 is the town's weapon base
 
 | Key | Source | Date / version |
 |---|---|---|
-| gtd | GuyThatDies, *I Spent One Month Making This Campaign Guide* (YouTube `UdIsZHbhXOY`): the fastest route, zone by zone; level targets, the Miller's corner (removed), the Red Vale's weapon racks, the ring left, per-trip errands. Read through the council's benchmark summary. Since 2026-12-06 also his Mobalytics guides *How To: Campaign EXP* and *How To Complete Act 1* / *Act 2*; see "Level targets from GuyThatDies" below. Since 2026-12-07 his video *How I Complete Act 1 in Under 30 Minutes* (YouTube `-Nfyn3U_HYI`, 8 min, the Act 1 guide spoken), read from its auto-captions; see "GuyThatDies' Act 1 video" below. | 2026-04-23, 0.5; Mobalytics updated 2026-12-01; video 2026-11-28 |
+| gtd | GuyThatDies, *I Spent One Month Making This Campaign Guide* (YouTube `UdIsZHbhXOY`): the fastest route, zone by zone; level targets, the Miller's corner (removed), the Red Vale's weapon racks, the ring left, per-trip errands. Read through the council's benchmark summary. Since 2026-12-06 also his Mobalytics guides *How To: Campaign EXP* and *How To Complete Act 1* / *Act 2*; see "Level targets from GuyThatDies" below. Since 2026-12-07 his video *How I Complete Act 1 in Under 30 Minutes* (YouTube `-Nfyn3U_HYI`, 8 min, the Act 1 guide spoken), read from its auto-captions; see "GuyThatDies' Act 1 video" below. And *How I Complete Act 2 in Under 40 minutes* (`KKwo1IPKgAU`, 2026-12-05; YouTube refused its captions, so read through his written Act 2 guide); see "GuyThatDies' Act 2 video". | 2026-04-23, 0.5; Mobalytics updated 2026-12-01; videos 2026-11-28 and 2026-12-05 |
 | angormus | Angormus (speedrunner), *A TOP SPEEDRUNNER Explains Path of Exile 2 \| Complete Campaign Guide* (YouTube `tm2qTidRc2E`, 3:44 h, Acts 1–4, played as a Warrior). Act 1 read in full from its auto-captions (2026-12-04), then Acts 2–4 the same day; see "From Angormus" and "Acts 2–4 from Angormus" below. | 2026-12-01, 0.5.5 |
 | celteron | Celteron, *PoE2 Campaign Route* (celteron.github.io/poe2-campaign-route; text source on GitHub, MIT). Acts 1–4, each step with its reward and hints, for league starts and later runs. Read in full 2026-12-04; see "From Celteron" below. | route 0.1.0, 0.5 |
 | maxroll-ls | ZiggyD, *The Comprehensive League Start Leveling Guide* (Maxroll): gear and flask checkpoints by level (medium flasks from Areagne's cauldron, greater at 10 from Una, a cold-resistance ring for the Count). | 0.5.5, updated 2026-09-08 |
@@ -550,8 +550,8 @@ on its row (v0.1.157):
 | Ngakanu | `G4_town/sail-ngakanu` | 47 |
 
 Not taken: Act 2's first half ("very difficult to have problems with EXP" there), the Spires
-(25, as the Path of Mourning before it), the Dreadnought (26; Celteron's 28 before it stays: his
-guide wants 28.5 by Jamanra), Act 4's islands (40 to 44 in his island order; the six islands
+(25, as the Path of Mourning before it), the Dreadnought (26; Celteron's 28 before it stayed
+until v0.1.160, see "GuyThatDies' Act 2 video"), Act 4's islands (40 to 44 in his island order; the six islands
 are all zone level 46, so the order decides, and the route's order is not his), the half levels
 (rounded down where a line stands, so 28.5 is the existing 28).
 
@@ -603,6 +603,36 @@ Not taken: not identifying magic items (a general habit); the Executioner's thre
 attacks (no one move); Geonor's pause at half life and Raise Shield, and the Miller's one-shot
 punch (their rows have their one line); the Frostblood Ritual to find Beira (not checked that
 it shows before you reach her).
+
+## GuyThatDies' Act 2 video (2026-12-07)
+
+The owner: "then check this and improve if possible" with *How I Complete Act 2 in Under 40
+minutes* (`KKwo1IPKgAU`, 2026-12-05). YouTube answered the caption download with "429 Too Many
+Requests" twice; the video is his written *How To Complete Act 2* spoken ("There will be a
+video soon"), read in full on 2026-12-06, so that text was the source. Taken in v0.1.160:
+
+| Row | Line | Was |
+|---|---|---|
+| `G2_2/kill-balbala` | Follow the trail of papers to her. | (none) |
+| `G2_3/summon-asala-gates` | Pounce over gates; else respawn: Asala comes. | Respawn at the gate's checkpoint: Asala comes. |
+| `G2_4_3` zone line, while under 22 | XP: both bridges hold magic packs. | (none) |
+| `G2_town/travel-dreadnought` | Level 26 first. | Level 28 first. (Celteron) |
+| `G2_12/kill-jamanra-abomination` | Level 28 first. | (none) |
+
+The Dreadnought is one of his best XP zones: enter at 26 and reach 28.5 there, before Jamanra
+("If you enter Act 3 at below level 28.5, you're going to start getting a harsh EXP penalty").
+Confirmed (source added): the Mawdun lift skip, the Badlands' wall, Kabala's better gem after
+the Badlands, hyenas for the relic, the raider camp's support gem.
+
+Checked and not taken: the Sisters of Garukhan "in line with the entrance": in the graphs 3 of
+4 layouts have them within 12° of the line from the entrance through the zone, the fourth 54°
+off (all early, a fifth to a third of the way), so not a line that holds in every layout. Not
+taken either: vendor checks (Shambrin's boots with movement speed, a weapon crafted at 16, grand
+flasks after the Halani Gates), the Lightless Passage's Well of Souls waypoint (not in the
+route), Pounce over the Path of Mourning's bridges, Iktab killed first, the Titan Grotto's
+giant sword (a Lesser Iron Rune; no row), Keth "the way the entrance faces" ("usually").
+Still open for the owner: the Relic Altar's charm (he takes increased charm charges gained;
+the line says charges over duration) and Rathbreaker's spears.
 
 ## From Celteron (2026-12-04)
 
