@@ -1,5 +1,11 @@
 # Where we stopped — 2026-11-13
 
+> **v0.1.158 (2026-12-07): GuyThatDies' Act 1 video** (owner: "can we learn from this and
+> further improve our guides?", YouTube -Nfyn3U_HYI). The Grim Tangle's Rotten Druid (Ervig) is
+> never on the way to the exit in any layout: "Off the exit path; his room has a checkpoint."
+> (was "By the exit"). Finn: "Take the Sapphire Charm: Geonor's cold beams." Three Act 1 lines
+> confirmed by him. To test: the Finn line in the camp after Freythorn.
+
 > **v0.1.157 (2026-12-06): level targets from GuyThatDies** (owner, after a review of the
 > sources: "pls apply"). His Mobalytics EXP guide (2026-12-01) is the newest source: "Level N
 > first." on the rows entering the Buried Shrines (21), Valley of the Titans (22), Titan Grotto

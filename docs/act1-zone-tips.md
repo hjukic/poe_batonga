@@ -87,7 +87,7 @@ Freythorn, 13 before Ogham Manor, 14 before Geonor; 10 is the town's weapon base
 
 | Key | Source | Date / version |
 |---|---|---|
-| gtd | GuyThatDies, *I Spent One Month Making This Campaign Guide* (YouTube `UdIsZHbhXOY`): the fastest route, zone by zone; level targets, the Miller's corner (removed), the Red Vale's weapon racks, the ring left, per-trip errands. Read through the council's benchmark summary. Since 2026-12-06 also his Mobalytics guides *How To: Campaign EXP* and *How To Complete Act 1* / *Act 2*; see "Level targets from GuyThatDies" below. | 2026-04-23, 0.5; Mobalytics updated 2026-12-01 |
+| gtd | GuyThatDies, *I Spent One Month Making This Campaign Guide* (YouTube `UdIsZHbhXOY`): the fastest route, zone by zone; level targets, the Miller's corner (removed), the Red Vale's weapon racks, the ring left, per-trip errands. Read through the council's benchmark summary. Since 2026-12-06 also his Mobalytics guides *How To: Campaign EXP* and *How To Complete Act 1* / *Act 2*; see "Level targets from GuyThatDies" below. Since 2026-12-07 his video *How I Complete Act 1 in Under 30 Minutes* (YouTube `-Nfyn3U_HYI`, 8 min, the Act 1 guide spoken), read from its auto-captions; see "GuyThatDies' Act 1 video" below. | 2026-04-23, 0.5; Mobalytics updated 2026-12-01; video 2026-11-28 |
 | angormus | Angormus (speedrunner), *A TOP SPEEDRUNNER Explains Path of Exile 2 \| Complete Campaign Guide* (YouTube `tm2qTidRc2E`, 3:44 h, Acts 1–4, played as a Warrior). Act 1 read in full from its auto-captions (2026-12-04), then Acts 2–4 the same day; see "From Angormus" and "Acts 2–4 from Angormus" below. | 2026-12-01, 0.5.5 |
 | celteron | Celteron, *PoE2 Campaign Route* (celteron.github.io/poe2-campaign-route; text source on GitHub, MIT). Acts 1–4, each step with its reward and hints, for league starts and later runs. Read in full 2026-12-04; see "From Celteron" below. | route 0.1.0, 0.5 |
 | maxroll-ls | ZiggyD, *The Comprehensive League Start Leveling Guide* (Maxroll): gear and flask checkpoints by level (medium flasks from Areagne's cauldron, greater at 10 from Una, a cold-resistance ring for the Count). | 0.5.5, updated 2026-09-08 |
@@ -566,6 +566,29 @@ Where he disagrees with a line kept (for the owner to settle in play): Rathbreak
 the direction [the spears] point", where the line says the way the thrown spears came from
 (Angormus, Celteron); the Relic Altar's charm, 30% increased charm charges gained, where the
 line says charges over duration (Angormus).
+
+## GuyThatDies' Act 1 video (2026-12-07)
+
+The owner asked "can we learn from this and further improve our guides?" with his video *How I
+Complete Act 1 in Under 30 Minutes* (`-Nfyn3U_HYI`, 2026-11-28), the spoken form of his
+Mobalytics Act 1 guide. Taken in v0.1.158:
+
+- **Changed:** `G1_6/kill-ervig` "By the exit; his room has a checkpoint." is "Off the exit
+  path; his room has a checkpoint." He says the Rotten Druid "isn't always on the way to the
+  exit"; the layout graphs agree: in all 8 layouts the boss room is off the shortest path from
+  the entrance to the Cemetery exit (a detour of one to three rooms), and in two of them it is
+  as far from the exit as the entrance is.
+- **New:** `G1_town/finn-charm` "Take the Sapphire Charm: Geonor's cold beams." (a choice that
+  saves a death; his Geonor: "his most dangerous attack is his cold beams").
+- **Confirmed (source added):** the Haunted Treasure's ghost killed first, Freythorn's trails
+  from a finished ritual to the next, the Hunting Grounds' edges.
+
+Not taken: the talisman and wolf form between fights, the Lesser Storm Rune, Pounce over the
+Farmlands blockage (build and gem advice); not identifying magic items (a general habit); the
+Executioner's three one-shot attacks (no one move); Geonor's pause at half life and Raise
+Shield, and the Miller's one-shot punch (their rows have their one line); walking through the
+Grim Tangle's roots during Una's song (the respawn skip stays); the Frostblood Ritual to find
+Beira (not checked that it shows before you reach her).
 
 ## From Celteron (2026-12-04)
 

@@ -130,9 +130,11 @@
      }
     ],
     "kill-ervig": {
-     "text": "By the exit; his room has a checkpoint.",
+     "text": "Off the exit path; his room has a checkpoint.",
      "src": [
-      "celteron"
+      "data",
+      "celteron",
+      "gtd"
      ]
     }
    }
@@ -214,7 +216,8 @@
      "text": "Kill the ghost before you open it.",
      "kind": "tip",
      "src": [
-      "celteron"
+      "celteron",
+      "gtd"
      ]
     },
     "kill-asinia": {
@@ -269,7 +272,8 @@
      "text": "Places sit in the corners: follow the edges.",
      "src": [
       "codex",
-      "angormus"
+      "angormus",
+      "gtd"
      ]
     },
     {
@@ -291,7 +295,8 @@
      "src": [
       "codex",
       "poe2way",
-      "celteron"
+      "celteron",
+      "gtd"
      ]
     },
     "kill-king-in-the-mists": {
@@ -407,7 +412,15 @@
    }
   },
   "G1_town": {
-   "hints": {},
+   "hints": {
+    "finn-charm": {
+     "text": "Take the Sapphire Charm: Geonor's cold beams.",
+     "kind": "tip",
+     "src": [
+      "gtd"
+     ]
+    }
+   },
    "general": [
     {
      "text": "Boots with movement speed; damage gloves.",
